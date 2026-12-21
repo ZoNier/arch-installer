@@ -244,7 +244,9 @@ class InstallerApp(App):
             progress = self.query_one("#progress", ProgressBar)
             progress.update(progress=0)
             self.notify("Checking the live ISO, timezone, tools and repositories…", title="Pre-install checks")
-            await asyncio.to_thread(prepare_live_environment, plan, self.hw)
+            preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
+            if preflight_warnings:
+                self.notify("\n".join(preflight_warnings), title="Pre-install warnings", severity="warning", timeout=12)
             progress.update(progress=1)
             minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
             blockers = preflight(targets, min_system_bytes=minimum_disk)
@@ -262,6 +264,7 @@ class InstallerApp(App):
             progress.update(progress=3)
             self.notify("Disks prepared. Installing Arch Linux base system…", title="Installation")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
+            warnings = list(dict.fromkeys(preflight_warnings + warnings))
             progress.update(progress=4)
             if warnings:
                 logging.warning("Optional package warnings: %s", "; ".join(warnings))
