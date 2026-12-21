@@ -16,3 +16,14 @@ def test_laptop_profile():
 
 def test_unknown_hardware_falls_back_to_cli():
     assert suggest_profile({"cpu_vendor": "Unknown", "gpus": []}) == "Minimal/CLI"
+
+
+def test_inventory_includes_laptop_and_vm_detection(monkeypatch):
+    import arch_installer.hardware as hardware
+
+    monkeypatch.setattr(hardware, "_read", lambda args: "")
+    result = hardware.inventory()
+
+    assert result["laptop"] is False
+    assert result["virtual_machine"] is False
+    assert result["kvm"] is False
