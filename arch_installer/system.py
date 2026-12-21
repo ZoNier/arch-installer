@@ -273,6 +273,17 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     return list(dict.fromkeys(warnings))
 
 
+
+def _configure_zram(target: Path) -> None:
+    """Configure compressed RAM swap; no disk-backed swap partition is created."""
+    _write(
+        target,
+        "/etc/systemd/zram-generator.conf",
+        "[zram0]\\n"
+        "zram-size = min(ram / 2, 8192)\\n"
+        "compression-algorithm = zstd\\n",
+    )
+
 def install_target(
     plan: InstallPlan,
     hw: dict,
@@ -354,10 +365,7 @@ def install_target(
     default_locale = "en_US.UTF-8" if "en_US.UTF-8" in plan.locales else plan.locales[0]
     _write(target, "/etc/locale.conf", f"LANG={default_locale}\n")
     _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
-    _write(target, "/etc/systemd/zram-generator.conf",
-           "[zram0]\n"
-           "zram-size = min(ram / 2, 8192)\n"
-           "compression-algorithm = zstd\n")
+    _configure_zram(target)
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
     run(["arch-chroot", root, "locale-gen"])
