@@ -245,6 +245,7 @@ class InstallerApp(App):
             if blockers:
                 self.notify("\n".join(blockers), title="Storage preflight failed", severity="error", timeout=12)
                 return
+            progress.update(progress=2)
 
             password_input.value = ""
             self.notify("Storage checks passed. Partitioning selected disks…", title="Installation started")
