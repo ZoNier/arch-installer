@@ -118,6 +118,10 @@ def install_target(
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
     run(["arch-chroot", root, "locale-gen"])
+    run([
+        "localectl", f"--root={root}", "set-x11-keymap",
+        ",".join(plan.keymaps), "pc105", "", "grp:win_space_toggle",
+    ])
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--groups", "wheel", plan.username])
