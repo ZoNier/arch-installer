@@ -12,7 +12,7 @@ from .runner import run, CommandError
 
 
 BASE_PACKAGES = [
-    "base", "linux-firmware", "sudo", "networkmanager", "man-db",
+    "base", "linux-firmware", "sudo", "networkmanager", "wpa_supplicant", "man-db",
     "man-pages", "texinfo", "vim",
 ]
 KERNEL_PACKAGES = {
