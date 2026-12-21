@@ -503,7 +503,7 @@
     {
       "id": "nvidia-legacy-driver",
       "name": "NVIDIA Legacy Proprietary Driver (580xx)",
-      "description": "AUR driver for supported Volta, Pascal and Maxwell GPUs when nvidia-open is unsupported. Select only for a detected legacy NVIDIA GPU.",
+      "description": "Proprietary 580xx AUR driver for Volta/Pascal/Maxwell and as an alternative on supported Turing/Ampere/Ada GPUs. Not for Kepler or Blackwell.",
       "category": "Hardware / GPU Drivers",
       "packages": [
         "nvidia-580xx-dkms",
