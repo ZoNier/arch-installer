@@ -37,7 +37,7 @@ command -v python >/dev/null 2>&1 || missing+=(python)
 python -c 'import textual' >/dev/null 2>&1 || missing+=(python-textual)
 command -v lspci >/dev/null 2>&1 || missing+=(pciutils)
 
-if (("${#missing[@]}" > 0)); then
+if ((${#missing[@]} > 0)); then
     log "Встановлення відсутніх пакетів: ${missing[*]}"
     pacman -Sy --needed --noconfirm "${missing[@]}" ||
         die "Не вдалося встановити залежності через pacman."
