@@ -150,6 +150,7 @@ class InstallerApp(App):
         with Horizontal(id="actions"):
             yield Button("Quit", id="quit")
         yield Footer()
+
     @staticmethod
     def _disk_mountpoints(disk: dict) -> list[str]:
         points = []
@@ -174,12 +175,18 @@ class InstallerApp(App):
         return result
 
     def on_select_changed(self, event: Select.Changed) -> None:
-        if event.select.id != "profile" or not self.component_checks:
-            return
-        defaults = set(default_components(str(event.value), self.catalog))
-        for component_id, checkbox in self.component_checks.items():
-            checkbox.value = component_id in defaults
-        self.default_selected = defaults
+        if event.select.id == "profile" and self.component_checks:
+            defaults = set(default_components(str(event.value), self.catalog))
+            for component_id, checkbox in self.component_checks.items():
+                checkbox.value = component_id in defaults
+            self.default_selected = defaults
+        self._refresh_summary()
+
+    def _selected_component_ids(self) -> list[str]:
+        selected = [key for key, checkbox in self.component_checks.items() if checkbox.value]
+        if self.query_one("#vm-enabled", Checkbox).value:
+            selected.append(str(self.query_one("#vm-frontend", Select).value))
+        return selected
 
     def on_mount(self) -> None:
         self._refresh_summary()
@@ -192,7 +199,7 @@ class InstallerApp(App):
             helper = str(self.query_one("#aur-helper", Select).value)
         except Exception:
             return
-        selected_ids = [key for key, checkbox in self.component_checks.items() if checkbox.value]
+        selected_ids = self._selected_component_ids()
         packages, errors = resolve_packages(selected_ids, self.catalog)
         names = {
             item["id"]: item["name"] for item in self.catalog["components"]
@@ -223,7 +230,10 @@ class InstallerApp(App):
         self.query_one("#summary", Static).update("\n".join(summary))
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        if event.checkbox.id and event.checkbox.id.startswith("component-"):
+        if event.checkbox.id == "vm-enabled":
+            self.query_one("#vm-frontend", Select).disabled = not event.value
+            self._refresh_summary()
+        elif event.checkbox.id and event.checkbox.id.startswith("component-"):
             self._refresh_summary()
 
     def _hardware_text(self) -> str:
@@ -288,7 +298,7 @@ class InstallerApp(App):
 
     def save_plan(self) -> InstallPlan | None:
         profile = str(self.query_one("#profile", Select).value)
-        components = [key for key, cb in self.component_checks.items() if cb.value]
+        components = self._selected_component_ids()
         packages, errors = resolve_packages(components, self.catalog)
         plan = InstallPlan(
             profile=profile,
