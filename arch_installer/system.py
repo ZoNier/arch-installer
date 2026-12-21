@@ -466,7 +466,7 @@ def _root_device_from_fstab(fstab: str, root: str) -> str:
             source = fields[0]
             if source.startswith("UUID="):
                 # Resolve the UUID back to a device for blkid's UUID query.
-                result = run(["findfs", source], check=False)
+                result = run(["blkid", "-U", source.removeprefix("UUID=")], check=False)
                 if result.returncode == 0:
                     return result.stdout.strip()
             return source
