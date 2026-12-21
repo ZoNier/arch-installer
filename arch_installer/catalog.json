@@ -111,10 +111,20 @@
         "ttf-dejavu-nerd",
         "ttf-noto-nerd",
         "ttf-ubuntu-nerd",
-        "ttf-ubuntu-mono-nerd",
+        "ttf-ubuntu-mono-nerd"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "fonts-input-nerd",
+      "name": "Input Nerd Font",
+      "description": "Input Mono patched with Nerd Font symbols (AUR).",
+      "category": "Fonts / Nerd Fonts",
+      "packages": [
         "ttf-input-nerd"
       ],
-      "source": "mixed",
+      "source": "aur",
       "default": false
     },
     {
