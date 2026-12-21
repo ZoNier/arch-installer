@@ -41,16 +41,41 @@ def _microcode(hw: dict) -> list[str]:
     return []
 
 
-def _gpu_packages(hw: dict) -> list[str]:
-    gpu = " ".join(hw.get("gpus", [])).lower()
+def _nvidia_supported_model(gpu_text: str) -> bool:
+    # Arch's current open kernel-module driver supports Turing and newer.
+    return bool(re.search(
+        r"\\b(?:RTX\\s*(?:20|30|40|50)\\d{2}|GTX\\s*16\\d{2}|RTX\\s*A\\d{3,4})\\b",
+        gpu_text,
+        re.IGNORECASE,
+    ))
+
+
+def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
+    gpu = " ".join(hw.get("gpus", []))
+    lower = gpu.lower()
     packages: list[str] = []
-    if "nvidia" in gpu:
-        packages.extend(["nvidia", "nvidia-utils"])
-    if "amd" in gpu or "advanced micro devices" in gpu or "ati" in gpu:
+    if "nvidia" in lower and _nvidia_supported_model(gpu):
+        driver = {
+            "linux": "nvidia-open",
+            "linux-lts": "nvidia-open-lts",
+            "linux-zen": "nvidia-open-dkms",
+        }.get(kernel, "nvidia-open-dkms")
+        packages.extend([driver, "nvidia-utils"])
+    if "amd" in lower or "advanced micro devices" in lower or "ati" in lower:
         packages.extend(["mesa", "vulkan-radeon"])
-    if "intel" in gpu:
+    if "intel" in lower:
         packages.extend(["mesa", "vulkan-intel"])
     return list(dict.fromkeys(packages))
+
+
+def _gpu_warnings(hw: dict) -> list[str]:
+    gpu = " ".join(hw.get("gpus", []))
+    if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
+        return [
+            "NVIDIA GPU model was not confidently identified as Turing or newer. "
+            "No NVIDIA kernel driver was selected; legacy GPUs require a model-specific driver."
+        ]
+    return []
 
 
 def _selected_services(plan: InstallPlan) -> list[str]:
@@ -95,13 +120,14 @@ def _enable_multilib() -> None:
 
 def _steam_32bit_packages(hw: dict) -> list[str]:
     gpu = " ".join(hw.get("gpus", [])).lower()
-    if "nvidia" in gpu:
-        return ["lib32-nvidia-utils"]
+    packages = []
+    if "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
+        packages.append("lib32-nvidia-utils")
     if "amd" in gpu or "advanced micro devices" in gpu or "ati" in gpu:
-        return ["lib32-mesa", "lib32-vulkan-radeon"]
+        packages.extend(["lib32-mesa", "lib32-vulkan-radeon"])
     if "intel" in gpu:
-        return ["lib32-mesa", "lib32-vulkan-intel"]
-    return ["lib32-mesa"]
+        packages.extend(["lib32-mesa", "lib32-vulkan-intel"])
+    return list(dict.fromkeys(packages or ["lib32-mesa"]))
 
 
 def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> None:
@@ -150,14 +176,16 @@ def install_target(
     packages = list(BASE_PACKAGES)
     packages.extend(KERNEL_PACKAGES[plan.kernel])
     packages.extend(_microcode(hw))
-    packages.extend(_gpu_packages(hw))
+    packages.extend(_gpu_packages(hw, plan.kernel))
+    warnings = _gpu_warnings(hw)
     if "steam" in plan.packages:
         packages.extend(_steam_32bit_packages(hw))
     desktop = plan.profile != "Minimal/CLI"
     if desktop:
         packages.extend(DESKTOP_PACKAGES)
 
-    optional, warnings = _available_optional(list(dict.fromkeys(plan.packages)))
+    optional, package_warnings = _available_optional(list(dict.fromkeys(plan.packages)))
+    warnings.extend(package_warnings)
     packages.extend(optional)
     packages = list(dict.fromkeys(packages))
 
