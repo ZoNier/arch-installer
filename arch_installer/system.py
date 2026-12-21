@@ -149,11 +149,9 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     """Validate the live ISO and synchronize repositories before any disk erase."""
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
-        "partprobe", "udevadm", "mkfs.fat", "mkfs.ext4", "mount", "findmnt",
-        "blkid", "bootctl", "systemctl", "localectl",
+        "blockdev", "udevadm", "mount", "findmnt", "blkid", "bootctl",
+        "systemctl", "localectl",
     ]
-    if plan.filesystem == "btrfs":
-        required.append("mkfs.btrfs")
     missing = [name for name in required if shutil.which(name) is None]
     if missing:
         raise RuntimeError("Missing required Arch ISO tools: " + ", ".join(missing))
@@ -168,6 +166,22 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if "steam" in plan.packages:
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
+
+    formatter_packages = []
+    if shutil.which("mkfs.fat") is None:
+        formatter_packages.append("dosfstools")
+    if shutil.which("mkfs.ext4") is None:
+        formatter_packages.append("e2fsprogs")
+    if plan.filesystem == "btrfs" and shutil.which("mkfs.btrfs") is None:
+        formatter_packages.append("btrfs-progs")
+    if formatter_packages:
+        run(["pacman", "-S", "--needed", "--noconfirm", *formatter_packages])
+    formatters = ["mkfs.fat", "mkfs.ext4"]
+    if plan.filesystem == "btrfs":
+        formatters.append("mkfs.btrfs")
+    missing_formatters = [name for name in formatters if shutil.which(name) is None]
+    if missing_formatters:
+        raise RuntimeError("Could not prepare filesystem tools: " + ", ".join(missing_formatters))
 
     critical = list(BASE_PACKAGES)
     critical.extend(KERNEL_PACKAGES[plan.kernel])
