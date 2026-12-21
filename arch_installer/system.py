@@ -204,6 +204,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if plan.profile != "Minimal/CLI":
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
+        critical.append("steam")
         critical.extend(_steam_32bit_packages(hw))
     if aur_packages:
         critical.append("git")
