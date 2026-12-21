@@ -343,6 +343,7 @@ class InstallerApp(App):
                 return
             password_input = self.query_one("#password", Input)
             password = password_input.value
+            password_input.value = ""
             if not password:
                 self.notify("Enter a password for the new user.", severity="error")
                 return
@@ -365,7 +366,6 @@ class InstallerApp(App):
                 return
             progress.update(progress=2)
 
-            password_input.value = ""
             logging.info("Stage: partition and mount selected disks")
             self.notify("Storage checks passed. Partitioning selected disks…", title="Installation started")
             await asyncio.to_thread(
