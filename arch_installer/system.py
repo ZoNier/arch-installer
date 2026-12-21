@@ -394,8 +394,17 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
 
 def _configure_keyboard(target: Path, plan: InstallPlan) -> None:
     """Write console and X11 keyboard settings without host-side localectl."""
-    _configure_keyboard(target, plan)
-
+    _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
+    _write(
+        target,
+        "/etc/X11/xorg.conf.d/00-keyboard.conf",
+        'Section "InputClass"\n'
+        '    Identifier "system-keyboard"\n'
+        '    MatchIsKeyboard "on"\n'
+        f'    Option "XkbLayout" "{",".join(plan.keymaps)}"\n'
+        '    Option "XkbOptions" "grp:win_space_toggle"\n'
+        'EndSection\n',
+    )
 
 def _configure_zram(target: Path) -> None:
     """Configure compressed RAM swap; no disk-backed swap partition is created."""
@@ -492,21 +501,12 @@ def install_target(
     ))
     default_locale = "en_US.UTF-8" if "en_US.UTF-8" in plan.locales else plan.locales[0]
     _write(target, "/etc/locale.conf", f"LANG={default_locale}\n")
-    _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
     _configure_zram(target)
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
     run(["arch-chroot", root, "locale-gen"])
-    _write(
-        target,
-        "/etc/X11/xorg.conf.d/00-keyboard.conf",
-        'Section "InputClass"\n'
-        '    Identifier "system-keyboard"\n'
-        '    MatchIsKeyboard "on"\n'
-        f'    Option "XkbLayout" "{",".join(plan.keymaps)}"\n'
-        '    Option "XkbOptions" "grp:win_space_toggle"\n'
-        'EndSection\n',
-    )
+    _configure_keyboard(target, plan)
+
     if desktop:
         sources = ", ".join(f"('xkb', '{layout}')" for layout in plan.keymaps)
         _write(
