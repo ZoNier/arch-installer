@@ -83,6 +83,8 @@ def test_install_action_switches_to_progress_and_cannot_start_twice(monkeypatch)
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
             calls = []
+            app.query_one("#password").value = "test-password"
+            app.save_plan = lambda: object()
             app.run_worker = lambda *args, **kwargs: calls.append((args, kwargs))
             event = SimpleNamespace(button=SimpleNamespace(id="install"))
             app.on_button_pressed(event)
