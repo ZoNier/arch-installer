@@ -33,3 +33,11 @@ def test_legacy_nvidia_is_not_given_an_incompatible_open_driver():
     hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
     assert _gpu_packages(hw) == ["mesa"]
     assert _gpu_warnings(hw)
+
+
+
+def test_legacy_nvidia_steam_uses_aur_lib32_package():
+    from arch_installer.system import _steam_32bit_packages
+
+    hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
+    assert _steam_32bit_packages(hw, legacy_nvidia=True) == []
