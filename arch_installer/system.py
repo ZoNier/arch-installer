@@ -54,13 +54,17 @@ def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
     lower = gpu.lower()
     packages: list[str] = []
-    if "nvidia" in lower and _nvidia_supported_model(gpu):
-        driver = {
-            "linux": "nvidia-open",
-            "linux-lts": "nvidia-open-lts",
-            "linux-zen": "nvidia-open-dkms",
-        }.get(kernel, "nvidia-open-dkms")
-        packages.extend([driver, "nvidia-utils"])
+    if "nvidia" in lower:
+        if _nvidia_supported_model(gpu):
+            driver = {
+                "linux": "nvidia-open",
+                "linux-lts": "nvidia-open-lts",
+                "linux-zen": "nvidia-open-dkms",
+            }.get(kernel, "nvidia-open-dkms")
+            packages.extend([driver, "nvidia-utils"])
+        else:
+            # Nouveau is the safe in-tree fallback for older NVIDIA generations.
+            packages.append("mesa")
     if "amd" in lower or "advanced micro devices" in lower or "ati" in lower:
         packages.extend(["mesa", "vulkan-radeon"])
     if "intel" in lower:
@@ -72,8 +76,8 @@ def _gpu_warnings(hw: dict) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
     if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
         return [
-            "NVIDIA GPU model was not confidently identified as Turing or newer. "
-            "No NVIDIA kernel driver was selected; legacy GPUs require a model-specific driver."
+            "Legacy/unknown NVIDIA GPU: using the in-kernel Nouveau driver with Mesa. "
+            "Proprietary legacy driver selection is not automated; 3D performance may be limited."
         ]
     return []
 
@@ -123,6 +127,8 @@ def _steam_32bit_packages(hw: dict) -> list[str]:
     packages = []
     if "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
         packages.append("lib32-nvidia-utils")
+    elif "nvidia" in gpu:
+        packages.append("lib32-mesa")
     if "amd" in gpu or "advanced micro devices" in gpu or "ati" in gpu:
         packages.extend(["lib32-mesa", "lib32-vulkan-radeon"])
     if "intel" in gpu:
@@ -150,6 +156,24 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if "steam" in plan.packages:
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
+
+    critical = list(BASE_PACKAGES)
+    critical.extend(KERNEL_PACKAGES[plan.kernel])
+    critical.extend(_microcode(hw))
+    critical.extend(_gpu_packages(hw, plan.kernel))
+    if plan.profile != "Minimal/CLI":
+        critical.extend(DESKTOP_PACKAGES)
+    if "steam" in plan.packages:
+        critical.extend(_steam_32bit_packages(hw))
+    missing_packages = [
+        package for package in dict.fromkeys(critical)
+        if run(["pacman", "-Si", package], check=False).returncode != 0
+    ]
+    if missing_packages:
+        raise RuntimeError(
+            "Critical packages are unavailable; disks were not touched: "
+            + ", ".join(missing_packages)
+        )
 
 
 def install_target(
