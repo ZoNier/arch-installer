@@ -282,9 +282,9 @@ def install_target(
         _write(
             target,
             "/etc/dconf/db/local.d/00-keyboard",
-            "[org/gnome/desktop/input-sources]\\n"
-            f"sources=[{sources}]\\n"
-            "xkb-options=['grp:win_space_toggle']\\n",
+            "[org/gnome/desktop/input-sources]\n"
+            f"sources=[{sources}]\n"
+            "xkb-options=['grp:win_space_toggle']\n",
         )
         run(["arch-chroot", root, "dconf", "update"])
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
