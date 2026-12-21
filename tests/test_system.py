@@ -70,3 +70,29 @@ def test_explicit_legacy_driver_does_not_mix_open_nvidia_packages():
     assert "nvidia-open" not in packages
     assert "nvidia-utils" not in packages
     assert "nvidia-prime" not in packages
+
+
+def test_zram_is_configured_as_compressed_swap(tmp_path):
+    from arch_installer.system import BASE_PACKAGES, _configure_zram
+
+    _configure_zram(tmp_path)
+    config = (tmp_path / "etc/systemd/zram-generator.conf").read_text()
+    assert "zram-generator" in BASE_PACKAGES
+    assert "[zram0]" in config
+    assert "zram-size = min(ram / 2, 8192)" in config
+    assert "compression-algorithm = zstd" in config
+
+
+def test_repository_group_is_checked_before_package(monkeypatch):
+    from subprocess import CompletedProcess
+    import arch_installer.system as system
+
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        return CompletedProcess(args, 0 if args[1] == "-Sg" else 1, "", "")
+
+    monkeypatch.setattr(system, "run", fake_run)
+    assert system._repo_item_available("gnome")
+    assert calls == [["pacman", "-Sg", "gnome"]]
