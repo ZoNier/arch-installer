@@ -310,7 +310,7 @@ def install_target(
     errors = plan.validate()
     if errors:
         raise ValueError("Invalid installation plan: " + "; ".join(errors))
-    if not user_password or "\n" in user_password or "\r" in user_password:
+    if not user_password or any(char in user_password for char in ("\n", "\r", "\0")):
         raise ValueError("A non-empty single-line user password is required.")
 
     aur_packages = _selected_aur_packages(plan)
@@ -373,6 +373,10 @@ def install_target(
     _write(target, "/etc/fstab", fstab)
 
     _write(target, "/etc/hostname", plan.hostname + "\n")
+    _write(target, "/etc/hosts",
+           "127.0.0.1 localhost\n"
+           "::1 localhost\n"
+           f"127.0.1.1 {plan.hostname}.localdomain {plan.hostname}\n")
     _write(target, "/etc/locale.gen", "".join(
         f"{locale} UTF-8\n" for locale in plan.locales
     ))
