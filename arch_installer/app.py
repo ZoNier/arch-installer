@@ -100,11 +100,7 @@ class InstallerApp(App):
                     )
                     self.component_checks[item["id"]] = cb
                     yield cb
-            yield Static(
-                "FINAL STEP — all data on every disk assigned a role will be destroyed. "
-                "Unselected disks remain untouched. Check the disk roles and selected components before continuing.",
-                id="summary",
-            )
+            yield Static("Preparing installation summary…", id="summary")
         with Horizontal(id="actions"):
             yield Button("Save plan", id="save")
             yield Button("Erase selected disks and install", id="install", variant="error")
@@ -141,6 +137,51 @@ class InstallerApp(App):
         for component_id, checkbox in self.component_checks.items():
             checkbox.value = component_id in defaults
         self.default_selected = defaults
+
+    def on_mount(self) -> None:
+        self._refresh_summary()
+
+    def _refresh_summary(self) -> None:
+        try:
+            profile = str(self.query_one("#profile", Select).value)
+            kernel = str(self.query_one("#kernel", Select).value)
+            filesystem = str(self.query_one("#filesystem", Select).value)
+            helper = str(self.query_one("#aur-helper", Select).value)
+        except Exception:
+            return
+        selected_ids = [key for key, checkbox in self.component_checks.items() if checkbox.value]
+        packages, errors = resolve_packages(selected_ids, self.catalog)
+        names = {
+            item["id"]: item["name"] for item in self.catalog["components"]
+        }
+        selected_names = [names.get(item, item) for item in selected_ids]
+        disk_lines = [
+            f"- {disk.role.upper()}{' (' + disk.data_name + ')' if disk.data_name else ''}: "
+            f"{disk.device} [{disk.stable_id}]"
+            for disk in self.disk_choices
+        ] or ["- No disks selected"]
+        summary = [
+            "FINAL INSTALLATION SUMMARY",
+            f"Profile: {profile}",
+            f"Kernel: {kernel} | Filesystem: {filesystem}",
+            "System layout: GPT, 1 GiB EFI FAT32 at /boot, root on remaining space.",
+            "Selected disks:",
+            *disk_lines,
+            f"Components ({len(selected_names)}): {', '.join(selected_names) or 'none'}",
+            f"Resolved packages: {len(packages)} | AUR helper: {helper}",
+        ]
+        if errors:
+            summary.extend(["Plan errors:", *[f"- {error}" for error in errors]])
+        summary.extend([
+            "",
+            "WARNING: every selected disk will be erased. Unselected disks remain untouched.",
+            "Press “Erase selected disks and install” only after checking every disk role.",
+        ])
+        self.query_one("#summary", Static).update("\n".join(summary))
+
+    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
+        if event.checkbox.id and event.checkbox.id.startswith("component-"):
+            self._refresh_summary()
 
     def _hardware_text(self) -> str:
         network = ", ".join(self.hw.get("network", [])) or "not detected"
@@ -192,6 +233,7 @@ class InstallerApp(App):
             selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
             label = selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "") if selected else "—"
             table.update_cell(disk["path"], "Role", label)
+        self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
@@ -222,6 +264,7 @@ class InstallerApp(App):
             return None
         plan.save(PLAN_PATH)
         self.current_plan = plan
+        self._refresh_summary()
         self.notify(f"Plan saved to {PLAN_PATH}", title="Ready", severity="information")
         return plan
 
