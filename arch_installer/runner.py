@@ -13,11 +13,12 @@ class CommandError(RuntimeError):
 
 def run(args: Sequence[str], *, check: bool = True, capture: bool = True,
         input_text: str | None = None, env: dict[str, str] | None = None,
-        cwd: str | None = None, stream_output: bool = False) -> subprocess.CompletedProcess:
+        cwd: str | None = None, stream_output: bool = False, quiet: bool = False) -> subprocess.CompletedProcess:
     if not args or any(not isinstance(x, str) for x in args):
         raise ValueError("Command must be a non-empty sequence of strings.")
     display = " ".join(args[:3])
-    LOG.info("Starting: %s", display)
+    if not quiet:
+        LOG.info("Starting: %s", display)
     try:
         if stream_output:
             process = subprocess.Popen(
@@ -49,10 +50,12 @@ def run(args: Sequence[str], *, check: bool = True, capture: bool = True,
     if result.returncode:
         detail = (result.stderr or result.stdout or "").strip()
         if check:
-            LOG.error("%s exited with status %s: %s", args[0], result.returncode, detail[-1200:])
+            if not quiet:
+                LOG.error("%s exited with status %s: %s", args[0], result.returncode, detail[-1200:])
             raise CommandError(f"{args[0]} failed (exit {result.returncode}): {detail[-1200:]}")
-        if detail:
+        if detail and not quiet:
             LOG.warning("%s returned status %s: %s", args[0], result.returncode, detail[-500:])
     else:
-        LOG.info("Completed: %s", display)
+        if not quiet:
+            LOG.info("Completed: %s", display)
     return result
