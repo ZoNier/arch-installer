@@ -1,39 +1,39 @@
 import asyncio
+from types import SimpleNamespace
 
-from textual.widgets import Button, Checkbox, Select
+from textual.widgets import Checkbox, DataTable, RichLog, Select
 
 from arch_installer import app as app_module
 
 
-def test_installer_tui_mounts_and_exposes_install_action(monkeypatch):
-    monkeypatch.setattr(app_module, "inventory", lambda: {
+def _hardware(disks=None):
+    return {
         "architecture": "x86_64",
         "cpu_vendor": "Intel",
         "cpu": "Intel Test CPU",
         "memory_kib": 8 * 1024 * 1024,
         "gpus": ["Intel UHD Graphics"],
-        "disks": [],
+        "disks": disks or [],
         "uefi": True,
         "virtual_machine": False,
         "laptop": False,
         "network": [],
         "kvm": False,
-    })
+    }
+
+
+def test_installer_tui_uses_keyboard_wizard_and_keeps_vm_selection(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
 
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)) as pilot:
-            assert str(app.query_one("#install", Button).label) == "ПОЧАТИ: стерти вибрані диски та встановити"
-            assert app.query_one("#password")
-            assert app.query_one("#aur-helper")
-            assert "КРОК 1 ІЗ 6" in str(app.query_one("#step-status").renderable)
-            await pilot.click("#step-next")
-            await pilot.pause()
-            assert app.query_one("#tabs").active == "profile-tab"
-            assert "КРОК 2 ІЗ 6" in str(app.query_one("#step-status").renderable)
-            await pilot.click("#step-back")
-            await pilot.pause()
-            assert app.query_one("#tabs").active == "overview"
+            assert app.query_one("#nav")
+            assert app.query_one("#page-overview").display
+            assert not app.query_one("#install-view").display
+            app.show_page("profile")
+            assert app.query_one("#page-profile").display
+            assert not app.query_one("#page-overview").display
             vm_enabled = app.query_one("#vm-enabled", Checkbox)
             vm_frontend = app.query_one("#vm-frontend", Select)
             assert vm_frontend.value == "vm-boxes"
@@ -43,5 +43,55 @@ def test_installer_tui_mounts_and_exposes_install_action(monkeypatch):
             assert not vm_frontend.disabled
             assert "vm-boxes" in app._selected_component_ids()
             assert "vm-manager" not in app._selected_component_ids()
+
+    asyncio.run(exercise())
+
+
+def test_disk_selection_rebuilds_table_without_cell_key_errors(monkeypatch):
+    disk = {
+        "path": "/dev/sda",
+        "name": "sda",
+        "model": "Test SSD",
+        "size": 256 * 1024**3,
+        "serial": "TEST123",
+        "wwn": None,
+        "transport": "sata",
+        "stable_id": "TEST123",
+        "partitions": [],
+        "mountpoints": [],
+    }
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware([disk]))
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            app.show_page("storage")
+            event = SimpleNamespace(row_key=SimpleNamespace(value="/dev/sda"))
+            app.on_data_table_row_selected(event)
+            assert len(app.disk_choices) == 1
+            assert app.disk_choices[0].role == "system"
+            table = app.query_one("#disks", DataTable)
+            assert table.row_count == 1
+
+    asyncio.run(exercise())
+
+
+def test_install_action_switches_to_progress_and_cannot_start_twice(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            calls = []
+            app.run_worker = lambda *args, **kwargs: calls.append((args, kwargs))
+            event = SimpleNamespace(button=SimpleNamespace(id="install"))
+            app.on_button_pressed(event)
+            assert app.install_running
+            assert not app.query_one("#workspace").display
+            assert app.query_one("#install-view").display
+            assert app.query_one("#install").disabled
+            assert app.query_one("#install-log", RichLog)
+            app.on_button_pressed(event)
+            assert len(calls) == 1
 
     asyncio.run(exercise())
