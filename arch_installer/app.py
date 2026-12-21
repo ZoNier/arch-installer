@@ -8,7 +8,7 @@ from pathlib import Path
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, ScrollableContainer, Vertical
-from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar, TabbedContent, TabPane
+from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar, ContentSwitcher
 
 from .hardware import inventory, suggest_profile
 from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
@@ -35,8 +35,8 @@ class InstallerApp(App):
     #step-title { height: 2; content-align: left middle; color: $accent; text-style: bold; }
     #step-help { height: 2; color: $text-muted; }
     #tabs { height: 1fr; min-height: 8; }
-    TabbedContent > Tabs { display: none; }
-    TabPane { padding: 1; }
+    ContentSwitcher { height: 1fr; }
+    ContentSwitcher > Vertical { height: 1fr; padding: 1; }
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
     #navigation { height: 3; align: left middle; }
@@ -46,16 +46,6 @@ class InstallerApp(App):
     DataTable { height: 1fr; }
     ScrollableContainer { height: 1fr; }
     """
-
-    def __init__(self):
-        super().__init__()
-        self.hw = inventory()
-        self.catalog = load_catalog()
-        self.profile = suggest_profile(self.hw)
-        self.disk_choices: list[DiskSelection] = []
-        self.component_checks: dict[str, Checkbox] = {}
-        self.default_selected = set(default_components(self.profile, self.catalog))
-        self.current_plan: InstallPlan | None = None
 
     STEPS = [
         ("overview", "1. Огляд обладнання", "Перегляньте знайдене обладнання. Налаштування дисків на цьому етапі не змінюються."),
@@ -82,8 +72,8 @@ class InstallerApp(App):
             yield Static("ARCH LINUX INSTALLER", id="brand")
             yield Static("", id="step-title")
             yield Static("", id="step-help")
-            with TabbedContent(initial="overview", id="tabs"):
-                with TabPane("Overview", id="overview"):
+            with ContentSwitcher(initial="overview", id="tabs"):
+                with Vertical(id="overview"):
                     with ScrollableContainer():
                         yield Static(self._hardware_text(), id="hardware")
                         yield Static(
@@ -91,12 +81,12 @@ class InstallerApp(App):
                             classes="hint",
                         )
 
-                with TabPane("Profile", id="profile-tab"):
+                with Vertical(id="profile-tab"):
                     with ScrollableContainer():
                         yield Static("Профіль визначає набір драйверів та програм за замовчуванням.")
                         yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
 
-                with TabPane("Storage", id="storage-tab"):
+                with Vertical(id="storage-tab"):
                     with ScrollableContainer():
                         yield Static(
                             "Натисніть Enter на рядку диска, щоб призначити роль. Повторні натискання змінюють роль. "
@@ -120,7 +110,7 @@ class InstallerApp(App):
                             )
                         yield table
 
-                with TabPane("System", id="system-tab"):
+                with Vertical(id="system-tab"):
                     with ScrollableContainer():
                         yield Static("Основні параметри майбутньої системи.")
                         with Horizontal():
@@ -134,7 +124,7 @@ class InstallerApp(App):
                         yield Static("Пароль нового користувача. Не зберігається у файлі плану чи журналі.", classes="hint")
                         yield Input(placeholder="Пароль", password=True, id="password")
 
-                with TabPane("Components", id="components-tab"):
+                with Vertical(id="components-tab"):
                     with ScrollableContainer():
                         yield Static("Позначте лише те, що вам потрібно. Усі ці компоненти можна не встановлювати.")
                         categories = list(dict.fromkeys(
@@ -176,7 +166,7 @@ class InstallerApp(App):
                                 self.component_checks[item["id"]] = checkbox
                                 yield checkbox
 
-                with TabPane("Summary", id="summary-tab"):
+                with Vertical(id="summary-tab"):
                     with ScrollableContainer():
                         yield Static("Підготовка підсумку…", id="summary")
                         yield Static("Хід встановлення", classes="hint")
@@ -199,7 +189,7 @@ class InstallerApp(App):
 
     def _update_step(self) -> None:
         step_id, title, help_text = self.STEPS[self.step_index]
-        self.query_one("#tabs", TabbedContent).active = step_id
+        self.query_one("#tabs", ContentSwitcher).current = step_id
         self.query_one("#step-title", Static).update(title)
         self.query_one("#step-help", Static).update(help_text)
         self.query_one("#step-counter", Static).update(
