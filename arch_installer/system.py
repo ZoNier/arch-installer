@@ -343,7 +343,7 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + f"options root=UUID={root_uuid} rw\n",
+        + f"options root=UUID={root_uuid} rw" + (" quiet splash" if "plymouth" in plan.components else "") + "\n",
     )
     return warnings
 
@@ -353,7 +353,7 @@ def _configure_plymouth(root: str, target: Path) -> None:
     if not config.is_file():
         raise RuntimeError("Plymouth was selected but /etc/mkinitcpio.conf is missing.")
     text = config.read_text(encoding="utf-8")
-    match = re.search(r"(?m)^HOOKS=\\(([^)]*)\\)\\s*$", text)
+    match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
     if not match:
         raise RuntimeError("Could not safely locate the HOOKS array in mkinitcpio.conf.")
     hooks = match.group(1).split()
