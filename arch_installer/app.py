@@ -415,6 +415,17 @@ class InstallerApp(App):
             self.query_one("#nav", ListView).focus()
 
     def action_go_back(self) -> None:
+        if self.install_running:
+            return
+        nav = self.query_one("#nav", ListView)
+
+    def action_quit(self) -> None:
+        if self.install_running:
+            self.notify("Installation is running. Please wait until it finishes.", severity="warning")
+            return
+        self.exit()
+
+    def _unused_navigation_guard_placeholder(self) -> None:
         nav = self.query_one("#nav", ListView)
         if self.focused is not nav:
             nav.focus()
@@ -710,7 +721,15 @@ class InstallerApp(App):
 
             self._set_install_progress(35, "Installing the base system and selected packages…")
             logging.info("Stage 3/4: install and configure target Arch system")
-            warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
+            warnings = await asyncio.to_thread(
+                install_target,
+                plan,
+                self.hw,
+                user_password=password,
+                progress_callback=lambda percent, message: self.call_from_thread(
+                    self._set_install_progress, percent, message
+                ),
+            )
             warnings = list(dict.fromkeys(preflight_warnings + warnings))
 
             logging.info("Stage 4/4: installation pipeline completed")
