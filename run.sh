@@ -56,5 +56,10 @@ git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$tmp_dir/arch-installer
 
 cd "$tmp_dir/arch-installer"
 
+# curl | bash feeds the script through stdin. Textual needs the real terminal
+# device for raw keyboard input and screen control.
+[[ -r /dev/tty && -w /dev/tty ]] ||
+    die "Інтерактивний термінал не знайдено. Запустіть скрипт з відкритого TTY."
+
 log "Запуск інсталятора..."
-python arch-installer.py
+python arch-installer.py </dev/tty >/dev/tty 2>&1
