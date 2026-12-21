@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import queue
+from logging import Handler
 from pathlib import Path
 
 from textual.app import App, ComposeResult
@@ -11,7 +13,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, ScrollableContainer
 from textual.widgets import (
     Header, Footer, Static, Button, Select, Input, Checkbox,
-    DataTable, ProgressBar, ListView, ListItem, Label,
+    DataTable, ProgressBar, ListView, ListItem, Label, RichLog,
 )
 
 from .hardware import inventory, suggest_profile
@@ -150,6 +152,41 @@ class InstallerApp(App):
     }
     #progress {
         margin: 1 0;
+        height: 1;
+    }
+    #install-view {
+        height: 1fr;
+        border: round #33465b;
+        background: #131b25;
+        padding: 1 2;
+    }
+    #install-title {
+        color: #8fb9e8;
+        text-style: bold;
+        padding-bottom: 1;
+    }
+    #install-status {
+        height: auto;
+        color: #e6edf3;
+        padding-bottom: 1;
+    }
+    #install-percent {
+        color: #b7f0d2;
+        text-style: bold;
+        height: 1;
+    }
+    #install-log {
+        height: 1fr;
+        border: round #33465b;
+        background: #0c1118;
+        padding: 0 1;
+    }
+    #install-result {
+        height: auto;
+        padding-top: 1;
+    }
+    #key-help {
+        height: 1;
     }
     #summary-actions {
         height: auto;
@@ -190,6 +227,10 @@ class InstallerApp(App):
         self.default_selected = set(default_components(self.profile, self.catalog))
         self.current_plan: InstallPlan | None = None
         self.active_page = "overview"
+        self.install_running = False
+        self.log_queue: queue.Queue[str] = queue.Queue()
+        self.log_handler: Handler | None = None
+        self.progress_timer = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -325,6 +366,13 @@ class InstallerApp(App):
                         yield Button("Save Plan", id="save")
                         yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
 
+        with Vertical(id="install-view"):
+            yield Static("INSTALLATION IN PROGRESS", id="install-title")
+            yield Static("Preparing installation…", id="install-status")
+            yield ProgressBar(total=100, show_eta=False, id="install-progress")
+            yield Static("0%", id="install-percent")
+            yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
+            yield Static("", id="install-result")
         yield Static(
             "↑ / ↓  Navigate menu or focused control     ENTER  Select     SPACE  Toggle     ESC  Back     F10  Exit",
             id="key-help",
@@ -335,6 +383,7 @@ class InstallerApp(App):
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == self.active_page
         self.query_one("#nav").focus()
+        self.query_one("#install-view").display = False
         self._refresh_summary()
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
@@ -531,11 +580,64 @@ class InstallerApp(App):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
+            if self.install_running:
+                self.notify("Installation is running. Use the log to monitor its progress.", severity="warning")
+                return
             self.exit()
         elif event.button.id == "save":
             self.save_plan()
         elif event.button.id == "install":
+            if self.install_running:
+                self.notify("An installation is already running.", title="Please wait", severity="warning")
+                return
+            self.install_running = True
+            self._show_install_view()
             self.run_worker(self._install_async, name="installation", exclusive=True)
+
+    def _show_install_view(self) -> None:
+        self.query_one("#workspace").display = False
+        self.query_one("#key-help").display = False
+        self.query_one("#install-view").display = True
+        self.query_one("#install-progress", ProgressBar).update(progress=0)
+        self.query_one("#install-percent", Static).update("0%")
+        self.query_one("#install-status", Static).update("Starting pre-installation checks…")
+        self.query_one("#install-log", RichLog).clear()
+        self.query_one("#install-log", RichLog).write("Starting Arch Linux installation.")
+        self.query_one("#install").disabled = True
+        self.query_one("#save").disabled = True
+        self._attach_log_handler()
+        self.progress_timer = self.set_interval(0.2, self._drain_log_queue)
+
+    def _attach_log_handler(self) -> None:
+        app = self
+
+        class QueueLogHandler(Handler):
+            def emit(self, record):
+                try:
+                    app.log_queue.put_nowait(self.format(record))
+                except Exception:
+                    self.handleError(record)
+
+        handler = QueueLogHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%H:%M:%S"))
+        handler.setLevel(logging.INFO)
+        logging.getLogger().addHandler(handler)
+        self.log_handler = handler
+
+    def _drain_log_queue(self) -> None:
+        log = self.query_one("#install-log", RichLog)
+        while True:
+            try:
+                line = self.log_queue.get_nowait()
+            except queue.Empty:
+                break
+            log.write(line)
+
+    def _set_install_progress(self, percent: int, message: str) -> None:
+        percent = max(0, min(100, percent))
+        self.query_one("#install-progress", ProgressBar).update(progress=percent)
+        self.query_one("#install-percent", Static).update(f"{percent}%")
+        self.query_one("#install-status", Static).update(message)
 
     def save_plan(self) -> InstallPlan | None:
         components = self._selected_component_ids()
@@ -562,11 +664,11 @@ class InstallerApp(App):
         return plan
 
     async def _install_async(self) -> None:
-        button = self.query_one("#install", Button)
-        button.disabled = True
+        succeeded = False
         try:
             plan = self.save_plan()
             if plan is None:
+                self._finish_install_view(False, "Installation was not started because the plan is invalid.")
                 return
             password_input = self.query_one("#password", Input)
             password = password_input.value
@@ -581,34 +683,30 @@ class InstallerApp(App):
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
             ]
-            progress = self.query_one("#progress", ProgressBar)
-            progress.update(progress=0)
-            logging.info("Stage: live environment and repository preflight")
-            self.notify("Checking live environment, tools and repositories…", title="Pre-installation checks")
+            self._set_install_progress(5, "Checking the live environment and package repositories…")
+            logging.info("Stage 1/4: live environment and repository preflight")
             preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
             if preflight_warnings:
                 self.notify("\n".join(preflight_warnings), title="Pre-installation warnings", severity="warning", timeout=12)
-            progress.update(progress=1)
+            self._set_install_progress(15, "Checking selected disks and mount status…")
             minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
             blockers = preflight(targets, min_system_bytes=minimum_disk)
             if blockers:
                 self.notify("\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
                 return
-            progress.update(progress=2)
-
-            logging.info("Stage: partition and mount selected disks")
-            self.notify("Storage checks passed. Preparing selected disks…", title="Installation started")
+            self._set_install_progress(25, "Storage checks passed. Preparing selected disks…")
+            logging.info("Stage 2/4: partition and mount selected disks")
             await asyncio.to_thread(
                 partition_and_mount, targets, filesystem=plan.filesystem,
                 confirmed=True, min_system_bytes=minimum_disk
             )
-            progress.update(progress=3)
-            logging.info("Stage: install and configure target Arch system")
-            self.notify("Disks prepared. Installing and configuring Arch Linux…", title="Installation")
+            self._set_install_progress(35, "Disks prepared. Installing the base system and selected packages…")
+            logging.info("Stage 3/4: install and configure target Arch system")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
             warnings = list(dict.fromkeys(preflight_warnings + warnings))
-            progress.update(progress=4)
-            logging.info("Stage: installation pipeline completed")
+            self._set_install_progress(100, "Installation completed successfully.")
+            logging.info("Stage 4/4: installation pipeline completed")
+            succeeded = True
             if warnings:
                 logging.warning("Optional package warnings: %s", "; ".join(warnings))
                 self.notify(
