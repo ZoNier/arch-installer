@@ -419,7 +419,8 @@
         "cockpit-machines",
         "qemu-desktop",
         "libvirt",
-        "edk2-ovmf"
+        "edk2-ovmf",
+        "dnsmasq"
       ],
       "services": [
         "cockpit.socket",
