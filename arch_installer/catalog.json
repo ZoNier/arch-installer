@@ -15,7 +15,14 @@
         "rsync"
       ],
       "source": "official",
-      "default": true
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "base-tools-extra",
@@ -46,7 +53,14 @@
         "python-pysocks"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "fonts-base",
@@ -60,7 +74,14 @@
         "ttf-dejavu"
       ],
       "source": "official",
-      "default": true
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "fonts-cjk",
@@ -71,7 +92,14 @@
         "noto-fonts-cjk"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "fonts-ui",
@@ -89,7 +117,14 @@
         "gnu-free-fonts"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "fonts-mono",
@@ -100,7 +135,13 @@
         "ttf-input"
       ],
       "source": "aur",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "aur"
+      ],
+      "services": []
     },
     {
       "id": "fonts-nerd",
@@ -115,7 +156,14 @@
         "ttf-ubuntu-mono-nerd"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "fonts-input-nerd",
@@ -126,7 +174,13 @@
         "ttf-input-nerd"
       ],
       "source": "aur",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "aur"
+      ],
+      "services": []
     },
     {
       "id": "firefox",
@@ -144,7 +198,14 @@
         "Intel_CPU-NVIDIA_GPU",
         "Laptop"
       ],
-      "default": true
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "telegram",
@@ -155,7 +216,14 @@
         "telegram-desktop"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "discord",
@@ -166,7 +234,14 @@
         "discord"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "dbeaver",
@@ -177,7 +252,14 @@
         "dbeaver"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "ghex",
@@ -188,7 +270,14 @@
         "ghex"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "geary",
@@ -199,7 +288,14 @@
         "geary"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "gparted",
@@ -210,7 +306,14 @@
         "gparted"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "steam",
@@ -221,7 +324,13 @@
         "steam"
       ],
       "source": "multilib",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "multilib"
+      ],
+      "services": []
     },
     {
       "id": "shotwell",
@@ -232,7 +341,14 @@
         "shotwell"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "mpv",
@@ -243,7 +359,14 @@
         "mpv"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "amberol",
@@ -254,7 +377,14 @@
         "amberol"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "qbittorrent",
@@ -265,7 +395,14 @@
         "qbittorrent"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "gnome-disk-utility",
@@ -276,7 +413,14 @@
         "gnome-disk-utility"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "gnome-tweaks",
@@ -287,7 +431,14 @@
         "gnome-tweaks"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "adw-gtk-theme",
@@ -298,7 +449,14 @@
         "adw-gtk-theme"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "gnome-browser-connector",
@@ -309,7 +467,14 @@
         "gnome-browser-connector"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "gnome-media",
@@ -326,7 +491,14 @@
         "gst-libav"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "bluetooth",
@@ -342,7 +514,13 @@
         "bluetooth.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "printing",
@@ -357,7 +535,13 @@
         "cups.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "office",
@@ -369,7 +553,14 @@
         "libreoffice-fresh-uk"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "vm-boxes",
@@ -387,7 +578,16 @@
         "libvirtd.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [
+        "vm-manager",
+        "vm-cockpit"
+      ],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "vm-manager",
@@ -407,7 +607,16 @@
         "libvirtd.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [
+        "vm-boxes",
+        "vm-cockpit"
+      ],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "vm-cockpit",
@@ -427,7 +636,16 @@
         "libvirtd.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [
+        "vm-boxes",
+        "vm-manager"
+      ],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "modemmanager",
@@ -441,7 +659,13 @@
         "ModemManager.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "ssh-server",
@@ -455,7 +679,13 @@
         "sshd.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "wireguard",
@@ -466,7 +696,14 @@
         "wireguard-tools"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "plymouth",
@@ -477,7 +714,14 @@
         "plymouth"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "node-exporter",
@@ -491,7 +735,13 @@
         "prometheus-node-exporter.service"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ]
     },
     {
       "id": "gnome-connections",
@@ -502,7 +752,14 @@
         "gnome-connections"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     },
     {
       "id": "telnet",
@@ -513,7 +770,14 @@
         "inetutils"
       ],
       "source": "official",
-      "default": false
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "core",
+        "extra"
+      ],
+      "services": []
     }
   ],
   "categories": [
