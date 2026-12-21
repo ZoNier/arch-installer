@@ -9,9 +9,11 @@ import json
 import re
 import shutil
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from .runner import run, CommandError
+
+SYS_BLOCK_PATH = Path("/sys/class/block")
 
 
 @dataclass(frozen=True)
@@ -36,10 +38,21 @@ def _mounted(node: dict) -> list[str]:
     return result
 
 
+def _holders(node: dict) -> list[str]:
+    name = node.get("name")
+    if not name:
+        return []
+    directory = SYS_BLOCK_PATH / name / "holders"
+    try:
+        return sorted(item.name for item in directory.iterdir())
+    except FileNotFoundError:
+        return []
+
+
 def _device_tree() -> list[dict]:
     raw = run([
         "lsblk", "--json", "--bytes", "-o",
-        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN",
+        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN,RO",
     ]).stdout
     return json.loads(raw).get("blockdevices", [])
 
@@ -105,15 +118,26 @@ def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024*
         minimum_size = min_system_bytes if target.role == "system" else 1024**3
         if int(node.get("size") or 0) < minimum_size:
             errors.append(f"{target.path} is too small for the {target.role} layout.")
+        if bool(node.get("ro")):
+            errors.append(f"{target.path} is read-only and cannot be partitioned.")
         actual_id = node.get("wwn") or node.get("serial") or target.path
         if actual_id != target.stable_id:
             errors.append(f"Stable identity changed for {target.path}; refresh disk inventory.")
             continue
         mounted = []
+        busy_holders = []
         for child in [node, *_walk(node.get("children") or [])]:
             mounted.extend(_mounted(child))
+            holders = _holders(child)
+            if holders:
+                busy_holders.append(f"{child.get('path')}: {', '.join(holders)}")
         if mounted:
             errors.append(f"{target.path} has mounted filesystems: {', '.join(sorted(set(mounted)))}")
+        if busy_holders:
+            errors.append(
+                f"{target.path} is in use by active block-device mappings: "
+                + "; ".join(busy_holders)
+            )
         if target.role == "data" and (
             not target.data_name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", target.data_name)
         ):
