@@ -125,7 +125,7 @@ def _available_official_packages(packages: list[str]) -> set[str]:
     if not unique:
         return set()
     result = run(["pacman", "-Si", *unique], check=False, quiet=True)
-    return set(re.findall(r"(?m)^Name\\s*:\\s*(\\S+)\\s*$", result.stdout))
+    return set(re.findall(r"(?m)^Name\s*:\s*(\S+)\s*$", result.stdout))
 
 
 def _available_groups(groups: list[str]) -> set[str]:
