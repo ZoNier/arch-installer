@@ -65,14 +65,19 @@ class InstallerApp(App):
             yield Static("User password (used only to set the target account password; never saved to the plan or log)")
             yield Input(placeholder="Password", password=True, id="password")
             yield Static("Components")
-            for item in self.catalog["components"]:
-                cb = Checkbox(
-                    f"{item['name']} ({item['id']})",
-                    value=item["id"] in self.default_selected,
-                    id=f"component-{item['id']}",
-                )
-                self.component_checks[item["id"]] = cb
-                yield cb
+            categories = list(dict.fromkeys(item.get("category", "Other") for item in self.catalog["components"]))
+            for category in categories:
+                yield Static(category)
+                for item in self.catalog["components"]:
+                    if item.get("category", "Other") != category:
+                        continue
+                    cb = Checkbox(
+                        f"{item['name']} — {item.get('description', item['id'])}",
+                        value=item["id"] in self.default_selected,
+                        id=f"component-{item['id']}",
+                    )
+                    self.component_checks[item["id"]] = cb
+                    yield cb
             yield Static(
                 "FINAL STEP — all data on every disk assigned a role will be destroyed. "
                 "Unselected disks remain untouched. Check the disk roles and selected components before continuing.",
