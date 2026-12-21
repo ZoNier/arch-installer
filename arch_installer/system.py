@@ -316,7 +316,7 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
     build_parent = "/tmp/arch-installer-aur"
     build_dir = f"{build_parent}/{helper}"
     sudoers.write_text(
-        f"{username} ALL=(root) NOPASSWD: /usr/bin/pacman\\n",
+        f"{username} ALL=(root) NOPASSWD: /usr/bin/pacman\n",
         encoding="utf-8",
     )
     sudoers.chmod(0o440)
