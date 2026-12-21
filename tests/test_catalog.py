@@ -17,7 +17,9 @@ def test_firefox_is_default_only_for_desktop_profiles():
     assert "steam" not in default_components("Intel Desktop")
 
 
-def test_only_explicitly_selected_aur_components_resolve_to_aur():
+def test_only_explicitly_selected_aur_components_resolve_to_aur(monkeypatch):
+    from arch_installer import system
+    monkeypatch.setattr(system, "_available_official_packages", lambda packages: set())
     plan = InstallPlan(
         profile="Intel Desktop",
         disks=[DiskSelection("/dev/sda", "id-a", "system")],
@@ -34,13 +36,9 @@ def test_multiple_virtualization_frontends_are_rejected():
 
 
 def test_legacy_nvidia_driver_and_steam_lib32_are_explicit_aur_packages(monkeypatch):
-    from types import SimpleNamespace
     from arch_installer import system
 
-    monkeypatch.setattr(
-        system, "run",
-        lambda *args, **kwargs: SimpleNamespace(returncode=1),
-    )
+    monkeypatch.setattr(system, "_available_official_packages", lambda packages: set())
     plan = InstallPlan(
         profile="Intel Desktop",
         disks=[DiskSelection("/dev/sda", "id-a", "system")],
