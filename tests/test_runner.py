@@ -7,7 +7,7 @@ from arch_installer import runner
 def test_stream_output_captures_and_logs_child_output(monkeypatch, caplog):
     class FakeProcess:
         def __init__(self, *args, **kwargs):
-            self.stdout = io.StringIO("resolving dependencies...\\ninstalling package...\\n")
+            self.stdout = io.StringIO("resolving dependencies...\ninstalling package...\n")
             self.stdin = None
 
         def wait(self):
