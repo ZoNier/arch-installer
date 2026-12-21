@@ -11,9 +11,25 @@ def test_gpu_drivers_are_detected_independently_of_cpu():
     assert _gpu_packages({"cpu_vendor": "Intel", "gpus": ["AMD Radeon Graphics"]}) == [
         "mesa", "vulkan-radeon"
     ]
-    assert _gpu_packages({"cpu_vendor": "AMD", "gpus": ["NVIDIA Corporation"]}) == [
+    assert _gpu_packages({"cpu_vendor": "AMD", "gpus": ["NVIDIA Corporation GA102 [GeForce RTX 3080]"]}) == [
         "nvidia", "nvidia-utils"
     ]
     assert _gpu_packages({"cpu_vendor": "Intel", "gpus": ["Intel UHD Graphics"]}) == [
         "mesa", "vulkan-intel"
     ]
+
+
+def test_nvidia_driver_tracks_selected_kernel():
+    from arch_installer.system import _gpu_packages
+
+    hw = {"gpus": ["NVIDIA Corporation AD104 [GeForce RTX 4070]"]}
+    assert _gpu_packages(hw, "linux-lts") == ["nvidia-open-lts", "nvidia-utils"]
+    assert _gpu_packages(hw, "linux-zen") == ["nvidia-open-dkms", "nvidia-utils"]
+
+
+def test_legacy_nvidia_is_not_given_an_incompatible_open_driver():
+    from arch_installer.system import _gpu_packages, _gpu_warnings
+
+    hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
+    assert _gpu_packages(hw) == []
+    assert _gpu_warnings(hw)
