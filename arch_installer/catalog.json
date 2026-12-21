@@ -671,7 +671,8 @@
       "description": "Mobile broadband modem support.",
       "category": "Hardware / LTE",
       "packages": [
-        "modemmanager"
+        "modemmanager",
+        "usb_modeswitch"
       ],
       "services": [
         "ModemManager.service"
