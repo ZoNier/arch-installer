@@ -183,10 +183,17 @@ class InstallerApp(App):
         self._refresh_summary()
 
     def _selected_component_ids(self) -> list[str]:
-        selected = [key for key, checkbox in self.component_checks.items() if checkbox.value]
-        if self.query_one("#vm-enabled", Checkbox).value:
-            selected.append(str(self.query_one("#vm-frontend", Select).value))
-        return selected
+        selected = (
+            [key for key, checkbox in self.component_checks.items() if checkbox.value]
+            if self.component_checks else list(self.default_selected)
+        )
+        try:
+            vm_enabled = self.query_one("#vm-enabled", Checkbox).value
+            if vm_enabled:
+                selected.append(str(self.query_one("#vm-frontend", Select).value))
+        except Exception:
+            pass
+        return list(dict.fromkeys(selected))
 
     def on_mount(self) -> None:
         self._refresh_summary()
@@ -227,7 +234,10 @@ class InstallerApp(App):
             "WARNING: every selected disk will be erased. Unselected disks remain untouched.",
             "Press “Erase selected disks and install” only after checking every disk role.",
         ])
-        self.query_one("#summary", Static).update("\n".join(summary))
+        try:
+            self.query_one("#summary", Static).update("\n".join(summary))
+        except Exception:
+            pass
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox.id == "vm-enabled":
