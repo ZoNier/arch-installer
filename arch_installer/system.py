@@ -159,7 +159,7 @@ def _steam_32bit_packages(hw: dict) -> list[str]:
     return list(dict.fromkeys(packages or ["lib32-mesa"]))
 
 
-def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> None:
+def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> list[str]:
     """Validate the live ISO and synchronize repositories before any disk erase."""
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
@@ -219,6 +219,18 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             "Critical packages are unavailable; disks were not touched: "
             + ", ".join(missing_packages)
         )
+
+    warnings = _gpu_warnings(hw)
+    selected_vm = {"vm-boxes", "vm-manager", "vm-cockpit"} & set(plan.components)
+    if selected_vm and not hw.get("kvm"):
+        warnings.append(
+            "KVM is unavailable (/dev/kvm missing). Virtual machines may run without hardware acceleration."
+        )
+    aur_set = set(aur_packages)
+    selected_optional = [package for package in plan.packages if package not in aur_set]
+    _, package_warnings = _available_optional(list(dict.fromkeys(selected_optional)))
+    warnings.extend(package_warnings)
+    return list(dict.fromkeys(warnings))
 
 
 def install_target(
