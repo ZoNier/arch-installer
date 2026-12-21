@@ -326,6 +326,9 @@ def install_target(
         if result.returncode:
             warnings.append(f"Could not enable optional service {service}: {(result.stderr or '').strip()}")
 
+    if "plymouth" in plan.components:
+        _configure_plymouth(root, target)
+
     # systemd-boot is installed into the mounted EFI system partition at /boot.
     run(["bootctl", f"--root={root}", "--esp-path=/boot", "install"])
     root_uuid = run(["blkid", "-s", "UUID", "-o", "value", str(_root_device_from_fstab(fstab, root))]).stdout.strip()
@@ -343,6 +346,28 @@ def install_target(
         + f"options root=UUID={root_uuid} rw\n",
     )
     return warnings
+
+
+def _configure_plymouth(root: str, target: Path) -> None:
+    config = target / "etc/mkinitcpio.conf"
+    if not config.is_file():
+        raise RuntimeError("Plymouth was selected but /etc/mkinitcpio.conf is missing.")
+    text = config.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^HOOKS=\\(([^)]*)\\)\\s*$", text)
+    if not match:
+        raise RuntimeError("Could not safely locate the HOOKS array in mkinitcpio.conf.")
+    hooks = match.group(1).split()
+    if "plymouth" not in hooks:
+        insert_at = hooks.index("block") if "block" in hooks else (
+            hooks.index("filesystems") if "filesystems" in hooks else -1
+        )
+        if insert_at < 0:
+            raise RuntimeError("No safe insertion point for the Plymouth initramfs hook.")
+        hooks.insert(insert_at, "plymouth")
+    replacement = "HOOKS=(" + " ".join(hooks) + ")"
+    text = text[:match.start()] + replacement + text[match.end():]
+    config.write_text(text, encoding="utf-8")
+    run(["arch-chroot", root, "mkinitcpio", "-P"])
 
 
 def _install_aur_packages(root: str, username: str, helper: str, packages: list[str]) -> list[str]:
