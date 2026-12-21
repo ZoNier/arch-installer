@@ -228,6 +228,7 @@ class InstallerApp(App):
         self.current_plan: InstallPlan | None = None
         self.active_page = "overview"
         self.install_running = False
+        self.install_active = False
         self.log_queue: queue.Queue[str] = queue.Queue()
         self.log_handler: Handler | None = None
         self.progress_timer = None
@@ -415,7 +416,7 @@ class InstallerApp(App):
             self.query_one("#nav", ListView).focus()
 
     def action_go_back(self) -> None:
-        if self.install_running:
+        if self.install_active:
             return
         nav = self.query_one("#nav", ListView)
         if self.focused is not nav:
@@ -429,7 +430,7 @@ class InstallerApp(App):
             self.exit()
 
     def action_quit(self) -> None:
-        if self.install_running:
+        if self.install_active:
             self.notify("Installation is running. Please wait until it finishes.", severity="warning")
             return
         self.exit()
@@ -596,9 +597,16 @@ class InstallerApp(App):
             self.save_plan()
         elif event.button.id == "install":
             if self.install_running:
-                self.notify("An installation is already running.", title="Please wait", severity="warning")
+                self.notify("An installation has already been started in this session.", title="Please wait", severity="warning")
+                return
+            if not self.query_one("#password", Input).value:
+                self.notify("Enter a password for the new user before starting.", title="Missing password", severity="error")
+                self.query_one("#password", Input).focus()
+                return
+            if self.save_plan() is None:
                 return
             self.install_running = True
+            self.install_active = True
             self._show_install_view()
             self.run_worker(self._install_async, name="installation", exclusive=True)
 
@@ -758,6 +766,7 @@ class InstallerApp(App):
             if self.progress_timer is not None:
                 self.progress_timer.stop()
                 self.progress_timer = None
+            self.install_active = False
 
     def _finish_install_view(self, succeeded: bool, message: str) -> None:
         if succeeded:
