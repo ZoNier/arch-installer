@@ -13,24 +13,46 @@ class CommandError(RuntimeError):
 
 def run(args: Sequence[str], *, check: bool = True, capture: bool = True,
         input_text: str | None = None, env: dict[str, str] | None = None,
-        cwd: str | None = None) -> subprocess.CompletedProcess:
+        cwd: str | None = None, stream_output: bool = False) -> subprocess.CompletedProcess:
     if not args or any(not isinstance(x, str) for x in args):
         raise ValueError("Command must be a non-empty sequence of strings.")
-    LOG.info("Running command: %s", args[0])
+    display = " ".join(args[:3])
+    LOG.info("Starting: %s", display)
     try:
-        result = subprocess.run(
-            list(args), check=False, text=True,
-            stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
-            stderr=subprocess.PIPE if capture else subprocess.DEVNULL,
-            input=input_text, env=env, cwd=cwd,
-        )
+        if stream_output:
+            process = subprocess.Popen(
+                list(args), text=True, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, stdin=subprocess.PIPE if input_text is not None else None,
+                env=env, cwd=cwd, bufsize=1,
+            )
+            if input_text is not None and process.stdin is not None:
+                process.stdin.write(input_text)
+                process.stdin.close()
+            output_lines: list[str] = []
+            assert process.stdout is not None
+            for line in process.stdout:
+                line = line.rstrip()
+                if line:
+                    output_lines.append(line)
+                    LOG.info("%s", line)
+            returncode = process.wait()
+            result = subprocess.CompletedProcess(list(args), returncode, "\\n".join(output_lines), "")
+        else:
+            result = subprocess.run(
+                list(args), check=False, text=True,
+                stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+                stderr=subprocess.PIPE if capture else subprocess.DEVNULL,
+                input=input_text, env=env, cwd=cwd,
+            )
     except OSError as exc:
         raise CommandError(f"Cannot execute {args[0]}: {exc}") from exc
     if result.returncode:
         detail = (result.stderr or result.stdout or "").strip()
-        LOG.error("%s exited with status %s: %s", args[0], result.returncode, detail[-1200:])
         if check:
+            LOG.error("%s exited with status %s: %s", args[0], result.returncode, detail[-1200:])
             raise CommandError(f"{args[0]} failed (exit {result.returncode}): {detail[-1200:]}")
+        if detail:
+            LOG.warning("%s returned status %s: %s", args[0], result.returncode, detail[-500:])
     else:
-        LOG.info("Command completed: %s", args[0])
+        LOG.info("Completed: %s", display)
     return result
