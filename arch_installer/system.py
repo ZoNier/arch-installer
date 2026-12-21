@@ -79,14 +79,14 @@ def _enable_multilib(hw: dict) -> list[str]:
     if not config.exists():
         raise RuntimeError("/etc/pacman.conf is missing; cannot enable multilib.")
     text = config.read_text(encoding="utf-8")
-    if re.search(r"(?m)^\\[multilib\\]\\s*$", text):
+    if re.search(r"(?m)^\[multilib\]\s*$", text):
         return []
-    match = re.search(r"(?m)^#\\[multilib\\]\\s*\\n((?:#.*\\n|\\s*\\n)*)", text)
+    match = re.search(r"(?m)^#\[multilib\]\s*\n((?:#.*\n|\s*\n)*)", text)
     if not match:
         raise RuntimeError("Could not safely locate the commented [multilib] section in pacman.conf.")
     section = match.group(0).replace("#[multilib]", "[multilib]", 1)
-    section = re.sub(r"(?m)^#(Include\\s*=\\s*/etc/pacman.d/mirrorlist\\s*)$", r"\\1", section, count=1)
-    if re.search(r"(?m)^\\s*Include\\s*=\\s*/etc/pacman.d/mirrorlist", section) is None:
+    section = re.sub(r"(?m)^#(Include\s*=\s*/etc/pacman.d/mirrorlist\s*)$", r"\1", section, count=1)
+    if re.search(r"(?m)^\s*Include\s*=\s*/etc/pacman.d/mirrorlist", section) is None:
         raise RuntimeError("The multilib mirrorlist Include line is missing; refusing to guess.")
     config.write_text(text[:match.start()] + section + text[match.end():], encoding="utf-8")
     run(["pacman", "-Sy", "--noconfirm"])
