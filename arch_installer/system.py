@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 from .models import InstallPlan
@@ -74,13 +75,13 @@ def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
     return available, warnings
 
 
-def _enable_multilib(hw: dict) -> list[str]:
+def _enable_multilib() -> None:
     config = Path("/etc/pacman.conf")
     if not config.exists():
         raise RuntimeError("/etc/pacman.conf is missing; cannot enable multilib.")
     text = config.read_text(encoding="utf-8")
     if re.search(r"(?m)^\[multilib\]\s*$", text):
-        return []
+        return
     match = re.search(r"(?m)^#\[multilib\]\s*\n((?:#.*\n|\s*\n)*)", text)
     if not match:
         raise RuntimeError("Could not safely locate the commented [multilib] section in pacman.conf.")
@@ -89,7 +90,10 @@ def _enable_multilib(hw: dict) -> list[str]:
     if re.search(r"(?m)^\s*Include\s*=\s*/etc/pacman.d/mirrorlist", section) is None:
         raise RuntimeError("The multilib mirrorlist Include line is missing; refusing to guess.")
     config.write_text(text[:match.start()] + section + text[match.end():], encoding="utf-8")
-    run(["pacman", "-Sy", "--noconfirm"])
+
+
+
+def _steam_32bit_packages(hw: dict) -> list[str]:
     gpu = " ".join(hw.get("gpus", [])).lower()
     if "nvidia" in gpu:
         return ["lib32-nvidia-utils"]
@@ -98,6 +102,28 @@ def _enable_multilib(hw: dict) -> list[str]:
     if "intel" in gpu:
         return ["lib32-mesa", "lib32-vulkan-intel"]
     return ["lib32-mesa"]
+
+
+def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> None:
+    """Validate the live ISO and synchronize repositories before any disk erase."""
+    required = [
+        "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
+        "partprobe", "udevadm", "mkfs.fat", "mkfs.ext4", "mount", "findmnt",
+        "blkid", "bootctl", "systemctl", "localectl",
+    ]
+    if plan.filesystem == "btrfs":
+        required.append("mkfs.btrfs")
+    missing = [name for name in required if shutil.which(name) is None]
+    if missing:
+        raise RuntimeError("Missing required Arch ISO tools: " + ", ".join(missing))
+    zoneinfo = Path("/usr/share/zoneinfo") / plan.timezone
+    if not zoneinfo.is_file():
+        raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
+    if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
+        raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
+    if "steam" in plan.packages:
+        _enable_multilib()
+    run(["pacman", "-Sy", "--noconfirm"])
 
 
 def install_target(
@@ -126,7 +152,7 @@ def install_target(
     packages.extend(_microcode(hw))
     packages.extend(_gpu_packages(hw))
     if "steam" in plan.packages:
-        packages.extend(_enable_multilib(hw))
+        packages.extend(_steam_32bit_packages(hw))
     desktop = plan.profile != "Minimal/CLI"
     if desktop:
         packages.extend(DESKTOP_PACKAGES)
@@ -145,7 +171,8 @@ def install_target(
     _write(target, "/etc/locale.gen", "".join(
         f"{locale} UTF-8\n" for locale in plan.locales
     ))
-    _write(target, "/etc/locale.conf", "LANG=en_US.UTF-8\n")
+    default_locale = "en_US.UTF-8" if "en_US.UTF-8" in plan.locales else plan.locales[0]
+    _write(target, "/etc/locale.conf", f"LANG={default_locale}\n")
     _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
