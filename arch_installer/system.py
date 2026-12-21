@@ -60,9 +60,7 @@ def _firmware_packages(hw: dict) -> list[str]:
     """Select firmware for detected CPU, GPUs and PCI network controllers."""
     packages = {"linux-firmware-other", "linux-firmware-whence"}
     cpu_vendor = hw.get("cpu_vendor")
-    if cpu_vendor == "Intel":
-        packages.add("linux-firmware-intel")
-    elif cpu_vendor == "AMD":
+    if cpu_vendor == "AMD":
         packages.add("linux-firmware-amd")
 
     gpu_text = " ".join(hw.get("gpus", [])).lower()
@@ -75,6 +73,7 @@ def _firmware_packages(hw: dict) -> list[str]:
 
     network_text = " ".join(hw.get("network_controllers", [])).lower()
     network_firmware = {
+        "intel": ("intel",),
         "atheros": ("atheros", "qualcomm atheros"),
         "broadcom": ("broadcom", "cypress"),
         "mediatek": ("mediatek", "ralink"),
@@ -531,7 +530,7 @@ def install_target(
     )
     run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
     if progress_callback:
-        progress_callback(76, "Configuring user account, locale, keyboard and services…")
+        progress_callback(82, "Locale, keyboard and user account configured.")
 
     if aur_packages:
         warnings.extend(_install_aur_packages(
@@ -559,7 +558,7 @@ def install_target(
             warnings.append(f"Could not enable optional service {service}: {(result.stderr or result.stdout or '').strip()}")
 
     if progress_callback:
-        progress_callback(88, "Configuring drivers and optional components…")
+        progress_callback(92, "Configuring drivers and optional components…")
 
     gpu_text = " ".join(hw.get("gpus", []))
     nvidia_driver_package = None
@@ -593,7 +592,7 @@ def install_target(
         _configure_plymouth(root, target)
 
     if progress_callback:
-        progress_callback(95, "Installing bootloader and validating boot files…")
+        progress_callback(96, "Installing bootloader and validating boot files…")
 
     # Refuse to write a boot entry if the selected kernel/initramfs was not installed.
     kernel_image = target / "boot" / f"vmlinuz-{plan.kernel}"
