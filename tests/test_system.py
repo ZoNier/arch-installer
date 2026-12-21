@@ -129,7 +129,7 @@ def test_secure_boot_state_is_read_from_efi_variable(tmp_path, monkeypatch):
     efivars.mkdir()
     variable = efivars / "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
     monkeypatch.setattr(system, "Path", lambda value: efivars if value == "/sys/firmware/efi/efivars" else __import__("pathlib").Path(value))
-    variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x01")
+    variable.write_bytes(b"\x07\x00\x00\x00\x01")
     assert system._secure_boot_enabled()
 
 
@@ -142,5 +142,5 @@ def test_secure_boot_absent_or_disabled_is_not_blocking(tmp_path, monkeypatch):
     monkeypatch.setattr(system, "Path", lambda value: efivars if value == "/sys/firmware/efi/efivars" else RealPath(value))
     assert not system._secure_boot_enabled()
     variable = efivars / "SecureBoot-test"
-    variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x00")
+    variable.write_bytes(b"\x07\x00\x00\x00\x00")
     assert not system._secure_boot_enabled()
