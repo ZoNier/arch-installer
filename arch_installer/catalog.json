@@ -259,7 +259,7 @@
       "id": "qbittorrent",
       "name": "qBittorrent",
       "description": "BitTorrent client.",
-      "category": "Applications / Downloads",
+      "category": "Applications / Torrents",
       "packages": [
         "qbittorrent"
       ],
@@ -526,9 +526,10 @@
     "Applications / Development & DB",
     "Applications / Development",
     "Applications / Disks",
+    "Applications / Screenshots",
     "Applications / Games",
     "Applications / Multimedia",
-    "Applications / Downloads",
+    "Applications / Torrents",
     "Applications / Office",
     "Applications / Remote Desktop",
     "GNOME / Customization",
