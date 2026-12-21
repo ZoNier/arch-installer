@@ -30,3 +30,26 @@ def test_only_explicitly_selected_aur_components_resolve_to_aur():
 def test_multiple_virtualization_frontends_are_rejected():
     _, errors = resolve_packages(["vm-boxes", "vm-cockpit"])
     assert errors
+
+
+
+def test_legacy_nvidia_driver_and_steam_lib32_are_explicit_aur_packages(monkeypatch):
+    from types import SimpleNamespace
+    from arch_installer import system
+
+    monkeypatch.setattr(
+        system, "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=1),
+    )
+    plan = InstallPlan(
+        profile="Intel Desktop",
+        disks=[DiskSelection("/dev/sda", "id-a", "system")],
+        components=["nvidia-legacy-driver"],
+        packages=["steam"],
+        aur_helper="paru",
+    )
+    assert _selected_aur_packages(plan) == [
+        "nvidia-580xx-dkms",
+        "nvidia-580xx-utils",
+        "lib32-nvidia-580xx-utils",
+    ]
