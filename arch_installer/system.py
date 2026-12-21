@@ -296,7 +296,7 @@ def install_target(
         run(["arch-chroot", root, "dconf", "update"])
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
-    run(["arch-chroot", root, "useradd", "--create-home", "--groups", "wheel", plan.username])
+    run(["arch-chroot", root, "useradd", "--create-home", "--shell", "/bin/bash", "--groups", "wheel", plan.username])
     if any(component in plan.components for component in {"vm-boxes", "vm-manager", "vm-cockpit"}):
         groups = ["libvirt", "kvm"]
         for group in groups:
