@@ -159,3 +159,82 @@ def test_mount_preflight_detects_stale_nested_mountpoints():
         "/mnt/boot", "/mnt/data/x"
     ]
     assert _mounts_below("/mnt", ["/", "/boot", "/home"]) == []
+
+
+
+def test_intel_laptop_firmware_does_not_pull_amd_or_nvidia_packages():
+    from arch_installer.system import _firmware_packages
+
+    packages = _firmware_packages({
+        "cpu_vendor": "Intel",
+        "gpus": ["Intel Corporation UHD Graphics"],
+        "network_controllers": ["Realtek Semiconductor Co., Ltd. RTL8852AE"],
+    })
+    assert "linux-firmware-intel" in packages
+    assert "linux-firmware-realtek" in packages
+    assert "linux-firmware-other" in packages
+    assert "linux-firmware-whence" in packages
+    assert "linux-firmware-amd" not in packages
+    assert "linux-firmware-amdgpu" not in packages
+    assert "linux-firmware-radeon" not in packages
+    assert "linux-firmware-nvidia" not in packages
+
+
+def test_firmware_selection_follows_detected_amd_cpu_and_nvidia_gpu():
+    from arch_installer.system import _firmware_packages
+
+    packages = _firmware_packages({
+        "cpu_vendor": "AMD",
+        "gpus": ["NVIDIA Corporation AD104 [GeForce RTX 4070]"],
+        "network_controllers": ["Qualcomm Atheros Wi-Fi"],
+    })
+    assert "linux-firmware-amd" in packages
+    assert "linux-firmware-nvidia" in packages
+    assert "linux-firmware-atheros" in packages
+    assert "linux-firmware-intel" not in packages
+    assert "linux-firmware-amdgpu" not in packages
+
+
+def test_pacstrap_stages_separate_base_kernel_desktop_and_apps():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _pacstrap_stages
+
+    plan = InstallPlan(
+        profile="Laptop",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+        packages=["firefox"],
+    )
+    stages = _pacstrap_stages(
+        plan,
+        {"cpu_vendor": "Intel", "gpus": ["Intel UHD Graphics"]},
+        ["firefox"],
+        [],
+    )
+    names = [name for name, _ in stages]
+    assert names == [
+        "Base system",
+        "Kernel, firmware and hardware drivers",
+        "GNOME desktop and audio",
+        "Selected applications and tools",
+    ]
+    assert "linux-firmware" not in stages[0][1]
+    assert "linux-firmware-intel" in stages[1][1]
+    assert "linux-firmware-nvidia" not in stages[1][1]
+    assert "gnome" in stages[2][1]
+    assert "firefox" in stages[3][1]
+
+
+def test_minimal_pacstrap_stages_do_not_include_gnome():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _pacstrap_stages
+
+    plan = InstallPlan(
+        profile="Minimal/CLI",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+    )
+    stages = _pacstrap_stages(
+        plan, {"cpu_vendor": "Unknown", "gpus": []}, [], []
+    )
+    assert [name for name, _ in stages] == [
+        "Base system", "Kernel, firmware and hardware drivers"
+    ]
