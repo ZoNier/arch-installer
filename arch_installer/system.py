@@ -72,8 +72,10 @@ def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
     return list(dict.fromkeys(packages))
 
 
-def _gpu_warnings(hw: dict) -> list[str]:
+def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
+    if plan and "nvidia-legacy-driver" in plan.components:
+        return []
     if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
         return [
             "Legacy/unknown NVIDIA GPU: using the in-kernel Nouveau driver with Mesa. "
@@ -103,6 +105,8 @@ def _selected_aur_packages(plan: InstallPlan) -> list[str]:
                     official = False
                 if not official:
                     packages.append(package)
+    if "nvidia-legacy-driver" in selected and "steam" in plan.packages:
+        packages.append("lib32-nvidia-580xx-utils")
     return list(dict.fromkeys(packages))
 
 
@@ -154,10 +158,12 @@ def _enable_multilib() -> None:
 
 
 
-def _steam_32bit_packages(hw: dict) -> list[str]:
+def _steam_32bit_packages(hw: dict, *, legacy_nvidia: bool = False) -> list[str]:
     gpu = " ".join(hw.get("gpus", [])).lower()
     packages = []
-    if "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
+    if "nvidia" in gpu and legacy_nvidia:
+        pass  # The matching lib32 legacy package is selected from the AUR catalog.
+    elif "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
         packages.append("lib32-nvidia-utils")
     elif "nvidia" in gpu:
         packages.append("lib32-mesa")
@@ -165,7 +171,9 @@ def _steam_32bit_packages(hw: dict) -> list[str]:
         packages.extend(["lib32-mesa", "lib32-vulkan-radeon"])
     if "intel" in gpu:
         packages.extend(["lib32-mesa", "lib32-vulkan-intel"])
-    return list(dict.fromkeys(packages or ["lib32-mesa"]))
+    if not packages and not legacy_nvidia:
+        packages.append("lib32-mesa")
+    return list(dict.fromkeys(packages)
 
 
 def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> list[str]:
@@ -215,7 +223,9 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
         critical.append("steam")
-        critical.extend(_steam_32bit_packages(hw))
+        critical.extend(_steam_32bit_packages(
+            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
+        ))
     if aur_packages:
         critical.append("git")
         if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
@@ -230,7 +240,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             + ", ".join(missing_packages)
         )
 
-    warnings = _gpu_warnings(hw)
+    warnings = _gpu_warnings(hw, plan)
     selected_vm = {"vm-boxes", "vm-manager", "vm-cockpit"} & set(plan.components)
     if selected_vm and not hw.get("kvm"):
         warnings.append(
@@ -273,7 +283,9 @@ def install_target(
     packages.extend(_gpu_packages(hw, plan.kernel))
     warnings = _gpu_warnings(hw)
     if "steam" in plan.packages:
-        packages.extend(_steam_32bit_packages(hw))
+        packages.extend(_steam_32bit_packages(
+            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
+        ))
     desktop = plan.profile != "Minimal/CLI"
     if desktop:
         packages.extend(DESKTOP_PACKAGES)
@@ -386,7 +398,10 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + f"options root=UUID={root_uuid} rw" + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
+        + f"options root=UUID={root_uuid} rw"
+        + (" nvidia_drm.modeset=1" if "nvidia" in " ".join(hw.get("gpus", [])).lower()
+           and (_nvidia_supported_model(" ".join(hw.get("gpus", []))) or "nvidia-legacy-driver" in plan.components) else "")
+        + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
     return warnings
 
