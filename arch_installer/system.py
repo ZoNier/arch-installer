@@ -191,6 +191,13 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
+    if "nvidia-legacy-driver" in plan.components:
+        gpu_text = " ".join(hw.get("gpus", []))
+        if "nvidia" not in gpu_text.lower():
+            raise RuntimeError("The legacy NVIDIA driver was selected, but no NVIDIA GPU was detected.")
+        if _nvidia_supported_model(gpu_text):
+            raise RuntimeError("This GPU supports the current official nvidia-open driver; do not select the legacy driver.")
+
     selected_repositories = _selected_repositories(plan)
     if "multilib" in selected_repositories:
         _enable_multilib()
