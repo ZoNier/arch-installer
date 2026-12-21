@@ -54,3 +54,28 @@ def test_system_disk_layout_has_one_gib_efi_and_root_remainder():
 def test_data_disk_layout_is_one_gpt_linux_partition():
     layout = build_partition_script(system=False)
     assert layout == "label: gpt\\ntype=L\\n"
+
+
+def test_preflight_uses_swapon_show_output_mode(monkeypatch):
+    from subprocess import CompletedProcess
+    import arch_installer.storage as storage
+
+    disk = {
+        "path": "/dev/sda", "type": "disk", "size": 64 * 1024**3,
+        "wwn": "disk-id", "serial": None, "mountpoints": [], "children": [],
+    }
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        if args[0] == "swapon":
+            return CompletedProcess(args, 0, "", "")
+        return CompletedProcess(args, 1, "", "")
+
+    monkeypatch.setattr(storage, "_device_tree", lambda: [disk])
+    monkeypatch.setattr(storage, "run", fake_run)
+    target = StorageTarget("/dev/sda", "disk-id", "system")
+    assert storage.preflight([target]) == []
+    swap_call = next(args for args in calls if args[0] == "swapon")
+    assert "--show" in swap_call
+    assert swap_call[-1] == "NAME"
