@@ -12,7 +12,7 @@ def test_gpu_drivers_are_detected_independently_of_cpu():
         "mesa", "vulkan-radeon"
     ]
     assert _gpu_packages({"cpu_vendor": "AMD", "gpus": ["NVIDIA Corporation GA102 [GeForce RTX 3080]"]}) == [
-        "nvidia", "nvidia-utils"
+        "nvidia-open", "nvidia-utils"
     ]
     assert _gpu_packages({"cpu_vendor": "Intel", "gpus": ["Intel UHD Graphics"]}) == [
         "mesa", "vulkan-intel"
