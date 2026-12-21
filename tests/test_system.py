@@ -41,3 +41,15 @@ def test_legacy_nvidia_steam_uses_aur_lib32_package():
 
     hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
     assert _steam_32bit_packages(hw, legacy_nvidia=True) == []
+
+
+def test_hybrid_nvidia_gets_prime_offload_utility():
+    from arch_installer.system import _gpu_packages
+
+    hw = {
+        "gpus": [
+            "Intel Corporation UHD Graphics",
+            "NVIDIA Corporation AD104 [GeForce RTX 4070]",
+        ]
+    }
+    assert "nvidia-prime" in _gpu_packages(hw, "linux")
