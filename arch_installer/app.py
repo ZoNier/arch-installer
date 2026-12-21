@@ -54,12 +54,12 @@ class InstallerApp(App):
             with Horizontal():
                 yield Select([(k, k) for k in KERNELS], value="linux", id="kernel")
                 yield Select([(f, f) for f in FILESYSTEMS], value="ext4", id="filesystem")
-            yield Static("Disk selection: click a row to cycle through System → Home → Data → None.")
+            yield Static("Disk roles: first selected disk is System; next is optional Home; further disks are Data. Click a selected row to advance/remove its role.")
             table = DataTable(id="disks")
             table.add_columns("Role", "Device", "Model", "Size", "Stable ID", "Mounted")
             for d in self.hw["disks"]:
                 size = f"{d['size'] / (1024**3):.1f} GiB"
-                mounted = ", ".join(x for x in d["mountpoints"] if x)
+                mounted = ", ".join(self._disk_mountpoints(d))
                 table.add_row("—", d["path"], d["model"], size, d["stable_id"], mounted, key=d["path"])
             yield table
             yield Static("User password (used only to set the target account password; never saved to the plan or log)")
@@ -88,6 +88,27 @@ class InstallerApp(App):
             yield Button("Erase selected disks and install", id="install", variant="error")
             yield Button("Quit", id="quit")
         yield Footer()
+
+    @staticmethod
+    def _disk_mountpoints(disk: dict) -> list[str]:
+        points = []
+        stack = [disk]
+        while stack:
+            node = stack.pop()
+            points.extend(
+                point for point in (node.get("mountpoints") or [])
+                if isinstance(point, str) and point
+            )
+            stack.extend(node.get("children") or [])
+        return sorted(set(points))
+
+    def on_select_changed(self, event: Select.Changed) -> None:
+        if event.select.id != "profile" or not self.component_checks:
+            return
+        defaults = set(default_components(str(event.value), self.catalog))
+        for component_id, checkbox in self.component_checks.items():
+            checkbox.value = component_id in defaults
+        self.default_selected = defaults
 
     def _hardware_text(self) -> str:
         return (
