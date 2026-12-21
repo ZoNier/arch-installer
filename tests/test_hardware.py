@@ -22,6 +22,7 @@ def test_inventory_includes_laptop_and_vm_detection(monkeypatch):
     import arch_installer.hardware as hardware
 
     monkeypatch.setattr(hardware, "_read", lambda args: "")
+    monkeypatch.setattr(hardware.os.path, "exists", lambda path: False)
     result = hardware.inventory()
 
     assert result["laptop"] is False
