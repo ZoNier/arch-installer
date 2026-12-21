@@ -69,7 +69,7 @@ class InstallerApp(App):
         margin: 1 0;
     }
     #sidebar {
-        width:  thirty;
+        width: 30;
         min-width: 28;
         background: #151e29;
         border: round #33465b;
