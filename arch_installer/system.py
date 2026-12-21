@@ -296,6 +296,9 @@ def install_target(
     mounted = run(["findmnt", "--mountpoint", root, "--noheadings"], check=False)
     if mounted.returncode != 0:
         raise RuntimeError(f"Target root {root} is not an exact mountpoint.")
+    boot_mounted = run(["findmnt", "--mountpoint", f"{root}/boot", "--noheadings"], check=False)
+    if boot_mounted.returncode != 0:
+        raise RuntimeError("EFI system partition is not mounted at /boot; bootloader setup aborted.")
 
     packages = list(BASE_PACKAGES)
     packages.extend(KERNEL_PACKAGES[plan.kernel])
