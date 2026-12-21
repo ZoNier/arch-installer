@@ -1,18 +1,24 @@
 """Textual user interface entry point."""
 from __future__ import annotations
-import json
+
+import asyncio
 import logging
 import os
 from pathlib import Path
+
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, Vertical, ScrollableContainer
+from textual.containers import Horizontal, ScrollableContainer
 from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable
+
 from .hardware import inventory, suggest_profile
 from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
 from .planner import load_catalog, default_components, resolve_packages
+from .storage import StorageTarget, preflight, partition_and_mount
+from .system import install_target
 
 RUN_DIR = Path("/run/arch-installer")
 PLAN_PATH = RUN_DIR / "plan.json"
+LOG_PATH = RUN_DIR / "installer.log"
 
 
 class InstallerApp(App):
@@ -20,7 +26,7 @@ class InstallerApp(App):
     CSS = """
     Screen { padding: 1 2; }
     #content { height: 1fr; }
-    #summary { border: round $accent; padding: 1; height: auto; }
+    #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
     .wide { width: 1fr; }
     """
@@ -33,6 +39,7 @@ class InstallerApp(App):
         self.disk_choices: list[DiskSelection] = []
         self.component_checks: dict[str, Checkbox] = {}
         self.default_selected = set(default_components(self.profile, self.catalog))
+        self.current_plan: InstallPlan | None = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -47,21 +54,33 @@ class InstallerApp(App):
             with Horizontal():
                 yield Select([(k, k) for k in KERNELS], value="linux", id="kernel")
                 yield Select([(f, f) for f in FILESYSTEMS], value="ext4", id="filesystem")
-            yield Static("Select the system disk (all data on selected disks will be erased):")
+            yield Static("Disk selection: click a row to cycle through System → Home → Data → None.")
             table = DataTable(id="disks")
-            table.add_columns("Select", "Device", "Model", "Size", "Stable ID", "Mounted")
+            table.add_columns("Role", "Device", "Model", "Size", "Stable ID", "Mounted")
             for d in self.hw["disks"]:
                 size = f"{d['size'] / (1024**3):.1f} GiB"
-                table.add_row("☐", d["path"], d["model"], size, d["stable_id"], ", ".join(filter(None, d["mountpoints"])), key=d["path"])
+                mounted = ", ".join(x for x in d["mountpoints"] if x)
+                table.add_row("—", d["path"], d["model"], size, d["stable_id"], mounted, key=d["path"])
             yield table
+            yield Static("User password (used only to set the target account password; never saved to the plan or log)")
+            yield Input(placeholder="Password", password=True, id="password")
             yield Static("Components")
             for item in self.catalog["components"]:
-                cb = Checkbox(f"{item['name']} ({item['id']})", value=item["id"] in self.default_selected, id=f"component-{item['id']}")
+                cb = Checkbox(
+                    f"{item['name']} ({item['id']})",
+                    value=item["id"] in self.default_selected,
+                    id=f"component-{item['id']}",
+                )
                 self.component_checks[item["id"]] = cb
                 yield cb
-            yield Static("This initial build is a plan editor. Destructive disk/install execution remains disabled until storage and target configuration stages are complete.", id="summary")
+            yield Static(
+                "FINAL STEP — all data on every disk assigned a role will be destroyed. "
+                "Unselected disks remain untouched. Check the disk roles and selected components before continuing.",
+                id="summary",
+            )
         with Horizontal(id="actions"):
-            yield Button("Save plan", id="save", variant="primary")
+            yield Button("Save plan", id="save")
+            yield Button("Erase selected disks and install", id="install", variant="error")
             yield Button("Quit", id="quit")
         yield Footer()
 
@@ -76,48 +95,132 @@ class InstallerApp(App):
         device = str(event.row_key.value)
         existing = next((d for d in self.disk_choices if d.device == device), None)
         if existing:
-            self.disk_choices.remove(existing)
+            if existing.role == "system":
+                self.disk_choices.remove(existing)
+            elif existing.role == "home":
+                self.disk_choices.remove(existing)
+                existing.role = "data"
+                existing.data_name = "data"
+                self.disk_choices.append(existing)
+            else:
+                self.disk_choices.remove(existing)
         else:
             found = next((d for d in self.hw["disks"] if d["path"] == device), None)
             if found:
-                self.disk_choices = [d for d in self.disk_choices if d.role != "system"]
-                self.disk_choices.append(DiskSelection(device=device, stable_id=found["stable_id"], role="system"))
+                if not any(d.role == "system" for d in self.disk_choices):
+                    role, data_name = "system", None
+                elif not any(d.role == "home" for d in self.disk_choices):
+                    role, data_name = "home", None
+                else:
+                    used = {d.data_name for d in self.disk_choices if d.role == "data"}
+                    index = 1
+                    while f"data{index}" in used:
+                        index += 1
+                    role, data_name = "data", f"data{index}"
+                self.disk_choices.append(DiskSelection(
+                    device=device, stable_id=found["stable_id"], role=role, data_name=data_name
+                ))
+
         table = self.query_one("#disks", DataTable)
-        for d in self.hw["disks"]:
-            row = table.get_row(d["path"])
-            table.update_cell(d["path"], "Select", "☑" if any(x.device == d["path"] for x in self.disk_choices) else "☐")
+        for disk in self.hw["disks"]:
+            selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
+            label = selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "") if selected else "—"
+            table.update_cell(disk["path"], "Role", label)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
             self.exit()
         elif event.button.id == "save":
             self.save_plan()
+        elif event.button.id == "install":
+            self.run_worker(self._install_async, name="installation", exclusive=True)
 
-    def save_plan(self) -> None:
+    def save_plan(self) -> InstallPlan | None:
         profile = str(self.query_one("#profile", Select).value)
         components = [key for key, cb in self.component_checks.items() if cb.value]
         packages, errors = resolve_packages(components, self.catalog)
         plan = InstallPlan(
-            profile=profile, disks=self.disk_choices,
+            profile=profile,
+            disks=list(self.disk_choices),
             hostname=self.query_one("#hostname", Input).value.strip(),
             username=self.query_one("#username", Input).value.strip(),
             kernel=str(self.query_one("#kernel", Select).value),
             filesystem=str(self.query_one("#filesystem", Select).value),
-            components=components, packages=packages,
+            components=components,
+            packages=packages,
         )
         errors.extend(plan.validate())
         if errors:
             self.notify("\n".join(errors), title="Plan is invalid", severity="error", timeout=8)
-            return
+            return None
         plan.save(PLAN_PATH)
+        self.current_plan = plan
         self.notify(f"Plan saved to {PLAN_PATH}", title="Ready", severity="information")
+        return plan
+
+    async def _install_async(self) -> None:
+        button = self.query_one("#install", Button)
+        button.disabled = True
+        try:
+            plan = self.save_plan()
+            if plan is None:
+                return
+            password_input = self.query_one("#password", Input)
+            password = password_input.value
+            if not password:
+                self.notify("Enter a password for the new user.", severity="error")
+                return
+            targets = [
+                StorageTarget(d.device, d.stable_id, d.role, d.data_name)
+                for d in plan.disks
+            ]
+            blockers = preflight(targets)
+            if blockers:
+                self.notify("\n".join(blockers), title="Storage preflight failed", severity="error", timeout=12)
+                return
+
+            password_input.value = ""
+            self.notify("Storage checks passed. Partitioning selected disks…", title="Installation started")
+            await asyncio.to_thread(
+                partition_and_mount, targets, filesystem=plan.filesystem, confirmed=True
+            )
+            self.notify("Disks prepared. Installing Arch Linux base system…", title="Installation")
+            warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
+            if warnings:
+                logging.warning("Optional package warnings: %s", "; ".join(warnings))
+                self.notify(
+                    f"System installed with warnings. See {LOG_PATH}",
+                    title="Installation completed",
+                    severity="warning",
+                    timeout=12,
+                )
+            else:
+                self.notify("Arch Linux installation completed. Review the log before rebooting.", title="Completed")
+        except Exception as exc:
+            logging.exception("Installation failed")
+            self.notify(
+                f"{exc}\nLog: {LOG_PATH}",
+                title="Installation failed",
+                severity="error",
+                timeout=15,
+            )
+        finally:
+            button.disabled = False
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        filename=LOG_PATH,
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
     if os.geteuid() != 0:
         raise SystemExit("Run the installer as root from the official Arch ISO.")
-    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    if not os.path.isdir("/sys/firmware/efi"):
+        raise SystemExit("UEFI boot is required. Reboot the official Arch ISO in UEFI mode.")
+    if os.uname().machine != "x86_64":
+        raise SystemExit("Only x86_64 is supported.")
     InstallerApp().run()
 
 
