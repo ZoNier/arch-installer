@@ -12,7 +12,7 @@ from .runner import run
 
 
 BASE_PACKAGES = [
-    "base", "linux-firmware", "sudo", "networkmanager", "wpa_supplicant", "man-db",
+    "base", "sudo", "networkmanager", "wpa_supplicant", "man-db",
     "man-pages", "texinfo", "vim", "zram-generator",
 ]
 KERNEL_PACKAGES = {
@@ -54,6 +54,70 @@ def _secure_boot_enabled() -> bool:
     if len(data) < 5:
         raise RuntimeError("EFI SecureBoot variable is malformed; refusing to guess.")
     return data[4] == 1
+
+
+def _firmware_packages(hw: dict) -> list[str]:
+    """Select firmware for detected CPU, GPUs and PCI network controllers."""
+    packages = {"linux-firmware-other", "linux-firmware-whence"}
+    cpu_vendor = hw.get("cpu_vendor")
+    if cpu_vendor == "Intel":
+        packages.add("linux-firmware-intel")
+    elif cpu_vendor == "AMD":
+        packages.add("linux-firmware-amd")
+
+    gpu_text = " ".join(hw.get("gpus", [])).lower()
+    if "nvidia" in gpu_text:
+        packages.add("linux-firmware-nvidia")
+    if "advanced micro devices" in gpu_text or re.search(r"\b(?:amd|ati)\b", gpu_text):
+        packages.update({"linux-firmware-amdgpu", "linux-firmware-radeon"})
+    if "intel" in gpu_text:
+        packages.add("linux-firmware-intel")
+
+    network_text = " ".join(hw.get("network_controllers", [])).lower()
+    network_firmware = {
+        "atheros": ("atheros", "qualcomm atheros"),
+        "broadcom": ("broadcom", "cypress"),
+        "mediatek": ("mediatek", "ralink"),
+        "realtek": ("realtek",),
+    }
+    for package, markers in network_firmware.items():
+        if any(marker in network_text for marker in markers):
+            packages.add(f"linux-firmware-{package}")
+    return sorted(packages)
+
+
+def _pacstrap_stages(
+    plan: InstallPlan,
+    hw: dict,
+    optional_packages: list[str],
+    aur_packages: list[str],
+) -> list[tuple[str, list[str]]]:
+    """Build ordered, smaller pacstrap transactions for visible progress phases."""
+    stages: list[tuple[str, list[str]]] = [
+        ("Base system", list(BASE_PACKAGES)),
+    ]
+    system_packages = (
+        KERNEL_PACKAGES[plan.kernel]
+        + _firmware_packages(hw)
+        + _microcode(hw)
+        + _gpu_packages(
+            hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
+        )
+    )
+    stages.append(("Kernel, firmware and hardware drivers", list(dict.fromkeys(system_packages))))
+    if plan.profile != "Minimal/CLI":
+        stages.append(("GNOME desktop and audio", list(DESKTOP_PACKAGES)))
+
+    applications = list(optional_packages)
+    if "steam" in plan.packages:
+        applications.extend(_steam_32bit_packages(
+            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
+        ))
+    if aur_packages:
+        applications.extend(["base-devel", "git"])
+    if applications:
+        stages.append(("Selected applications and tools", list(dict.fromkeys(applications))))
+    return [(name, list(dict.fromkeys(pkgs))) for name, pkgs in stages if pkgs]
 
 
 def _microcode(hw: dict) -> list[str]:
@@ -221,7 +285,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
         "blockdev", "udevadm", "mount", "findmnt", "blkid", "bootctl",
-        "systemctl", "localectl",
+        "systemctl",
     ]
     missing = [name for name in required if shutil.which(name) is None]
     if missing:
@@ -283,6 +347,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
 
     critical = list(BASE_PACKAGES)
     critical.extend(KERNEL_PACKAGES[plan.kernel])
+    critical.extend(_firmware_packages(hw))
     critical.extend(_microcode(hw))
     legacy_nvidia = "nvidia-legacy-driver" in plan.components
     critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
@@ -377,35 +442,32 @@ def install_target(
         if run(["findmnt", "--mountpoint", mountpoint, "--noheadings"], check=False).returncode != 0:
             raise RuntimeError(f"Selected {disk.role} filesystem is not mounted at {mountpoint}.")
 
-    packages = list(BASE_PACKAGES)
-    packages.extend(KERNEL_PACKAGES[plan.kernel])
-    packages.extend(_microcode(hw))
-    packages.extend(_gpu_packages(
-        hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
-    ))
-    warnings = _gpu_warnings(hw, plan)
-    if "steam" in plan.packages:
-        packages.extend(_steam_32bit_packages(
-            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
-        ))
     desktop = plan.profile != "Minimal/CLI"
-    if desktop:
-        packages.extend(DESKTOP_PACKAGES)
-
+    warnings = _gpu_warnings(hw, plan)
     optional_selected = [package for package in plan.packages if package not in aur_packages]
     optional, package_warnings = _available_optional(list(dict.fromkeys(optional_selected)))
     warnings.extend(package_warnings)
-    packages.extend(optional)
     installed_optional = set(optional)
-    if aur_packages:
-        packages.extend(["base-devel", "git"])
-    packages = list(dict.fromkeys(packages))
+    stages = _pacstrap_stages(plan, hw, optional, aur_packages)
+    progress_ranges = [
+        (36, 44, "Installing base system"),
+        (44, 54, "Installing kernel, firmware and hardware drivers"),
+        (54, 68, "Installing GNOME and audio stack"),
+        (68, 74, "Installing selected applications and tools"),
+    ]
+    for index, (stage_name, stage_packages) in enumerate(stages):
+        start, finish, description = progress_ranges[index]
+        if progress_callback:
+            progress_callback(
+                start,
+                f"Stage {index + 1}/{len(stages)}: {description}…",
+            )
+        run(["pacstrap", "-K", root, *stage_packages], stream_output=True)
+        if progress_callback:
+            progress_callback(finish, f"Completed: {stage_name}.")
 
     if progress_callback:
-        progress_callback(40, "Installing base system and packages with pacstrap…")
-    run(["pacstrap", "-K", root, *packages], stream_output=True)
-    if progress_callback:
-        progress_callback(62, "Base system installed. Generating filesystem table…")
+        progress_callback(76, "All package groups installed. Generating filesystem table…")
     fstab = run(["genfstab", "-U", root]).stdout
     if not fstab.strip():
         raise RuntimeError("genfstab returned an empty fstab; refusing to continue.")
@@ -426,11 +488,16 @@ def install_target(
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
     run(["arch-chroot", root, "locale-gen"])
-    run(["localectl", f"--root={root}", "set-keymap", plan.default_keymap])
-    run([
-        "localectl", f"--root={root}", "set-x11-keymap",
-        ",".join(plan.keymaps), "pc105", "", "grp:win_space_toggle",
-    ])
+    _write(
+        target,
+        "/etc/X11/xorg.conf.d/00-keyboard.conf",
+        'Section "InputClass"\n'
+        '    Identifier "system-keyboard"\n'
+        '    MatchIsKeyboard "on"\n'
+        f'    Option "XkbLayout" "{",".join(plan.keymaps)}"\n'
+        '    Option "XkbOptions" "grp:win_space_toggle"\n'
+        'EndSection\n',
+    )
     if desktop:
         sources = ", ".join(f"('xkb', '{layout}')" for layout in plan.keymaps)
         _write(
