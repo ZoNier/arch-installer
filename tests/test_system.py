@@ -258,3 +258,17 @@ def test_keyboard_configuration_writes_target_files_without_localectl(tmp_path):
     assert 'Option "XkbLayout" "us,ua"' in xorg
     assert 'Option "XkbOptions" "grp:win_space_toggle"' in xorg
     assert "\\n" not in xorg
+
+
+
+def test_intel_firmware_is_selected_from_detected_intel_devices_not_cpu_alone():
+    from arch_installer.system import _firmware_packages
+
+    packages = _firmware_packages({
+        "cpu_vendor": "Intel",
+        "gpus": [],
+        "network_controllers": ["Intel Corporation Wi-Fi 6 AX201"],
+    })
+    assert "linux-firmware-intel" in packages
+    assert "linux-firmware-amdgpu" not in packages
+    assert "linux-firmware-nvidia" not in packages
