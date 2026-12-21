@@ -253,6 +253,7 @@ def install_target(
     optional, package_warnings = _available_optional(list(dict.fromkeys(optional_selected)))
     warnings.extend(package_warnings)
     packages.extend(optional)
+    installed_optional = set(optional)
     if aur_packages:
         packages.extend(["base-devel", "git"])
     packages = list(dict.fromkeys(packages))
@@ -326,7 +327,7 @@ def install_target(
         if result.returncode:
             warnings.append(f"Could not enable optional service {service}: {(result.stderr or '').strip()}")
 
-    if "plymouth" in plan.components:
+    if "plymouth" in installed_optional:
         _configure_plymouth(root, target)
 
     # systemd-boot is installed into the mounted EFI system partition at /boot.
@@ -343,7 +344,7 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + f"options root=UUID={root_uuid} rw" + (" quiet splash" if "plymouth" in plan.components else "") + "\n",
+        + f"options root=UUID={root_uuid} rw" + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
     return warnings
 
