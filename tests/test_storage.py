@@ -1,6 +1,6 @@
 import pytest
 
-from arch_installer.storage import StorageTarget, _mounted, _swap_belongs_to_disk, partition_and_mount
+from arch_installer.storage import StorageTarget, _mounted, _swap_belongs_to_disk, build_partition_script, partition_and_mount
 
 
 def test_mountpoint_list_with_null_is_not_mounted():
@@ -41,3 +41,16 @@ def test_dm_swap_is_mapped_through_crypt_partition():
         },
     }
     assert _swap_belongs_to_disk("/dev/mapper/cryptswap", "/dev/sda", devices)
+
+
+
+def test_system_disk_layout_has_one_gib_efi_and_root_remainder():
+    layout = build_partition_script(system=True)
+    assert "label: gpt" in layout
+    assert "start=2048, size=+1G, type=U" in layout
+    assert "type=L" in layout
+
+
+def test_data_disk_layout_is_one_gpt_linux_partition():
+    layout = build_partition_script(system=False)
+    assert layout == "label: gpt\\ntype=L\\n"
