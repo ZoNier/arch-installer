@@ -26,14 +26,18 @@ def resolve_packages(component_ids: list[str], catalog: dict[str, Any] | None = 
     by_id = {item["id"]: item for item in catalog["components"]}
     packages: list[str] = []
     errors: list[str] = []
-    vm = [x for x in component_ids if x in {"vm-boxes", "vm-manager", "vm-cockpit"}]
-    if len(vm) > 1:
-        errors.append("Choose only one virtualization frontend.")
+    selected = set(component_ids)
     for component_id in component_ids:
         item = by_id.get(component_id)
         if not item:
             errors.append(f"Unknown component: {component_id}")
             continue
+        for dependency in item.get("dependencies", []):
+            if dependency not in selected:
+                errors.append(f"{item['name']} requires component: {dependency}")
+        for conflict in item.get("conflicts", []):
+            if conflict in selected:
+                errors.append(f"{item['name']} conflicts with component: {conflict}")
         packages.extend(item.get("default_packages", item.get("packages", [])))
     return list(dict.fromkeys(packages)), errors
 
