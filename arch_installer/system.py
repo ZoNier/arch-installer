@@ -332,9 +332,9 @@ def _configure_zram(target: Path) -> None:
     _write(
         target,
         "/etc/systemd/zram-generator.conf",
-        "[zram0]\\n"
-        "zram-size = min(ram / 2, 8192)\\n"
-        "compression-algorithm = zstd\\n",
+        "[zram0]\n"
+        "zram-size = min(ram / 2, 8192)\n"
+        "compression-algorithm = zstd\n",
     )
 
 def install_target(
