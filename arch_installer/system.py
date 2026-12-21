@@ -277,6 +277,16 @@ def install_target(
         "localectl", f"--root={root}", "set-x11-keymap",
         ",".join(plan.keymaps), "pc105", "", "grp:win_space_toggle",
     ])
+    if desktop:
+        sources = ", ".join(f"('xkb', '{layout}')" for layout in plan.keymaps)
+        _write(
+            target,
+            "/etc/dconf/db/local.d/00-keyboard",
+            "[org/gnome/desktop/input-sources]\\n"
+            f"sources=[{sources}]\\n"
+            "xkb-options=['grp:win_space_toggle']\\n",
+        )
+        run(["arch-chroot", root, "dconf", "update"])
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--groups", "wheel", plan.username])
