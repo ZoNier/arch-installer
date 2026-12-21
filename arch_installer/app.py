@@ -32,6 +32,7 @@ class InstallerApp(App):
         self.profile = suggest_profile(self.hw)
         self.disk_choices: list[DiskSelection] = []
         self.component_checks: dict[str, Checkbox] = {}
+        self.default_selected = set(default_components(self.profile, self.catalog))
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -55,7 +56,7 @@ class InstallerApp(App):
             yield table
             yield Static("Components")
             for item in self.catalog["components"]:
-                cb = Checkbox(f"{item['name']} ({item['id']})", value=item.get("default", False), id=f"component-{item['id']}")
+                cb = Checkbox(f"{item['name']} ({item['id']})", value=item["id"] in self.default_selected, id=f"component-{item['id']}")
                 self.component_checks[item["id"]] = cb
                 yield cb
             yield Static("This initial build is a plan editor. Destructive disk/install execution remains disabled until storage and target configuration stages are complete.", id="summary")
