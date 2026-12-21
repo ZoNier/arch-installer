@@ -238,3 +238,23 @@ def test_minimal_pacstrap_stages_do_not_include_gnome():
     assert [name for name, _ in stages] == [
         "Base system", "Kernel, firmware and hardware drivers"
     ]
+
+
+
+def test_keyboard_configuration_writes_target_files_without_localectl(tmp_path):
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _configure_keyboard
+
+    plan = InstallPlan(
+        profile="Laptop",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+        keymaps=["us", "ua"],
+        default_keymap="us",
+    )
+    _configure_keyboard(tmp_path, plan)
+    vconsole = (tmp_path / "etc/vconsole.conf").read_text()
+    xorg = (tmp_path / "etc/X11/xorg.conf.d/00-keyboard.conf").read_text()
+    assert vconsole == "KEYMAP=us\\n"
+    assert 'Option "XkbLayout" "us,ua"' in xorg
+    assert 'Option "XkbOptions" "grp:win_space_toggle"' in xorg
+    assert "\\\\n" not in xorg
