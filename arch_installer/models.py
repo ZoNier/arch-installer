@@ -62,6 +62,11 @@ class InstallPlan:
             errors.append("Default keymap must be one of the selected layouts.")
         if not self.disks or sum(d.role == "system" for d in self.disks) != 1:
             errors.append("Select exactly one system disk.")
+        if sum(d.role == "home" for d in self.disks) > 1:
+            errors.append("Select at most one separate home disk.")
+        data_names = [d.data_name for d in self.disks if d.role == "data"]
+        if len(data_names) != len(set(data_names)):
+            errors.append("Data mount names must be unique.")
         seen: set[str] = set()
         for disk in self.disks:
             if disk.role not in {"system", "home", "data"}:
