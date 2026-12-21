@@ -670,15 +670,19 @@ class InstallerApp(App):
             if plan is None:
                 self._finish_install_view(False, "Installation was not started because the plan is invalid.")
                 return
+
             password_input = self.query_one("#password", Input)
             password = password_input.value
             password_input.value = ""
             if not password:
+                self._finish_install_view(False, "Installation was not started: user password is missing.")
                 self.notify("Enter a password for the new user.", title="Missing password", severity="error")
                 return
-            if any(char in password for char in ("\n", "\r", "\0")):
+            if any(char in password for char in ("\\n", "\\r", "\\0")):
+                self._finish_install_view(False, "Installation was not started: invalid password format.")
                 self.notify("Password must not contain line breaks or NUL characters.", severity="error")
                 return
+
             targets = [
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
@@ -686,50 +690,65 @@ class InstallerApp(App):
             self._set_install_progress(5, "Checking the live environment and package repositories…")
             logging.info("Stage 1/4: live environment and repository preflight")
             preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
-            if preflight_warnings:
-                self.notify("\n".join(preflight_warnings), title="Pre-installation warnings", severity="warning", timeout=12)
+
             self._set_install_progress(15, "Checking selected disks and mount status…")
             minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
             blockers = preflight(targets, min_system_bytes=minimum_disk)
             if blockers:
-                self.notify("\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
+                message = "Storage checks failed: " + "; ".join(blockers)
+                logging.error(message)
+                self._finish_install_view(False, message)
+                self.notify("\\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
                 return
+
             self._set_install_progress(25, "Storage checks passed. Preparing selected disks…")
             logging.info("Stage 2/4: partition and mount selected disks")
             await asyncio.to_thread(
                 partition_and_mount, targets, filesystem=plan.filesystem,
                 confirmed=True, min_system_bytes=minimum_disk
             )
-            self._set_install_progress(35, "Disks prepared. Installing the base system and selected packages…")
+
+            self._set_install_progress(35, "Installing the base system and selected packages…")
             logging.info("Stage 3/4: install and configure target Arch system")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
             warnings = list(dict.fromkeys(preflight_warnings + warnings))
-            self._set_install_progress(100, "Installation completed successfully.")
+
             logging.info("Stage 4/4: installation pipeline completed")
             succeeded = True
+            self._set_install_progress(100, "Installation completed successfully.")
             if warnings:
                 logging.warning("Optional package warnings: %s", "; ".join(warnings))
-                self.notify(
-                    f"Installation completed with warnings. See {LOG_PATH}",
-                    title="Completed with warnings",
-                    severity="warning",
-                    timeout=12,
-                )
+                message = f"Installation completed with warnings. See {LOG_PATH}"
+                self.notify(message, title="Completed with warnings", severity="warning", timeout=12)
             else:
-                self.notify(
-                    "Arch Linux installation completed. Review the log, remove the ISO and reboot.",
-                    title="Installation completed",
-                )
+                message = "Arch Linux installation completed. Remove the ISO and reboot."
+                self.notify(message, title="Installation completed")
+            self._finish_install_view(True, message)
         except Exception as exc:
             logging.exception("Installation failed")
+            message = f"Installation failed: {exc}  |  Log: {LOG_PATH}"
+            self._finish_install_view(False, message)
             self.notify(
-                f"{exc}\nLog: {LOG_PATH}",
+                f"{exc}\\nLog: {LOG_PATH}",
                 title="Installation failed",
                 severity="error",
                 timeout=15,
             )
         finally:
-            button.disabled = False
+            self._drain_log_queue()
+            if self.log_handler is not None:
+                logging.getLogger().removeHandler(self.log_handler)
+                self.log_handler = None
+            if self.progress_timer is not None:
+                self.progress_timer.stop()
+                self.progress_timer = None
+
+    def _finish_install_view(self, succeeded: bool, message: str) -> None:
+        if succeeded:
+            self._set_install_progress(100, "Installation completed.")
+        self.query_one("#install-result", Static).update(message)
+        self.query_one("#install-result").styles.color = "#b7f0d2" if succeeded else "#ffb4a9"
+        self.query_one("#install-log", RichLog).write(message)
 
 
 def main() -> None:
