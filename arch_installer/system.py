@@ -115,8 +115,11 @@ def install_target(
         raise ValueError("A non-empty single-line user password is required.")
 
     target = Path(root)
-    if not target.is_dir() or not any(target.iterdir()):
-        raise RuntimeError(f"Target root {root} is not mounted or appears empty.")
+    if not target.is_dir():
+        raise RuntimeError(f"Target root directory does not exist: {root}")
+    mounted = run(["findmnt", "--mountpoint", root, "--noheadings"], check=False)
+    if mounted.returncode != 0:
+        raise RuntimeError(f"Target root {root} is not an exact mountpoint.")
 
     packages = list(BASE_PACKAGES)
     packages.extend(KERNEL_PACKAGES[plan.kernel])
