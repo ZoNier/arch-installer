@@ -314,7 +314,7 @@ def install_target(
         ))
 
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
-    critical_services = ["NetworkManager.service"]
+    critical_services = ["NetworkManager.service", "systemd-timesyncd.service"]
     if desktop:
         critical_services.append("gdm.service")
     for service in critical_services:
