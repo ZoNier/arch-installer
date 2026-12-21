@@ -36,4 +36,17 @@ def test_installer_tui_mounts_and_exposes_install_action(monkeypatch):
             assert "vm-boxes" in app._selected_component_ids()
             assert "vm-manager" not in app._selected_component_ids()
 
+            await pilot.click("#next")
+            await pilot.pause()
+            assert app.step_index == 1
+            await pilot.click("#next")
+            await pilot.pause()
+            assert app.step_index == 2
+            await pilot.click("#next")
+            await pilot.pause()
+            assert app.step_index == 2  # No system disk: the wizard must stop here.
+            await pilot.click("#back")
+            await pilot.pause()
+            assert app.step_index == 1
+
     asyncio.run(exercise())
