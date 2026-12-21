@@ -16,7 +16,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 ## Current workflow
 
-- Keyboard-driven six-step wizard with a persistent navigation sidebar, one content screen at a time, English-only interface, arrow-key navigation, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths.
+- Keyboard-driven six-step wizard with a persistent navigation sidebar, one content screen at a time, English-only interface, arrow-key navigation, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
