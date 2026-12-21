@@ -145,12 +145,12 @@ def build_partition_script(*, system: bool) -> str:
     """Return a deterministic GPT layout for unit tests and sfdisk."""
     if system:
         return (
-            "label: gpt\\n"
-            "unit: sectors\\n\\n"
-            "start=2048, size=+1G, type=U\\n"
-            "type=L\\n"
+            "label: gpt\n"
+            "unit: sectors\n\n"
+            "start=2048, size=+1G, type=U\n"
+            "type=L\n"
         )
-    return "label: gpt\\ntype=L\\n"
+    return "label: gpt\ntype=L\n"
 
 
 def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
