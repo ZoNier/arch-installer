@@ -46,7 +46,7 @@ def test_dm_swap_is_mapped_through_crypt_partition():
 
 def test_system_disk_layout_has_one_gib_efi_and_root_remainder():
     layout = build_partition_script(system=True)
-    assert "label: gpt" in layout
+    assert layout.startswith("label: gpt\\n")
     assert "start=2048, size=+1G, type=U" in layout
     assert "type=L" in layout
 
@@ -79,3 +79,12 @@ def test_preflight_uses_swapon_show_output_mode(monkeypatch):
     swap_call = next(args for args in calls if args[0] == "swapon")
     assert "--show" in swap_call
     assert swap_call[-1] == "NAME"
+
+
+
+def test_partition_scripts_use_real_newlines_not_literal_backslash_sequences():
+    for system in (True, False):
+        script = build_partition_script(system=system)
+        assert "\\\\n" not in script
+        assert script.endswith("\\n")
+        assert "label: gpt\\n" in script
