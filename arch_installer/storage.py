@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -132,7 +133,10 @@ def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
     else:
         layout = "label: gpt\ntype=L\n"
     run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk], input_text=layout)
-    run(["partprobe", disk])
+    if shutil.which("partprobe"):
+        run(["partprobe", disk])
+    else:
+        run(["blockdev", "--rereadpt", disk])
     run(["udevadm", "settle"])
     return _partition_paths(disk)
 
