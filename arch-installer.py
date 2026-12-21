@@ -20,14 +20,19 @@ def main() -> int:
         print("UEFI boot is required. Reboot the ISO in UEFI mode.", file=sys.stderr)
         return 1
 
+    missing = []
     if importlib.util.find_spec("textual") is None:
+        missing.extend(["python", "python-textual"])
+    if shutil.which("lspci") is None:
+        missing.append("pciutils")
+    if missing:
         pacman = shutil.which("pacman")
         if not pacman:
             print("pacman is required but was not found.", file=sys.stderr)
             return 1
-        print("Installing official Arch packages: python, python-textual")
+        print("Installing official Arch packages: " + ", ".join(dict.fromkeys(missing)))
         result = subprocess.run(
-            [pacman, "-Sy", "--needed", "--noconfirm", "python", "python-textual", "pciutils"],
+            [pacman, "-Sy", "--needed", "--noconfirm", *dict.fromkeys(missing)],
             check=False,
         )
         if result.returncode:
