@@ -504,14 +504,29 @@ class InstallerApp(App):
                     device=device, stable_id=found["stable_id"], role=role, data_name=data_name
                 ))
 
+        # Rebuild rows instead of updating cells by string keys. This avoids
+        # DataTable key mismatches across Textual versions and keeps role display
+        # consistent with the authoritative disk_choices state.
         table = self.query_one("#disks", DataTable)
+        table.clear(columns=False)
         for disk in self.hw["disks"]:
             selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
             label = (
                 selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "")
                 if selected else "—"
             )
-            table.update_cell(disk["path"], "Role", label)
+            table.add_row(
+                label,
+                disk["path"],
+                disk["model"] or "Unknown",
+                f"{disk['size'] / (1024**3):.1f} GiB",
+                disk.get("transport") or "—",
+                disk.get("serial") or disk.get("wwn") or "—",
+                ", ".join(self._disk_partitions(disk)) or "—",
+                ", ".join(self._disk_mountpoints(disk)) or "—",
+                key=disk["path"],
+            )
+        table.focus()
         self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
