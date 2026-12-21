@@ -26,7 +26,7 @@ For manual development or inspection, clone the repository and run `python arch-
 - Desktop profiles install GNOME, GDM and PipeWire; Minimal/CLI does not install GNOME.
 - Optional packages are organized by category. Enabling Virtualization preselects GNOME Boxes; Virtual Machine Manager and Cockpit Machines are alternatives.
 - Only explicitly selected AUR components are built using the selected `paru` or `yay` helper as the target user.
-- Optional package/service failures are reported as warnings; critical package and live-ISO checks happen before disk erasure. The installation screen streams `pacstrap` output into the live log; routine package metadata probes are kept out of the log.
+- Optional package/service failures are reported as warnings; critical package and live-ISO checks happen before disk erasure. The installation screen streams `pacstrap`, AUR build/install and initramfs output into the live log; routine package metadata probes are batched and kept out of the log.
 
 ## Storage safety
 
