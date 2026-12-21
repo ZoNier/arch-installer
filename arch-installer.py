@@ -27,7 +27,7 @@ def main() -> int:
             return 1
         print("Installing official Arch packages: python, python-textual")
         result = subprocess.run(
-            [pacman, "-Sy", "--needed", "--noconfirm", "python", "python-textual"],
+            [pacman, "-Sy", "--needed", "--noconfirm", "python", "python-textual", "pciutils"],
             check=False,
         )
         if result.returncode:
