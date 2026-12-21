@@ -14,7 +14,7 @@ from .hardware import inventory, suggest_profile
 from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
 from .planner import load_catalog, default_components, resolve_packages
 from .storage import StorageTarget, preflight, partition_and_mount
-from .system import install_target
+from .system import install_target, prepare_live_environment
 
 RUN_DIR = Path("/run/arch-installer")
 PLAN_PATH = RUN_DIR / "plan.json"
@@ -174,6 +174,8 @@ class InstallerApp(App):
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
             ]
+            self.notify("Checking the live ISO, timezone, tools and repositories…", title="Pre-install checks")
+            await asyncio.to_thread(prepare_live_environment, plan, self.hw)
             blockers = preflight(targets)
             if blockers:
                 self.notify("\n".join(blockers), title="Storage preflight failed", severity="error", timeout=12)
