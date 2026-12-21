@@ -74,7 +74,13 @@ class InstallPlan:
         if len(data_names) != len(set(data_names)):
             errors.append("Data mount names must be unique.")
         seen: set[str] = set()
+        seen_paths: set[str] = set()
         for disk in self.disks:
+            if not disk.device.startswith("/dev/") or not disk.stable_id:
+                errors.append(f"Invalid disk identity: {disk.device}.")
+            if disk.device in seen_paths:
+                errors.append(f"Disk selected more than once: {disk.device}.")
+            seen_paths.add(disk.device)
             if disk.role not in {"system", "home", "data"}:
                 errors.append(f"Invalid disk role for {disk.device}.")
             if disk.stable_id in seen:
