@@ -38,7 +38,7 @@ def _mounted(node: dict) -> list[str]:
 def _device_tree() -> list[dict]:
     raw = run([
         "lsblk", "--json", "--bytes", "-o",
-        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME",
+        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN",
     ]).stdout
     return json.loads(raw).get("blockdevices", [])
 
@@ -133,6 +133,7 @@ def partition_and_mount(
     targets: list[StorageTarget],
     *,
     filesystem: str,
+    confirmed: bool = False,
     mount_root: str = "/mnt",
 ) -> dict[str, str]:
     """Destructively partition selected disks and mount the target layout.
@@ -140,6 +141,8 @@ def partition_and_mount(
     The caller is responsible for obtaining the one explicit user confirmation.
     This function re-runs preflight immediately before the first destructive call.
     """
+    if not confirmed:
+        raise PermissionError("Explicit erase confirmation is required.")
     if filesystem not in {"ext4", "btrfs"}:
         raise ValueError("Filesystem must be ext4 or btrfs.")
     blockers = preflight(targets)
@@ -147,10 +150,9 @@ def partition_and_mount(
         raise RuntimeError("Storage preflight failed: " + "; ".join(blockers))
 
     system = next(target for target in targets if target.role == "system")
-    root_part, efi_part = _partition(system.path, system=True)
-    assert efi_part is not None  # EFI is the second partition in this fixed layout
-    # sfdisk output is ordered by partition number: EFI first, root second.
-    efi_part, root_part = root_part, efi_part
+    efi_part, root_part = _partition(system.path, system=True)
+    if root_part is None:
+        raise RuntimeError("System disk partitioning did not create both EFI and root partitions.")
 
     if filesystem == "ext4":
         run(["mkfs.ext4", "-F", root_part])
