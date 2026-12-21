@@ -44,6 +44,27 @@ def _device_tree() -> list[dict]:
     return json.loads(raw).get("blockdevices", [])
 
 
+def _swap_belongs_to_disk(swap_path: str, disk_path: str, devices: dict[str, dict]) -> bool:
+    node = devices.get(swap_path)
+    visited: set[str] = set()
+    while node:
+        path = node.get("path")
+        if path == disk_path:
+            return True
+        if not path or path in visited:
+            return False
+        visited.add(path)
+        parent = node.get("pkname")
+        if not parent:
+            return False
+        parent_path = parent if parent.startswith("/dev/") else f"/dev/{parent}"
+        node = devices.get(parent_path)
+    # Fallback for direct partition paths when lsblk omitted parent metadata.
+    return swap_path == disk_path or swap_path.startswith(disk_path + "p") or (
+        swap_path.startswith(disk_path) and swap_path[len(disk_path):len(disk_path) + 1].isdigit()
+    )
+
+
 def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024**3) -> list[str]:
     """Return blockers without modifying any block device."""
     errors: list[str] = []
@@ -104,7 +125,7 @@ def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024*
         errors.append(f"Cannot inspect active swap: {exc}")
         active_swap = []
     for target in targets:
-        if any(swap == target.path or swap.startswith(target.path) for swap in active_swap):
+        if any(_swap_belongs_to_disk(swap, target.path, devices) for swap in active_swap):
             errors.append(f"{target.path} contains active swap; disable it before installation.")
     return errors
 
