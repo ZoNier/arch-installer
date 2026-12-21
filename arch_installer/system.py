@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from .models import InstallPlan
@@ -73,6 +74,32 @@ def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
     return available, warnings
 
 
+def _enable_multilib(hw: dict) -> list[str]:
+    config = Path("/etc/pacman.conf")
+    if not config.exists():
+        raise RuntimeError("/etc/pacman.conf is missing; cannot enable multilib.")
+    text = config.read_text(encoding="utf-8")
+    if re.search(r"(?m)^\\[multilib\\]\\s*$", text):
+        return []
+    match = re.search(r"(?m)^#\\[multilib\\]\\s*\\n((?:#.*\\n|\\s*\\n)*)", text)
+    if not match:
+        raise RuntimeError("Could not safely locate the commented [multilib] section in pacman.conf.")
+    section = match.group(0).replace("#[multilib]", "[multilib]", 1)
+    section = re.sub(r"(?m)^#(Include\\s*=\\s*/etc/pacman.d/mirrorlist\\s*)$", r"\\1", section, count=1)
+    if re.search(r"(?m)^\\s*Include\\s*=\\s*/etc/pacman.d/mirrorlist", section) is None:
+        raise RuntimeError("The multilib mirrorlist Include line is missing; refusing to guess.")
+    config.write_text(text[:match.start()] + section + text[match.end():], encoding="utf-8")
+    run(["pacman", "-Sy", "--noconfirm"])
+    gpu = " ".join(hw.get("gpus", [])).lower()
+    if "nvidia" in gpu:
+        return ["lib32-nvidia-utils"]
+    if "amd" in gpu or "advanced micro devices" in gpu or "ati" in gpu:
+        return ["lib32-mesa", "lib32-vulkan-radeon"]
+    if "intel" in gpu:
+        return ["lib32-mesa", "lib32-vulkan-intel"]
+    return ["lib32-mesa"]
+
+
 def install_target(
     plan: InstallPlan,
     hw: dict,
@@ -95,6 +122,8 @@ def install_target(
     packages.extend(KERNEL_PACKAGES[plan.kernel])
     packages.extend(_microcode(hw))
     packages.extend(_gpu_packages(hw))
+    if "steam" in plan.packages:
+        packages.extend(_enable_multilib(hw))
     desktop = plan.profile != "Minimal/CLI"
     if desktop:
         packages.extend(DESKTOP_PACKAGES)
