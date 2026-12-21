@@ -82,6 +82,15 @@ def _gpu_warnings(hw: dict) -> list[str]:
     return []
 
 
+def _selected_aur_packages(plan: InstallPlan) -> list[str]:
+    selected = set(plan.components)
+    packages: list[str] = []
+    for item in load_catalog()["components"]:
+        if item["id"] in selected and item.get("source") == "aur":
+            packages.extend(item.get("packages", []))
+    return list(dict.fromkeys(packages))
+
+
 def _selected_services(plan: InstallPlan) -> list[str]:
     catalog = load_catalog()
     selected = set(plan.components)
@@ -153,6 +162,9 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
+    aur_packages = _selected_aur_packages(plan)
+    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
+        raise RuntimeError("An AUR component is selected but no supported AUR helper is configured.")
     if "steam" in plan.packages:
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
@@ -165,6 +177,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
         critical.extend(_steam_32bit_packages(hw))
+    if aur_packages:
+        critical.append("git")
     missing_packages = [
         package for package in dict.fromkeys(critical)
         if run(["pacman", "-Si", package], check=False).returncode != 0
@@ -208,9 +222,12 @@ def install_target(
     if desktop:
         packages.extend(DESKTOP_PACKAGES)
 
-    optional, package_warnings = _available_optional(list(dict.fromkeys(plan.packages)))
+    optional_selected = [package for package in plan.packages if package not in aur_packages]
+    optional, package_warnings = _available_optional(list(dict.fromkeys(optional_selected)))
     warnings.extend(package_warnings)
     packages.extend(optional)
+    if aur_packages:
+        packages.extend(["base-devel", "git"])
     packages = list(dict.fromkeys(packages))
 
     run(["pacstrap", "-K", root, *packages])
@@ -241,6 +258,11 @@ def install_target(
         input_text=f"{plan.username}:{user_password}\n",
     )
     run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
+
+    if aur_packages:
+        warnings.extend(_install_aur_packages(
+            root, plan.username, plan.aur_helper, aur_packages
+        ))
 
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
     critical_services = ["NetworkManager.service"]
@@ -278,6 +300,48 @@ def install_target(
         + "initrd /initramfs-" + plan.kernel + ".img\n"
         + f"options root=UUID={root_uuid} rw\n",
     )
+    return warnings
+
+
+def _install_aur_packages(root: str, username: str, helper: str, packages: list[str]) -> list[str]:
+    """Build AUR helper as the target user, then install only explicitly selected AUR packages."""
+    warnings: list[str] = []
+    target = Path(root)
+    sudoers = target / "etc/sudoers.d/99-arch-installer-aur"
+    build_parent = "/tmp/arch-installer-aur"
+    build_dir = f"{build_parent}/{helper}"
+    sudoers.write_text(
+        f"{username} ALL=(root) NOPASSWD: /usr/bin/pacman\\n",
+        encoding="utf-8",
+    )
+    sudoers.chmod(0o440)
+    try:
+        run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/99-arch-installer-aur"])
+        run(["arch-chroot", root, "install", "-d", "-o", username, "-g", username, build_parent])
+        run([
+            "arch-chroot", root, "runuser", "-u", username, "--", "git", "clone",
+            "--depth", "1", f"https://aur.archlinux.org/{helper}.git", build_dir,
+        ])
+        run(
+            ["arch-chroot", root, "runuser", "-u", username, "--", "makepkg", "-si", "--noconfirm"],
+            cwd=f"{root}{build_dir}",
+        )
+        for package in packages:
+            result = run(
+                ["arch-chroot", root, "runuser", "-u", username, "--",
+                 helper, "-S", "--needed", "--noconfirm", package],
+                check=False,
+            )
+            if result.returncode:
+                warnings.append(
+                    f"AUR package installation failed for {package}: {(result.stderr or '').strip()}"
+                )
+    except Exception as exc:
+        warnings.append(f"AUR helper/package setup failed; selected AUR packages were skipped: {exc}")
+    finally:
+        sudoers.unlink(missing_ok=True)
+        run(["arch-chroot", root, "rm", "-rf", build_parent], check=False)
+        run(["arch-chroot", root, "visudo", "--check"], check=False)
     return warnings
 
 
