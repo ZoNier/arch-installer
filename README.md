@@ -22,7 +22,7 @@ For manual development or inspection, clone the repository and run `python arch-
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
 - ext4 (default) or Btrfs for root and additional disks.
 - One explicit destructive action: **Erase selected disks and install**. Every disk assigned a role is erased; unselected disks are not modified.
-- Install base Arch, selected kernel, CPU microcode, detected GPU drivers, systemd-boot, user/sudo, locale, timezone, keyboard layouts, NetworkManager, time synchronization and zram swap (`zram-generator`, zstd; up to half RAM capped at 8 GiB). No disk-backed swap partition is created.
+- Install in separate pacstrap transactions: base system; selected kernel, CPU microcode, hardware-specific firmware and GPU drivers; GNOME/audio; then selected applications. This keeps the initial package transaction small and makes progress reflect completed installation phases. Firmware is selected from detected CPU/GPU and PCI network-controller vendors instead of installing the `linux-firmware` meta package with every vendor bundle. The installer configures systemd-boot, user/sudo, locale, timezone, keyboard layouts, NetworkManager, time synchronization and zram swap (`zram-generator`, zstd; up to half RAM capped at 8 GiB). No disk-backed swap partition is created.
 - Desktop profiles install GNOME, GDM and PipeWire; Minimal/CLI does not install GNOME.
 - Optional packages are organized by category. Enabling Virtualization preselects GNOME Boxes; Virtual Machine Manager and Cockpit Machines are alternatives.
 - Only explicitly selected AUR components are built using the selected `paru` or `yay` helper as the target user.
@@ -45,7 +45,7 @@ pip install -e '.[test]'
 pytest -q
 ```
 
-GitHub Actions runs Python compilation and the test suite on pushes and pull requests.
+Keyboard settings are written directly into the target system configuration; the installer does not call `localectl --root`, which is not supported by the live ISO's localectl.
 
 ## Current limitations
 
