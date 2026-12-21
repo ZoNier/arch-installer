@@ -104,7 +104,7 @@ def _selected_aur_packages(plan: InstallPlan) -> list[str]:
         if item["id"] in selected and item.get("source") == "aur":
             for package in item.get("packages", []):
                 try:
-                    official = run(["pacman", "-Si", package], check=False).returncode == 0
+                    official = run(["pacman", "-Si", package], check=False, quiet=True).returncode == 0
                 except CommandError:
                     official = False
                 if not official:
@@ -127,10 +127,10 @@ def _selected_services(plan: InstallPlan) -> list[str]:
 def _repo_item_available(name: str) -> bool:
     # Arch package groups (for example "gnome") are not packages and must
     # be checked with -Sg first to avoid misleading "package not found" output.
-    group = run(["pacman", "-Sg", name], check=False)
+    group = run(["pacman", "-Sg", name], check=False, quiet=True)
     if group.returncode == 0:
         return True
-    package = run(["pacman", "-Si", name], check=False)
+    package = run(["pacman", "-Si", name], check=False, quiet=True)
     return package.returncode == 0
 
 
@@ -138,7 +138,7 @@ def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
     available: list[str] = []
     warnings: list[str] = []
     for package in packages:
-        result = run(["pacman", "-Si", package], check=False)
+        result = run(["pacman", "-Si", package], check=False, quiet=True)
         if result.returncode == 0:
             available.append(package)
         else:
