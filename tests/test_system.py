@@ -144,3 +144,13 @@ def test_secure_boot_absent_or_disabled_is_not_blocking(tmp_path, monkeypatch):
     variable = efivars / "SecureBoot-test"
     variable.write_bytes(b"\x07\x00\x00\x00\x00")
     assert not system._secure_boot_enabled()
+
+
+
+def test_mount_preflight_detects_stale_nested_mountpoints():
+    from arch_installer.system import _mounts_below
+
+    assert _mounts_below("/mnt", ["/", "/boot", "/mnt/boot", "/mnt/data/x"]) == [
+        "/mnt/boot", "/mnt/data/x"
+    ]
+    assert _mounts_below("/mnt", ["/", "/boot", "/home"]) == []
