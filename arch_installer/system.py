@@ -1,0 +1,172 @@
+"""Install and configure the target Arch Linux system."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .models import InstallPlan
+from .planner import load_catalog
+from .runner import run, CommandError
+
+
+BASE_PACKAGES = [
+    "base", "linux-firmware", "sudo", "networkmanager", "man-db",
+    "man-pages", "texinfo", "vim",
+]
+KERNEL_PACKAGES = {
+    "linux": ["linux", "linux-headers"],
+    "linux-lts": ["linux-lts", "linux-lts-headers"],
+    "linux-zen": ["linux-zen", "linux-zen-headers"],
+}
+DESKTOP_PACKAGES = [
+    "gnome", "gdm", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
+]
+
+
+def _write(root: Path, relative: str, content: str, mode: int = 0o644) -> None:
+    path = root / relative.lstrip("/")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    path.chmod(mode)
+
+
+def _microcode(hw: dict) -> list[str]:
+    vendor = hw.get("cpu_vendor")
+    if vendor == "AMD":
+        return ["amd-ucode"]
+    if vendor == "Intel":
+        return ["intel-ucode"]
+    return []
+
+
+def _gpu_packages(hw: dict) -> list[str]:
+    gpu = " ".join(hw.get("gpus", [])).lower()
+    packages: list[str] = []
+    if "nvidia" in gpu:
+        packages.extend(["nvidia", "nvidia-utils"])
+    if "amd" in gpu or "advanced micro devices" in gpu or "ati" in gpu:
+        packages.extend(["mesa", "vulkan-radeon"])
+    if "intel" in gpu:
+        packages.extend(["mesa", "vulkan-intel"])
+    return list(dict.fromkeys(packages))
+
+
+def _selected_services(plan: InstallPlan) -> list[str]:
+    catalog = load_catalog()
+    selected = set(plan.components)
+    services: list[str] = []
+    for item in catalog["components"]:
+        if item["id"] in selected:
+            services.extend(item.get("services", []))
+    return list(dict.fromkeys(services))
+
+
+def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
+    available: list[str] = []
+    warnings: list[str] = []
+    for package in packages:
+        result = run(["pacman", "-Si", package], check=False)
+        if result.returncode == 0:
+            available.append(package)
+        else:
+            warnings.append(f"Optional package unavailable in enabled official repositories: {package}")
+    return available, warnings
+
+
+def install_target(
+    plan: InstallPlan,
+    hw: dict,
+    *,
+    root: str = "/mnt",
+    user_password: str,
+) -> list[str]:
+    """Install and configure target OS. Password is consumed only via stdin."""
+    errors = plan.validate()
+    if errors:
+        raise ValueError("Invalid installation plan: " + "; ".join(errors))
+    if not user_password or "\n" in user_password or "\r" in user_password:
+        raise ValueError("A non-empty single-line user password is required.")
+
+    target = Path(root)
+    if not target.is_dir() or not any(target.iterdir()):
+        raise RuntimeError(f"Target root {root} is not mounted or appears empty.")
+
+    packages = list(BASE_PACKAGES)
+    packages.extend(KERNEL_PACKAGES[plan.kernel])
+    packages.extend(_microcode(hw))
+    packages.extend(_gpu_packages(hw))
+    desktop = plan.profile != "Minimal/CLI"
+    if desktop:
+        packages.extend(DESKTOP_PACKAGES)
+
+    optional, warnings = _available_optional(list(dict.fromkeys(plan.packages)))
+    packages.extend(optional)
+    packages = list(dict.fromkeys(packages))
+
+    run(["pacstrap", "-K", root, *packages])
+    fstab = run(["genfstab", "-U", root]).stdout
+    if not fstab.strip():
+        raise RuntimeError("genfstab returned an empty fstab; refusing to continue.")
+    _write(target, "/etc/fstab", fstab)
+
+    _write(target, "/etc/hostname", plan.hostname + "\n")
+    _write(target, "/etc/locale.gen", "".join(
+        f"{locale} UTF-8\n" for locale in plan.locales
+    ))
+    _write(target, "/etc/locale.conf", "LANG=en_US.UTF-8\n")
+    _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
+    _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
+
+    run(["arch-chroot", root, "locale-gen"])
+    run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
+    run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
+    run(["arch-chroot", root, "useradd", "--create-home", "--groups", "wheel", plan.username])
+    run(
+        ["arch-chroot", root, "chpasswd"],
+        input_text=f"{plan.username}:{user_password}\n",
+    )
+    run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
+
+    # systemd --root writes enablement symlinks without trying to contact the live systemd.
+    services = ["NetworkManager.service"]
+    if desktop:
+        services.append("gdm.service")
+    services.extend(_selected_services(plan))
+    for service in dict.fromkeys(services):
+        run(["systemctl", f"--root={root}", "enable", service])
+
+    # systemd-boot is installed into the mounted EFI system partition at /boot.
+    run(["bootctl", f"--root={root}", "--esp-path=/boot", "install"])
+    root_uuid = run(["blkid", "-s", "UUID", "-o", "value", str(_root_device_from_fstab(fstab, root))]).stdout.strip()
+    if not root_uuid:
+        raise RuntimeError("Could not determine root filesystem UUID for systemd-boot.")
+    _write(target, "/boot/loader/loader.conf", "default arch.conf\ntimeout 3\nconsole-mode max\neditor no\n")
+    _write(
+        target,
+        "/boot/loader/entries/arch.conf",
+        "title Arch Linux\n"
+        "linux /vmlinuz-" + plan.kernel + "\n"
+        + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
+           if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
+        + "initrd /initramfs-" + plan.kernel + ".img\n"
+        + f"options root=UUID={root_uuid} rw\n",
+    )
+    return warnings
+
+
+def _root_device_from_fstab(fstab: str, root: str) -> str:
+    """Resolve the source mounted at target / from generated fstab."""
+    for line in fstab.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split()
+        if len(fields) >= 2 and fields[1] == "/":
+            source = fields[0]
+            if source.startswith("UUID="):
+                # Resolve the UUID back to a device for blkid's UUID query.
+                result = run(["findfs", source], check=False)
+                if result.returncode == 0:
+                    return result.stdout.strip()
+            return source
+    raise RuntimeError("Generated fstab has no root mount entry.")
