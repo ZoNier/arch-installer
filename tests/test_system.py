@@ -91,8 +91,31 @@ def test_repository_group_is_checked_before_package(monkeypatch):
 
     def fake_run(args, **kwargs):
         calls.append(args)
-        return CompletedProcess(args, 0 if args[1] == "-Sg" else 1, "", "")
+        return CompletedProcess(args, 0 if args[1] == "-Sg" else 1, "gnome package-a\\n" if args[1] == "-Sg" else "", "")
 
     monkeypatch.setattr(system, "run", fake_run)
     assert system._repo_item_available("gnome")
     assert calls == [["pacman", "-Sg", "gnome"]]
+
+
+
+def test_pacman_metadata_is_parsed_for_multiple_packages(monkeypatch):
+    from subprocess import CompletedProcess
+    import arch_installer.system as system
+
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        return CompletedProcess(
+            args, 1,
+            "Repository : extra\\nName : firefox\\n\\nRepository : extra\\nName : gnome-shell\\n",
+            "error: package 'missing-package' was not found",
+        )
+
+    monkeypatch.setattr(system, "run", fake_run)
+    assert system._available_official_packages(
+        ["firefox", "gnome-shell", "missing-package"]
+    ) == {"firefox", "gnome-shell"}
+    assert len(calls) == 1
+    assert calls[0][:2] == ["pacman", "-Si"]
