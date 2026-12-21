@@ -198,6 +198,9 @@ class InstallerApp(App):
     def on_mount(self) -> None:
         self._refresh_summary()
 
+    def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        self._refresh_summary()
+
     def _refresh_summary(self) -> None:
         try:
             profile = str(self.query_one("#profile", Select).value)
