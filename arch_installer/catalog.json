@@ -292,7 +292,7 @@
       "id": "adw-gtk-theme",
       "name": "Adw GTK Theme",
       "description": "Adwaita-inspired GTK theme.",
-      "category": "GNOME / Themes",
+      "category": "GNOME / GTK & Shell Themes",
       "packages": [
         "adw-gtk-theme"
       ],
@@ -513,5 +513,36 @@
       "source": "official",
       "default": false
     }
+  ],
+  "categories": [
+    "System",
+    "Fonts / Base",
+    "Fonts / Coverage",
+    "Fonts / UI",
+    "Fonts / Monospace",
+    "Fonts / Nerd Fonts",
+    "Applications / Browser",
+    "Applications / Communication",
+    "Applications / Development & DB",
+    "Applications / Development",
+    "Applications / Disks",
+    "Applications / Games",
+    "Applications / Multimedia",
+    "Applications / Downloads",
+    "Applications / Office",
+    "Applications / Remote Desktop",
+    "GNOME / Customization",
+    "GNOME / GTK & Shell Themes",
+    "GNOME / Icon Themes",
+    "GNOME / Cursor Themes",
+    "GNOME / Extensions",
+    "GNOME / Multimedia",
+    "Hardware",
+    "Virtualization",
+    "Hardware / LTE",
+    "Services",
+    "Network",
+    "Boot",
+    "Services / Monitoring"
   ]
 }
