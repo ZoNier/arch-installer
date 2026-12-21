@@ -65,7 +65,7 @@ def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
         else:
             # Nouveau is the safe in-tree fallback for older NVIDIA generations.
             packages.append("mesa")
-    if "advanced micro devices" in lower or re.search(r"\\b(?:amd|ati)\\b", lower):
+    if "advanced micro devices" in lower or re.search(r"\b(?:amd|ati)\b", lower):
         packages.extend(["mesa", "vulkan-radeon"])
     if "intel" in lower:
         packages.extend(["mesa", "vulkan-intel"])
@@ -138,7 +138,7 @@ def _steam_32bit_packages(hw: dict) -> list[str]:
         packages.append("lib32-nvidia-utils")
     elif "nvidia" in gpu:
         packages.append("lib32-mesa")
-    if "advanced micro devices" in gpu or re.search(r"\\b(?:amd|ati)\\b", gpu):
+    if "advanced micro devices" in gpu or re.search(r"\b(?:amd|ati)\b", gpu):
         packages.extend(["lib32-mesa", "lib32-vulkan-radeon"])
     if "intel" in gpu:
         packages.extend(["lib32-mesa", "lib32-vulkan-intel"])
