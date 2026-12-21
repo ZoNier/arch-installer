@@ -67,12 +67,20 @@ class InstallerApp(App):
             yield Static("User password (used only to set the target account password; never saved to the plan or log)")
             yield Input(placeholder="Password", password=True, id="password")
             yield Static("Components")
-            categories = list(dict.fromkeys(item.get("category", "Other") for item in self.catalog["components"]))
+            categories = list(dict.fromkeys(
+                self.catalog.get("categories", [])
+                + [item.get("category", "Other") for item in self.catalog["components"]]
+            ))
             for category in categories:
                 yield Static(category)
-                for item in self.catalog["components"]:
-                    if item.get("category", "Other") != category:
-                        continue
+                category_items = [
+                    item for item in self.catalog["components"]
+                    if item.get("category", "Other") == category
+                ]
+                if not category_items:
+                    yield Static("No verified package is currently configured in this category.")
+                    continue
+                for item in category_items:
                     cb = Checkbox(
                         f"{item['name']} — {item.get('description', item['id'])}",
                         value=item["id"] in self.default_selected,
