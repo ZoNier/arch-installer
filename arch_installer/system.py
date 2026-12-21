@@ -87,7 +87,13 @@ def _selected_aur_packages(plan: InstallPlan) -> list[str]:
     packages: list[str] = []
     for item in load_catalog()["components"]:
         if item["id"] in selected and item.get("source") == "aur":
-            packages.extend(item.get("packages", []))
+            for package in item.get("packages", []):
+                try:
+                    official = run(["pacman", "-Si", package], check=False).returncode == 0
+                except CommandError:
+                    official = False
+                if not official:
+                    packages.append(package)
     return list(dict.fromkeys(packages))
 
 
@@ -168,12 +174,12 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
-    aur_packages = _selected_aur_packages(plan)
-    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
-        raise RuntimeError("An AUR component is selected but no supported AUR helper is configured.")
     if "steam" in plan.packages:
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
+    aur_packages = _selected_aur_packages(plan)
+    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
+        raise RuntimeError("An AUR component is selected but no supported AUR helper is configured.")
 
     formatter_packages = []
     if shutil.which("mkfs.fat") is None:
