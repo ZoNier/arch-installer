@@ -1,24 +1,27 @@
 """Read-only hardware discovery."""
 from __future__ import annotations
+
 import json
+import os
 import platform
 import re
-import subprocess
 from typing import Any
 
+from .runner import run
 
-def _run(args: list[str]) -> str:
+
+def _read(args: list[str]) -> str:
     try:
-        return subprocess.run(args, check=True, text=True, capture_output=True).stdout
-    except (OSError, subprocess.CalledProcessError):
+        return run(args).stdout
+    except Exception:
         return ""
 
 
 def inventory() -> dict[str, Any]:
     try:
-        disks_raw = json.loads(_run([
+        disks_raw = json.loads(_read([
             "lsblk", "--json", "--bytes", "-o",
-            "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,TRAN,FSTYPE,MOUNTPOINTS,PKNAME"
+            "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,TRAN,FSTYPE,MOUNTPOINTS,PKNAME",
         ]) or '{"blockdevices":[]}')
     except json.JSONDecodeError:
         disks_raw = {"blockdevices": []}
@@ -30,31 +33,50 @@ def inventory() -> dict[str, Any]:
         path = item.get("path") or f"/dev/{item['name']}"
         stable = item.get("wwn") or item.get("serial") or path
         disks.append({
-            "path": path, "name": item.get("name"), "model": (item.get("model") or "").strip(),
-            "size": int(item.get("size") or 0), "serial": item.get("serial"),
-            "wwn": item.get("wwn"), "transport": item.get("tran"),
-            "stable_id": stable, "partitions": item.get("children") or [],
+            "path": path,
+            "name": item.get("name"),
+            "model": (item.get("model") or "").strip(),
+            "size": int(item.get("size") or 0),
+            "serial": item.get("serial"),
+            "wwn": item.get("wwn"),
+            "transport": item.get("tran"),
+            "stable_id": stable,
+            "partitions": item.get("children") or [],
             "mountpoints": item.get("mountpoints") or [],
         })
 
-    cpu = _run(["bash", "-c", ""]).strip()  # deliberately no shell-based probing
-    cpuinfo = _run(["lscpu"])
-    vendor = "AMD" if "AuthenticAMD" in _run(["grep", "-m1", "vendor_id", "/proc/cpuinfo"]) else (
-        "Intel" if "GenuineIntel" in _run(["grep", "-m1", "vendor_id", "/proc/cpuinfo"]) else "Unknown"
+    cpuinfo = _read(["lscpu"])
+    cpu_vendor_text = _read(["grep", "-m1", "vendor_id", "/proc/cpuinfo"])
+    vendor = (
+        "AMD" if "AuthenticAMD" in cpu_vendor_text else
+        "Intel" if "GenuineIntel" in cpu_vendor_text else "Unknown"
     )
-    gpu_text = _run(["lspci", "-nn"])
-    gpus = [line.strip() for line in gpu_text.splitlines() if re.search(r"VGA|3D|Display", line, re.I)]
-    mem = _run(["awk", "/MemTotal/ {print $2}", "/proc/meminfo"]).strip()
-    uefi = __import__("os").path.isdir("/sys/firmware/efi")
-    chassis = _run(["hostnamectl", " chassis"]).strip().lower()
-    virtual = any(x in cpuinfo.lower() for x in ("hypervisor", "kvm", "vmware", "virtualbox"))
-    laptop = chassis in {"laptop", "convertible", "tablet"} or __import__("os").path.exists("/sys/class/power_supply/BAT0")
+    gpu_text = _read(["lspci", "-nn"])
+    gpus = [
+        line.strip() for line in gpu_text.splitlines()
+        if re.search(r"VGA|3D|Display", line, re.I)
+    ]
+    mem = _read(["awk", "/MemTotal/ {print $2}", "/proc/meminfo"]).strip()
+    chassis = _read(["cat", "/sys/class/dmi/id/chassis_type"]).strip()
+    laptop = chassis in {"8", "9", "10", "14"} or os.path.exists("/sys/class/power_supply/BAT0")
+    virtual = any(
+        marker in cpuinfo.lower()
+        for marker in ("hypervisor", "kvm", "vmware", "virtualbox", "qemu")
+    )
+
     return {
-        "architecture": platform.machine(), "cpu_vendor": vendor, "cpu": cpuinfo.splitlines()[0] if cpuinfo else platform.processor(),
-        "memory_kib": int(mem or 0), "gpus": gpus, "disks": disks, "uefi": uefi,
-        "virtual_machine": virtual, "laptop": laptop,
-        "network": _run(["ip", "-brief", "link"]).splitlines(),
-        "kvm": __import__("os").path.exists("/dev/kvm"),
+        "architecture": platform.machine(),
+        "cpu_vendor": vendor,
+        "cpu": next((line.split(":", 1)[1].strip() for line in cpuinfo.splitlines()
+                     if line.startswith("Model name:")), platform.processor()),
+        "memory_kib": int(mem or 0),
+        "gpus": gpus,
+        "disks": disks,
+        "uefi": os.path.isdir("/sys/firmware/efi"),
+        "virtual_machine": virtual,
+        "laptop": laptop,
+        "network": _read(["ip", "-brief", "link"]).splitlines(),
+        "kvm": os.path.exists("/dev/kvm"),
     }
 
 
