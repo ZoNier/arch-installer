@@ -290,6 +290,11 @@ def install_target(
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--groups", "wheel", plan.username])
+    if any(component in plan.components for component in {"vm-boxes", "vm-manager", "vm-cockpit"}):
+        groups = ["libvirt", "kvm"]
+        for group in groups:
+            if run(["arch-chroot", root, "getent", "group", group], check=False).returncode == 0:
+                run(["arch-chroot", root, "usermod", "-aG", group, plan.username])
     run(
         ["arch-chroot", root, "chpasswd"],
         input_text=f"{plan.username}:{user_password}\n",
