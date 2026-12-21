@@ -120,7 +120,7 @@ def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024*
             errors.append(f"Invalid data mount name for {target.path}.")
 
     try:
-        active_swap = run(["swapon", "--noheadings", "--raw", "--output", "NAME"]).stdout.split()
+        active_swap = run(["swapon", "--show", "--noheadings", "--raw", "--output", "NAME"]).stdout.split()
     except CommandError as exc:
         errors.append(f"Cannot inspect active swap: {exc}")
         active_swap = []
