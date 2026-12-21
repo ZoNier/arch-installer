@@ -42,7 +42,7 @@ class InstallerApp(App):
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
     .wide { width: 1fr; }
-    
+    """
 
     def __init__(self):
         super().__init__()
@@ -108,17 +108,17 @@ class InstallerApp(App):
                 with ScrollableContainer():
                     yield Static("Назва комп’ютера, ім’я користувача та параметри системи.")
                     with Horizontal():
-                        yield Input("archlinux", placeholder="Hostname", id="hostname", classes="wide")
-                        yield Input("user", placeholder="Username", id="username", classes="wide")
+                        yield Input("archlinux", placeholder="Назва ПК (hostname)", id="hostname", classes="wide")
+                        yield Input("user", placeholder="Ім’я користувача", id="username", classes="wide")
                     with Horizontal():
                         yield Select([(kernel, kernel) for kernel in KERNELS], value="linux", id="kernel")
                         yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
-                    yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
+                    yield Static("Допоміжна програма AUR (потрібна лише для окремих додаткових програм)")
                     yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
                     yield Static(
-                        "User password (used only to set the target account password; never saved to the plan or log)"
+                        "Пароль нового користувача. Пароль не зберігається у файлах плану чи журналах."
                     )
-                    yield Input(placeholder="Password", password=True, id="password")
+                    yield Input(placeholder="Введіть пароль", password=True, id="password")
 
             with TabPane("5. Програми", id="components-tab"):
                 with ScrollableContainer():
@@ -131,10 +131,9 @@ class InstallerApp(App):
                         yield Static(category)
                         if category == "Virtualization":
                             yield Static(
-                                "Choose one frontend. GNOME Boxes is preselected as the recommended simple option "
-                                "when virtualization is enabled."
+                                "Оберіть один інтерфейс для віртуальних машин. GNOME Boxes — найпростіший рекомендований варіант."
                             )
-                            yield Checkbox("Install virtual machine tools", value=False, id="vm-enabled")
+                            yield Checkbox("Встановити засоби віртуалізації", value=False, id="vm-enabled")
                             yield Select(
                                 [
                                     ("GNOME Boxes — recommended", "vm-boxes"),
@@ -151,7 +150,7 @@ class InstallerApp(App):
                             if item.get("category", "Other") == category
                         ]
                         if not category_items:
-                            yield Static("No verified package is currently configured in this category.")
+                            yield Static("У цій категорії поки немає доступних перевірених програм.")
                             continue
                         for item in category_items:
                             checkbox = Checkbox(
@@ -164,7 +163,7 @@ class InstallerApp(App):
 
             with TabPane("6. Перевірка", id="summary-tab"):
                 with ScrollableContainer():
-                    yield Static("Preparing installation summary…", id="summary")
+                    yield Static("Підготовка підсумку…", id="summary")
                     yield Static("Хід встановлення")
                     yield ProgressBar(total=4, show_eta=False, id="progress")
                     with Horizontal():
