@@ -134,3 +134,22 @@ def test_preflight_rejects_partition_with_active_device_mapper_holder(monkeypatc
     )
     errors = storage.preflight([StorageTarget("/dev/sda", "disk-id", "system")])
     assert any("active block-device mappings" in error for error in errors)
+
+
+
+def test_preflight_uses_model_size_and_transport_when_disk_has_no_serial(monkeypatch):
+    from subprocess import CompletedProcess
+    import arch_installer.storage as storage
+
+    disk = {
+        "path": "/dev/sda", "type": "disk", "size": 64 * 1024**3,
+        "model": "Test SSD", "tran": "sata", "wwn": None, "serial": None,
+        "mountpoints": [], "children": [], "ro": False,
+    }
+    monkeypatch.setattr(storage, "_device_tree", lambda: [disk])
+    monkeypatch.setattr(
+        storage, "run",
+        lambda args, **kwargs: CompletedProcess(args, 0, "", ""),
+    )
+    stable_id = "/dev/sda|Test SSD|68719476736|sata"
+    assert storage.preflight([StorageTarget("/dev/sda", stable_id, "system")]) == []
