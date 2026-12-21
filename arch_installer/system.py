@@ -392,6 +392,11 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
 
 
 
+def _configure_keyboard(target: Path, plan: InstallPlan) -> None:
+    """Write console and X11 keyboard settings without host-side localectl."""
+    _configure_keyboard(target, plan)
+
+
 def _configure_zram(target: Path) -> None:
     """Configure compressed RAM swap; no disk-backed swap partition is created."""
     _write(
