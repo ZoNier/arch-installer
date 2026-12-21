@@ -37,7 +37,7 @@ def run(args: Sequence[str], *, check: bool = True, capture: bool = True,
                     output_lines.append(line)
                     LOG.info("%s", line)
             returncode = process.wait()
-            result = subprocess.CompletedProcess(list(args), returncode, "\\n".join(output_lines), "")
+            result = subprocess.CompletedProcess(list(args), returncode, "\n".join(output_lines), "")
         else:
             result = subprocess.run(
                 list(args), check=False, text=True,
