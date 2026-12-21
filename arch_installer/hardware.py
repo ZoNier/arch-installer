@@ -60,9 +60,13 @@ def inventory() -> dict[str, Any]:
     chassis = _read(["cat", "/sys/class/dmi/id/chassis_type"]).strip()
     has_battery = any(Path("/sys/class/power_supply").glob("BAT*"))
     laptop = chassis in {"8", "9", "10", "14", "30", "31", "32"} or has_battery
+    dmi_identity = " ".join([
+        _read(["cat", "/sys/class/dmi/id/sys_vendor"]),
+        _read(["cat", "/sys/class/dmi/id/product_name"]),
+    ]).lower()
     virtual = any(
-        marker in cpuinfo.lower()
-        for marker in ("hypervisor", "kvm", "vmware", "virtualbox", "qemu")
+        marker in cpuinfo.lower() or marker in dmi_identity
+        for marker in ("hypervisor", "kvm", "vmware", "virtualbox", "qemu", "xen", "bochs", "parallels")
     )
 
     return {
