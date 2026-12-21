@@ -52,7 +52,11 @@ class InstallPlan:
             errors.append("Hostname must be a valid DNS label (letters, digits and internal hyphens).")
         if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", self.username or ""):
             errors.append("Username must be a valid lowercase Linux account name.")
-        if not re.fullmatch(r"[A-Za-z0-9_+.-]+", self.timezone or "") or ".." in self.timezone:
+        timezone_parts = (self.timezone or "").split("/")
+        if not timezone_parts or any(
+            part in {"", ".", ".."} or not re.fullmatch(r"[A-Za-z0-9_+.-]+", part)
+            for part in timezone_parts
+        ):
             errors.append("Invalid timezone.")
         if not self.locales or any(not re.fullmatch(r"[A-Za-z0-9_.@-]+", x) for x in self.locales):
             errors.append("Invalid locale list.")
