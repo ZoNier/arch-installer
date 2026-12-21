@@ -180,6 +180,9 @@ def _steam_32bit_packages(hw: dict, *, legacy_nvidia: bool = False) -> list[str]
 
 def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> list[str]:
     """Validate the live ISO and synchronize repositories before any disk erase."""
+    plan_errors = plan.validate()
+    if plan_errors:
+        raise ValueError("Invalid installation plan: " + "; ".join(plan_errors))
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
         "blockdev", "udevadm", "mount", "findmnt", "blkid", "bootctl",
@@ -279,6 +282,9 @@ def install_target(
     aur_packages = _selected_aur_packages(plan)
     if aur_packages and plan.aur_helper not in {"paru", "yay"}:
         raise ValueError("AUR packages are selected but no AUR helper is configured.")
+    plan_errors = plan.validate()
+    if plan_errors:
+        raise ValueError("Invalid installation plan: " + "; ".join(plan_errors))
     target = Path(root)
     if not target.is_dir():
         raise RuntimeError(f"Target root directory does not exist: {root}")
