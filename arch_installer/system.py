@@ -1,7 +1,6 @@
 """Install and configure the target Arch Linux system."""
 from __future__ import annotations
 
-import json
 import re
 import shutil
 from pathlib import Path
@@ -9,7 +8,7 @@ from collections.abc import Callable
 
 from .models import InstallPlan
 from .planner import load_catalog
-from .runner import run, CommandError
+from .runner import run
 
 
 BASE_PACKAGES = [
