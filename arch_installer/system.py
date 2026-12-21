@@ -79,7 +79,7 @@ def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
         return [
             "Legacy/unknown NVIDIA GPU: using the in-kernel Nouveau driver with Mesa. "
-            "Proprietary legacy driver selection is not automated; 3D performance may be limited."
+            "For supported Pascal/Maxwell cards, select the optional NVIDIA Legacy Proprietary Driver (580xx) component. Nouveau performance may be limited."
         ]
     return []
 
@@ -288,7 +288,7 @@ def install_target(
     packages.extend(KERNEL_PACKAGES[plan.kernel])
     packages.extend(_microcode(hw))
     packages.extend(_gpu_packages(hw, plan.kernel))
-    warnings = _gpu_warnings(hw)
+    warnings = _gpu_warnings(hw, plan)
     if "steam" in plan.packages:
         packages.extend(_steam_32bit_packages(
             hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
