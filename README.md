@@ -30,7 +30,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 ## Storage safety
 
-Before partitioning, the installer rechecks device path and stable identity, mounted filesystems, active swap, selected roles and minimum disk capacity. It refuses to continue if any selected device is mounted or cannot be identified.
+Before partitioning, the installer rechecks device path and hardware identity (WWN/serial, or a model/size/transport fingerprint), mounted filesystems, active swap, read-only state, active device-mapper holders, selected roles and minimum disk capacity. It refuses to continue if any selected device is mounted, in active use or cannot be identified.
 
 The selected system disk must have at least 20 GiB for desktop profiles or 8 GiB for Minimal/CLI. Separate home/data disks must have at least 1 GiB.
 
@@ -49,7 +49,7 @@ GitHub Actions runs Python compilation and the test suite on pushes and pull req
 
 ## Current limitations
 
-- UEFI/GPT only; legacy BIOS is not supported.
+- UEFI/GPT only; legacy BIOS is not supported. Secure Boot must be disabled because signed boot-chain enrollment is not implemented.
 - No LUKS encryption, RAID, LVM or custom partition layouts.
 - NVIDIA Turing-and-newer GPUs use the current open kernel-module driver by default. The optional AUR 580xx component supports Volta/Pascal/Maxwell and can be selected as an alternative on supported Turing/Ampere/Ada GPUs. Kepler and Blackwell are not supported by this component; older/unknown GPUs use Nouveau/Mesa by default.
 - AUR packages are opt-in and execute their PKGBUILD build logic as the target user. Review AUR package sources before selecting them.
