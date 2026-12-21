@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, ScrollableContainer, Vertical
+from textual.containers import Horizontal, ScrollableContainer
 from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar, TabbedContent, TabPane
 
 from .hardware import inventory, suggest_profile
@@ -24,37 +24,13 @@ LOG_PATH = RUN_DIR / "installer.log"
 class InstallerApp(App):
     TITLE = "Arch Linux Installer"
     CSS = """
-    Screen { padding: 0 1; }
-    #app-frame {
-        width: 100%;
-        height: 1fr;
-        border: round $accent;
-        padding: 0 1;
-    }
-    #brand { height: 3; content-align: center middle; text-style: bold; }
-    #step-title { height: 2; content-align: left middle; color: $accent; text-style: bold; }
-    #step-help { height: 2; color: $text-muted; }
-    #tabs { height: 1fr; min-height: 8; }
-    #tabs { height: 1fr; min-height: 8; }
+    Screen { padding: 1 2; }
+    #tabs { height: 1fr; }
     TabPane { padding: 1; }
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
-    #navigation { height: 3; align: left middle; }
-    #step-counter { width: 1fr; content-align: center middle; color: $text-muted; }
     .wide { width: 1fr; }
-    .hint { color: $text-muted; height: auto; }
-    DataTable { height: 1fr; }
-    ScrollableContainer { height: 1fr; }
     """
-
-    STEPS = [
-        ("overview", "1. Огляд обладнання", "Перегляньте знайдене обладнання. Налаштування дисків на цьому етапі не змінюються."),
-        ("profile-tab", "2. Профіль системи", "Оберіть тип системи. Інсталятор запропонує профіль автоматично."),
-        ("storage-tab", "3. Диски", "Оберіть системний диск. Додатково можна призначити окремі диски для Home та Data."),
-        ("system-tab", "4. Налаштування системи", "Задайте ім’я комп’ютера, користувача, пароль, ядро та файлову систему."),
-        ("components-tab", "5. Компоненти", "Оберіть додаткові програми та можливості. Необов’язкові компоненти можна пропустити."),
-        ("summary-tab", "6. Перевірка та встановлення", "Уважно перевірте вибір. Форматування почнеться лише після натискання кнопки встановлення."),
-    ]
 
     def __init__(self):
         super().__init__()
@@ -65,160 +41,115 @@ class InstallerApp(App):
         self.component_checks: dict[str, Checkbox] = {}
         self.default_selected = set(default_components(self.profile, self.catalog))
         self.current_plan: InstallPlan | None = None
-        self.step_index = 0
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="app-frame"):
-            yield Static("ARCH LINUX INSTALLER", id="brand")
-            yield Static("", id="step-title")
-            yield Static("", id="step-help")
-            with TabbedContent(initial="overview", id="tabs"):
-                with TabPane("Overview", id="overview"):
-                    with ScrollableContainer():
-                        yield Static(self._hardware_text(), id="hardware")
-                        yield Static(
-                            "Обладнання визначено автоматично. Диски залишаються недоторканими до фінального підтвердження.",
-                            classes="hint",
-                        )
+        yield Header()
+        with TabbedContent(initial="overview", id="tabs"):
+            with TabPane("Overview", id="overview"):
+                with ScrollableContainer():
+                    yield Static(self._hardware_text(), id="hardware")
+                    yield Static(
+                        "Hardware inventory is read-only. Disk contents are not changed until the final install action."
+                    )
 
-                with TabPane("Profile", id="profile-tab"):
-                    with ScrollableContainer():
-                        yield Static("Профіль визначає набір драйверів та програм за замовчуванням.")
-                        yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
+            with TabPane("Profile", id="profile-tab"):
+                with ScrollableContainer():
+                    yield Static("Choose an automatically suggested profile or select another profile.")
+                    yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
 
-                with TabPane("Storage", id="storage-tab"):
-                    with ScrollableContainer():
-                        yield Static(
-                            "Натисніть Enter на рядку диска, щоб призначити роль. Повторні натискання змінюють роль. "
-                            "Перший диск — System, другий — Home, наступні — Data.",
-                            classes="hint",
+            with TabPane("Storage", id="storage-tab"):
+                with ScrollableContainer():
+                    yield Static(
+                        "Disk roles: first selected disk is System; next is optional Home; further disks are Data. "
+                        "Click a selected row to advance/remove its role."
+                    )
+                    table = DataTable(id="disks")
+                    table.add_columns(
+                        "Role", "Device", "Model", "Size", "Transport", "Serial / WWN",
+                        "Stable ID", "Partitions", "Mounted",
+                    )
+                    for disk in self.hw["disks"]:
+                        size = f"{disk['size'] / (1024**3):.1f} GiB"
+                        mounted = ", ".join(self._disk_mountpoints(disk))
+                        serial = disk.get("serial") or disk.get("wwn") or "—"
+                        partitions = ", ".join(self._disk_partitions(disk)) or "—"
+                        table.add_row(
+                            "—", disk["path"], disk["model"], size,
+                            disk.get("transport") or "—", serial, disk["stable_id"],
+                            partitions, mounted, key=disk["path"],
                         )
-                        table = DataTable(id="disks")
-                        table.add_columns(
-                            "Роль", "Пристрій", "Модель", "Розмір", "Тип", "Серійний номер / WWN",
-                            "Стабільний ID", "Розділи", "Точки монтування",
-                        )
-                        for disk in self.hw["disks"]:
-                            size = f"{disk['size'] / (1024**3):.1f} GiB"
-                            mounted = ", ".join(self._disk_mountpoints(disk)) or "—"
-                            serial = disk.get("serial") or disk.get("wwn") or "—"
-                            partitions = ", ".join(self._disk_partitions(disk)) or "—"
-                            table.add_row(
-                                "—", disk["path"], disk["model"], size,
-                                disk.get("transport") or "—", serial, disk["stable_id"],
-                                partitions, mounted, key=disk["path"],
+                    yield table
+
+            with TabPane("System", id="system-tab"):
+                with ScrollableContainer():
+                    yield Static("System settings")
+                    with Horizontal():
+                        yield Input("archlinux", placeholder="Hostname", id="hostname", classes="wide")
+                        yield Input("user", placeholder="Username", id="username", classes="wide")
+                    with Horizontal():
+                        yield Select([(kernel, kernel) for kernel in KERNELS], value="linux", id="kernel")
+                        yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
+                    yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
+                    yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
+                    yield Static(
+                        "User password (used only to set the target account password; never saved to the plan or log)"
+                    )
+                    yield Input(placeholder="Password", password=True, id="password")
+
+            with TabPane("Components", id="components-tab"):
+                with ScrollableContainer():
+                    yield Static("Select only the additional components you need.")
+                    categories = list(dict.fromkeys(
+                        self.catalog.get("categories", [])
+                        + [item.get("category", "Other") for item in self.catalog["components"]]
+                    ))
+                    for category in categories:
+                        yield Static(category)
+                        if category == "Virtualization":
+                            yield Static(
+                                "Choose one frontend. GNOME Boxes is preselected as the recommended simple option "
+                                "when virtualization is enabled."
                             )
-                        yield table
+                            yield Checkbox("Install virtual machine tools", value=False, id="vm-enabled")
+                            yield Select(
+                                [
+                                    ("GNOME Boxes — recommended", "vm-boxes"),
+                                    ("Virtual Machine Manager", "vm-manager"),
+                                    ("Cockpit Machines", "vm-cockpit"),
+                                ],
+                                value="vm-boxes",
+                                disabled=True,
+                                id="vm-frontend",
+                            )
+                            continue
+                        category_items = [
+                            item for item in self.catalog["components"]
+                            if item.get("category", "Other") == category
+                        ]
+                        if not category_items:
+                            yield Static("No verified package is currently configured in this category.")
+                            continue
+                        for item in category_items:
+                            checkbox = Checkbox(
+                                f"{item['name']} — {item.get('description', item['id'])}",
+                                value=item["id"] in self.default_selected,
+                                id=f"component-{item['id']}",
+                            )
+                            self.component_checks[item["id"]] = checkbox
+                            yield checkbox
 
-                with TabPane("System", id="system-tab"):
-                    with ScrollableContainer():
-                        yield Static("Основні параметри майбутньої системи.")
-                        with Horizontal():
-                            yield Input("archlinux", placeholder="Ім’я комп’ютера (hostname)", id="hostname", classes="wide")
-                            yield Input("user", placeholder="Ім’я користувача", id="username", classes="wide")
-                        with Horizontal():
-                            yield Select([(kernel, kernel) for kernel in KERNELS], value="linux", id="kernel")
-                            yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
-                        yield Static("AUR helper — використовується лише для вибраних AUR-компонентів.", classes="hint")
-                        yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
-                        yield Static("Пароль нового користувача. Не зберігається у файлі плану чи журналі.", classes="hint")
-                        yield Input(placeholder="Пароль", password=True, id="password")
+            with TabPane("Summary", id="summary-tab"):
+                with ScrollableContainer():
+                    yield Static("Preparing installation summary…", id="summary")
+                    yield Static("Installation progress")
+                    yield ProgressBar(total=4, show_eta=False, id="progress")
+                    with Horizontal():
+                        yield Button("Save plan", id="save")
+                        yield Button("Erase selected disks and install", id="install", variant="error")
 
-                with TabPane("Components", id="components-tab"):
-                    with ScrollableContainer():
-                        yield Static("Позначте лише те, що вам потрібно. Усі ці компоненти можна не встановлювати.")
-                        categories = list(dict.fromkeys(
-                            self.catalog.get("categories", [])
-                            + [item.get("category", "Other") for item in self.catalog["components"]]
-                        ))
-                        for category in categories:
-                            yield Static(category)
-                            if category == "Virtualization":
-                                yield Static(
-                                    "GNOME Boxes — рекомендований простий інтерфейс. Інші варіанти доступні у списку.",
-                                    classes="hint",
-                                )
-                                yield Checkbox("Встановити засоби віртуалізації", value=False, id="vm-enabled")
-                                yield Select(
-                                    [
-                                        ("GNOME Boxes — рекомендовано", "vm-boxes"),
-                                        ("Virtual Machine Manager", "vm-manager"),
-                                        ("Cockpit Machines", "vm-cockpit"),
-                                    ],
-                                    value="vm-boxes",
-                                    disabled=True,
-                                    id="vm-frontend",
-                                )
-                                continue
-                            category_items = [
-                                item for item in self.catalog["components"]
-                                if item.get("category", "Other") == category
-                            ]
-                            if not category_items:
-                                yield Static("Немає перевірених пакетів у цій категорії.", classes="hint")
-                                continue
-                            for item in category_items:
-                                checkbox = Checkbox(
-                                    f"{item['name']} — {item.get('description', item['id'])}",
-                                    value=item["id"] in self.default_selected,
-                                    id=f"component-{item['id']}",
-                                )
-                                self.component_checks[item["id"]] = checkbox
-                                yield checkbox
-
-                with TabPane("Summary", id="summary-tab"):
-                    with ScrollableContainer():
-                        yield Static("Підготовка підсумку…", id="summary")
-                        yield Static("Хід встановлення", classes="hint")
-                        yield ProgressBar(total=4, show_eta=False, id="progress")
-                        with Horizontal():
-                            yield Button("Зберегти план", id="save")
-                            yield Button("Стерти вибрані диски та встановити", id="install", variant="error")
-
-            with Horizontal(id="navigation"):
-                yield Button("← Назад", id="back", disabled=True)
-                yield Static("", id="step-counter")
-                yield Button("Далі →", id="next", variant="primary")
-            with Horizontal(id="actions"):
-                yield Button("Вийти", id="quit")
+        with Horizontal(id="actions"):
+            yield Button("Quit", id="quit")
         yield Footer()
-
-    def on_mount(self) -> None:
-        self._update_step()
-        self._refresh_summary()
-
-    def _update_step(self) -> None:
-        step_id, title, help_text = self.STEPS[self.step_index]
-        self.query_one("#tabs", TabbedContent).active = step_id
-        self.query_one("#step-title", Static).update(title)
-        self.query_one("#step-help", Static).update(help_text)
-        self.query_one("#step-counter", Static).update(
-            f"Крок {self.step_index + 1} з {len(self.STEPS)}"
-        )
-        self.query_one("#back", Button).disabled = self.step_index == 0
-        next_button = self.query_one("#next", Button)
-        next_button.label = "Завершити перегляд" if self.step_index == len(self.STEPS) - 1 else "Далі →"
-        next_button.disabled = self.step_index == len(self.STEPS) - 1
-
-    def _go_next(self) -> None:
-        if self.step_index == 2 and not any(d.role == "system" for d in self.disk_choices):
-            self.notify("Оберіть системний диск, перш ніж продовжити.", title="Потрібен системний диск", severity="warning")
-            return
-        if self.step_index == 3:
-            hostname = self.query_one("#hostname", Input).value.strip()
-            username = self.query_one("#username", Input).value.strip()
-            if not hostname or not username:
-                self.notify("Заповніть ім’я комп’ютера та користувача.", title="Не всі поля заповнені", severity="warning")
-                return
-        if self.step_index < len(self.STEPS) - 1:
-            self.step_index += 1
-            self._update_step()
-            self._refresh_summary()
-
-    def _go_back(self) -> None:
-        if self.step_index > 0:
-            self.step_index -= 1
-            self._update_step()
 
     @staticmethod
     def _disk_mountpoints(disk: dict) -> list[str]:
@@ -263,6 +194,12 @@ class InstallerApp(App):
         except Exception:
             pass
         return list(dict.fromkeys(selected))
+
+    def on_mount(self) -> None:
+        self._refresh_summary()
+
+    def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        self._refresh_summary()
 
     def _refresh_summary(self) -> None:
         try:
@@ -361,16 +298,12 @@ class InstallerApp(App):
         for disk in self.hw["disks"]:
             selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
             label = selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "") if selected else "—"
-            table.update_cell(disk["path"], "Роль", label)
+            table.update_cell(disk["path"], "Role", label)
         self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
             self.exit()
-        elif event.button.id == "back":
-            self._go_back()
-        elif event.button.id == "next":
-            self._go_next()
         elif event.button.id == "save":
             self.save_plan()
         elif event.button.id == "install":
