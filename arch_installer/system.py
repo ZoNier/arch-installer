@@ -500,9 +500,9 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
         ])
         build_script = target / build_parent.lstrip("/") / "build_helper.py"
         build_script.write_text(
-            "import os\\n"
-            f"os.chdir({build_dir!r})\\n"
-            "os.execvp('makepkg', ['makepkg', '-si', '--noconfirm'])\\n",
+            "import os\n"
+            f"os.chdir({build_dir!r})\n"
+            "os.execvp('makepkg', ['makepkg', '-si', '--noconfirm'])\n",
             encoding="utf-8",
         )
         run([
