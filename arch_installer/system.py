@@ -379,6 +379,7 @@ def install_target(
 
     gpu_text = " ".join(hw.get("gpus", []))
     nvidia_driver_package = None
+    nvidia_driver_active = False
     if "nvidia" in gpu_text.lower():
         if _nvidia_supported_model(gpu_text):
             nvidia_driver_package = {
@@ -394,6 +395,7 @@ def install_target(
             check=False,
         ).returncode == 0
         if installed:
+            nvidia_driver_active = True
             _configure_nvidia_initramfs(root, target)
         else:
             warnings.append(
@@ -432,8 +434,7 @@ def install_target(
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
         + f"options root=UUID={root_uuid} rw"
-        + (" nvidia_drm.modeset=1" if "nvidia" in " ".join(hw.get("gpus", [])).lower()
-           and (_nvidia_supported_model(" ".join(hw.get("gpus", []))) or "nvidia-legacy-driver" in plan.components) else "")
+        + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
         + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
     return warnings
