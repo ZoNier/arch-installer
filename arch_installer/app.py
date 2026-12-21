@@ -24,20 +24,18 @@ LOG_PATH = RUN_DIR / "installer.log"
 class InstallerApp(App):
     TITLE = "Arch Linux Installer"
     CSS = """
-    Screen { align: center middle; padding: 0; }
+    Screen { padding: 0 1; }
     #app-frame {
-        width: 108;
-        height: 38;
-        max-width: 100%;
-        max-height: 100%;
+        width: 100%;
+        height: 1fr;
         border: round $accent;
         padding: 0 1;
     }
     #brand { height: 3; content-align: center middle; text-style: bold; }
     #step-title { height: 2; content-align: left middle; color: $accent; text-style: bold; }
     #step-help { height: 2; color: $text-muted; }
-    #tabs { height: 1fr; }
-    ContentTabs { display: none; }
+    #tabs { height: 1fr; min-height: 8; }
+    TabbedContent > Tabs { display: none; }
     TabPane { padding: 1; }
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
