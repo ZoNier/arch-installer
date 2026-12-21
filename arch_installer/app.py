@@ -373,7 +373,7 @@ class InstallerApp(App):
         for disk in self.hw["disks"]:
             selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
             label = selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "") if selected else "—"
-            table.update_cell(disk["path"], "Role", label)
+            table.update_cell(disk["path"], "Роль", label)
         self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
