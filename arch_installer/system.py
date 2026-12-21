@@ -164,12 +164,24 @@ def install_target(
     run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
 
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
-    services = ["NetworkManager.service"]
+    critical_services = ["NetworkManager.service"]
     if desktop:
-        services.append("gdm.service")
-    services.extend(_selected_services(plan))
-    for service in dict.fromkeys(services):
+        critical_services.append("gdm.service")
+    for service in critical_services:
         run(["systemctl", f"--root={root}", "enable", service])
+
+    optional_services = _selected_services(plan)
+    for service in optional_services:
+        unit_paths = [
+            target / "usr/lib/systemd/system" / service,
+            target / "etc/systemd/system" / service,
+        ]
+        if not any(path.exists() for path in unit_paths):
+            warnings.append(f"Service unit unavailable; not enabled: {service}")
+            continue
+        result = run(["systemctl", f"--root={root}", "enable", service], check=False)
+        if result.returncode:
+            warnings.append(f"Could not enable optional service {service}: {(result.stderr or '').strip()}")
 
     # systemd-boot is installed into the mounted EFI system partition at /boot.
     run(["bootctl", f"--root={root}", "--esp-path=/boot", "install"])
