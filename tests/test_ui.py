@@ -23,7 +23,7 @@ def test_installer_tui_mounts_and_exposes_install_action(monkeypatch):
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            assert app.query_one("#install", Button).label == "Erase selected disks and install"
+            assert str(app.query_one("#install", Button).label) == "Erase selected disks and install"
             assert app.query_one("#password")
             assert app.query_one("#aur-helper")
 
