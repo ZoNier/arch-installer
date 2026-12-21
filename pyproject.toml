@@ -20,3 +20,7 @@ include = ["arch_installer*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+
+[tool.setuptools.package-data]
+arch_installer = ["catalog.json"]
