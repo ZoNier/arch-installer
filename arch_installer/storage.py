@@ -141,27 +141,31 @@ def _partition_paths(disk: str) -> tuple[str, str | None]:
     raise RuntimeError(f"Could not discover partitions created on {disk}.")
 
 
+def build_partition_script(*, system: bool) -> str:
+    """Return a deterministic GPT layout for unit tests and sfdisk."""
+    if system:
+        return (
+            "label: gpt\\n"
+            "unit: sectors\\n\\n"
+            "start=2048, size=+1G, type=U\\n"
+            "type=L\\n"
+        )
+    return "label: gpt\\ntype=L\\n"
+
+
 def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
     # Wipe signatures and partition tables only on explicitly selected disks.
     run(["wipefs", "--all", "--force", disk])
-    if system:
-        layout = (
-            "label: gpt\n"
-            "unit: sectors\n\n"
-            "start=2048, size=+1G, type=U\n"
-            "type=L\n"
-        )
-    else:
-        layout = "label: gpt\ntype=L\n"
-    run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk], input_text=layout)
+    run(
+        ["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk],
+        input_text=build_partition_script(system=system),
+    )
     if shutil.which("partprobe"):
         run(["partprobe", disk])
     else:
         run(["blockdev", "--rereadpt", disk])
     run(["udevadm", "settle"])
     return _partition_paths(disk)
-
-
 def partition_and_mount(
     targets: list[StorageTarget],
     *,
