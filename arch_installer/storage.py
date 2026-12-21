@@ -52,7 +52,7 @@ def _holders(node: dict) -> list[str]:
 def _device_tree() -> list[dict]:
     raw = run([
         "lsblk", "--json", "--bytes", "-o",
-        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN,RO",
+        "NAME,PATH,TYPE,SIZE,MODEL,TRAN,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN,RO",
     ]).stdout
     return json.loads(raw).get("blockdevices", [])
 
@@ -120,7 +120,9 @@ def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024*
             errors.append(f"{target.path} is too small for the {target.role} layout.")
         if bool(node.get("ro")):
             errors.append(f"{target.path} is read-only and cannot be partitioned.")
-        actual_id = node.get("wwn") or node.get("serial") or target.path
+        actual_id = node.get("wwn") or node.get("serial") or (
+            f"{target.path}|{(node.get('model') or '').strip()}|{int(node.get('size') or 0)}|{node.get('tran') or ''}"
+        )
         if actual_id != target.stable_id:
             errors.append(f"Stable identity changed for {target.path}; refresh disk inventory.")
             continue
