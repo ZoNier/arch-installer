@@ -1,23 +1,507 @@
 {
   "components": [
-    {"id":"base-tools","name":"System & Network Tools","category":"System","packages":["mc","nano","curl","wget","unzip","git","htop","screen","speedtest-cli","rsync","librsync","sshfs","fuse3","nfs-utils","cifs-utils","fwupd","nmap","traceroute","net-tools","mtr","whois","iperf3","dbus-glib","python","python-pip","python-pyserial","python-requests","python-pysocks"],"default_packages":["mc","curl","wget","unzip","git","htop","rsync"],"source":"official","profiles":["AMD Desktop","Intel Desktop","AMD_CPU-NVIDIA_GPU","Intel_CPU-NVIDIA_GPU","Laptop","VM","Minimal/CLI"],"default":true},
-    {"id":"fonts-base","name":"Base fonts","category":"Fonts","packages":["noto-fonts","noto-fonts-emoji","ttf-liberation","ttf-dejavu"],"source":"official","default":true},
-    {"id":"fonts-extra","name":"Additional fonts","category":"Fonts","packages":["noto-fonts-cjk","noto-fonts-extra","ttf-liberation-mono-nerd","ttf-dejavu-nerd","ttf-noto-nerd","ttf-ubuntu-nerd","ttf-ubuntu-mono-nerd","ttf-ubuntu-font-family","ttf-ibm-plex","ttf-input","ttf-input-nerd","ttf-roboto","ttf-droid","ttf-croscore","ttf-bitstream-vera","gnu-free-fonts"],"source":"mixed","default":false},
-    {"id":"firefox","name":"Firefox browser","category":"Applications","packages":["firefox"],"source":"official","profiles":["AMD Desktop","Intel Desktop","AMD_CPU-NVIDIA_GPU","Intel_CPU-NVIDIA_GPU","Laptop"],"default":true},
-    {"id":"desktop-apps","name":"Desktop Applications","category":"Applications","packages":["telegram-desktop","dbeaver","firefox","ghex","geary","gparted","steam","discord","shotwell","mpv","amberol","qbittorrent","gnome-disk-utility","gnome-tweaks","adw-gtk-theme","gnome-browser-connector"],"source":"mixed","default":false},
-    {"id":"gnome-media","name":"GNOME multimedia integration","category":"Desktop","packages":["polkit-gnome","udisks2","gst-plugins-base","gst-plugins-good","gst-plugins-bad","gst-plugins-ugly","gst-libav"],"source":"official","default":false},
-    {"id":"bluetooth","name":"Bluetooth","category":"Hardware","packages":["bluez","bluez-utils","gnome-bluetooth-3.0"],"services":["bluetooth.service"],"source":"official","default":false},
-    {"id":"printing","name":"Printing","category":"Hardware","packages":["cups","system-config-printer"],"services":["cups.service"],"source":"official","default":false},
-    {"id":"office","name":"Office Suite","category":"Applications","packages":["libreoffice-fresh","libreoffice-fresh-uk"],"source":"official","default":false},
-    {"id":"vm-boxes","name":"GNOME Boxes","category":"Virtualization","packages":["gnome-boxes","qemu-desktop","libvirt","edk2-ovmf","dnsmasq"],"services":["libvirtd.service"],"source":"official","default":false},
-    {"id":"vm-manager","name":"Virtual Machine Manager","category":"Virtualization","packages":["virt-manager","virt-install","qemu-desktop","libvirt","edk2-ovmf","swtpm","dnsmasq"],"services":["libvirtd.service"],"source":"official","default":false},
-    {"id":"vm-cockpit","name":"Cockpit Machines","category":"Virtualization","packages":["cockpit","cockpit-machines","qemu-desktop","libvirt","edk2-ovmf"],"services":["cockpit.socket","libvirtd.service"],"source":"mixed","default":false},
-    {"id":"modemmanager","name":"LTE / ModemManager","category":"Hardware","packages":["modemmanager"],"services":["ModemManager.service"],"source":"official","default":false},
-    {"id":"ssh-server","name":"SSH server","category":"Services","packages":["openssh"],"services":["sshd.service"],"source":"official","default":false},
-    {"id":"wireguard","name":"WireGuard client","category":"Network","packages":["wireguard-tools"],"source":"official","default":false},
-    {"id":"plymouth","name":"Boot splash","category":"Boot","packages":["plymouth"],"source":"official","default":false},
-    {"id":"node-exporter","name":"Prometheus Node Exporter","category":"Services","packages":["prometheus-node-exporter"],"services":["prometheus-node-exporter.service"],"source":"official","default":false},
-    {"id":"gnome-connections","name":"Remote desktop client","category":"Applications","packages":["gnome-connections"],"source":"official","default":false},
-    {"id":"telnet","name":"Telnet client","category":"Network","packages":["inetutils"],"source":"official","default":false}
+    {
+      "id": "base-tools",
+      "name": "System & Network Tools",
+      "description": "Common administration and network utilities.",
+      "category": "System",
+      "packages": [
+        "mc",
+        "nano",
+        "curl",
+        "wget",
+        "unzip",
+        "git",
+        "htop",
+        "screen",
+        "speedtest-cli",
+        "rsync",
+        "librsync",
+        "sshfs",
+        "fuse3",
+        "nfs-utils",
+        "cifs-utils",
+        "fwupd",
+        "nmap",
+        "traceroute",
+        "net-tools",
+        "mtr",
+        "whois",
+        "iperf3",
+        "dbus-glib",
+        "python",
+        "python-pip",
+        "python-pyserial",
+        "python-requests",
+        "python-pysocks"
+      ],
+      "default_packages": [
+        "mc",
+        "curl",
+        "wget",
+        "unzip",
+        "git",
+        "htop",
+        "rsync"
+      ],
+      "source": "official",
+      "default": true
+    },
+    {
+      "id": "fonts-base",
+      "name": "Base fonts",
+      "description": "Noto, emoji and common compatibility fonts.",
+      "category": "Fonts / Base",
+      "packages": [
+        "noto-fonts",
+        "noto-fonts-emoji",
+        "ttf-liberation",
+        "ttf-dejavu"
+      ],
+      "source": "official",
+      "default": true
+    },
+    {
+      "id": "fonts-cjk",
+      "name": "CJK language fonts",
+      "description": "Chinese, Japanese and Korean glyph coverage.",
+      "category": "Fonts / Coverage",
+      "packages": [
+        "noto-fonts-cjk"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "fonts-ui",
+      "name": "UI and text fonts",
+      "description": "Additional UI and document typefaces.",
+      "category": "Fonts / UI",
+      "packages": [
+        "noto-fonts-extra",
+        "ttf-ubuntu-font-family",
+        "ttf-ibm-plex",
+        "ttf-roboto",
+        "ttf-droid",
+        "ttf-croscore",
+        "ttf-bitstream-vera",
+        "gnu-free-fonts"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "fonts-mono",
+      "name": "Monospaced fonts",
+      "description": "Programming and terminal typefaces.",
+      "category": "Fonts / Monospace",
+      "packages": [
+        "ttf-input"
+      ],
+      "source": "aur",
+      "default": false
+    },
+    {
+      "id": "fonts-nerd",
+      "name": "Nerd Fonts",
+      "description": "Patched fonts with programming and terminal icons.",
+      "category": "Fonts / Nerd Fonts",
+      "packages": [
+        "ttf-liberation-mono-nerd",
+        "ttf-dejavu-nerd",
+        "ttf-noto-nerd",
+        "ttf-ubuntu-nerd",
+        "ttf-ubuntu-mono-nerd",
+        "ttf-input-nerd"
+      ],
+      "source": "mixed",
+      "default": false
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "description": "Web browser.",
+      "category": "Applications / Browser",
+      "packages": [
+        "firefox"
+      ],
+      "source": "official",
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop"
+      ],
+      "default": true
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram Desktop",
+      "description": "Telegram messaging client.",
+      "category": "Applications / Communication",
+      "packages": [
+        "telegram-desktop"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "description": "Voice and text communication client.",
+      "category": "Applications / Communication",
+      "packages": [
+        "discord"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "dbeaver",
+      "name": "DBeaver",
+      "description": "Database management client.",
+      "category": "Applications / Development & DB",
+      "packages": [
+        "dbeaver"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "ghex",
+      "name": "GHex",
+      "description": "GNOME hexadecimal editor.",
+      "category": "Applications / Development",
+      "packages": [
+        "ghex"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "geary",
+      "name": "Geary",
+      "description": "GNOME email client.",
+      "category": "Applications / Communication",
+      "packages": [
+        "geary"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gparted",
+      "name": "GParted",
+      "description": "Graphical partition editor.",
+      "category": "Applications / Disks",
+      "packages": [
+        "gparted"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "description": "Gaming platform; enables multilib and matching 32-bit graphics drivers.",
+      "category": "Applications / Games",
+      "packages": [
+        "steam"
+      ],
+      "source": "multilib",
+      "default": false
+    },
+    {
+      "id": "shotwell",
+      "name": "Shotwell",
+      "description": "Photo manager.",
+      "category": "Applications / Multimedia",
+      "packages": [
+        "shotwell"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "mpv",
+      "name": "MPV",
+      "description": "Lightweight media player.",
+      "category": "Applications / Multimedia",
+      "packages": [
+        "mpv"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "amberol",
+      "name": "Amberol",
+      "description": "Simple GNOME music player.",
+      "category": "Applications / Multimedia",
+      "packages": [
+        "amberol"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "qbittorrent",
+      "name": "qBittorrent",
+      "description": "BitTorrent client.",
+      "category": "Applications / Downloads",
+      "packages": [
+        "qbittorrent"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gnome-disk-utility",
+      "name": "GNOME Disks",
+      "description": "Disk and storage utility.",
+      "category": "Applications / Disks",
+      "packages": [
+        "gnome-disk-utility"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gnome-tweaks",
+      "name": "GNOME Tweaks",
+      "description": "Advanced GNOME desktop settings.",
+      "category": "GNOME / Customization",
+      "packages": [
+        "gnome-tweaks"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "adw-gtk-theme",
+      "name": "Adw GTK Theme",
+      "description": "Adwaita-inspired GTK theme.",
+      "category": "GNOME / Themes",
+      "packages": [
+        "adw-gtk-theme"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gnome-browser-connector",
+      "name": "GNOME Browser Connector",
+      "description": "Integration for GNOME Shell browser extensions.",
+      "category": "GNOME / Extensions",
+      "packages": [
+        "gnome-browser-connector"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gnome-media",
+      "name": "GNOME multimedia integration",
+      "description": "GStreamer codecs and desktop integration.",
+      "category": "GNOME / Multimedia",
+      "packages": [
+        "polkit-gnome",
+        "udisks2",
+        "gst-plugins-base",
+        "gst-plugins-good",
+        "gst-plugins-bad",
+        "gst-plugins-ugly",
+        "gst-libav"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "bluetooth",
+      "name": "Bluetooth",
+      "description": "Bluetooth stack and GNOME integration.",
+      "category": "Hardware",
+      "packages": [
+        "bluez",
+        "bluez-utils",
+        "gnome-bluetooth-3.0"
+      ],
+      "services": [
+        "bluetooth.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "printing",
+      "name": "Printing",
+      "description": "CUPS printing service and configuration UI.",
+      "category": "Hardware",
+      "packages": [
+        "cups",
+        "system-config-printer"
+      ],
+      "services": [
+        "cups.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "office",
+      "name": "Office Suite",
+      "description": "LibreOffice with Ukrainian language pack when available.",
+      "category": "Applications / Office",
+      "packages": [
+        "libreoffice-fresh",
+        "libreoffice-fresh-uk"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "vm-boxes",
+      "name": "GNOME Boxes",
+      "description": "Simple virtual machine management for GNOME.",
+      "category": "Virtualization",
+      "packages": [
+        "gnome-boxes",
+        "qemu-desktop",
+        "libvirt",
+        "edk2-ovmf",
+        "dnsmasq"
+      ],
+      "services": [
+        "libvirtd.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "vm-manager",
+      "name": "Virtual Machine Manager",
+      "description": "Advanced libvirt/QEMU management.",
+      "category": "Virtualization",
+      "packages": [
+        "virt-manager",
+        "virt-install",
+        "qemu-desktop",
+        "libvirt",
+        "edk2-ovmf",
+        "swtpm",
+        "dnsmasq"
+      ],
+      "services": [
+        "libvirtd.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "vm-cockpit",
+      "name": "Cockpit Machines",
+      "description": "Web-based virtual machine management.",
+      "category": "Virtualization",
+      "packages": [
+        "cockpit",
+        "cockpit-machines",
+        "qemu-desktop",
+        "libvirt",
+        "edk2-ovmf"
+      ],
+      "services": [
+        "cockpit.socket",
+        "libvirtd.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "modemmanager",
+      "name": "LTE / ModemManager",
+      "description": "Mobile broadband modem support.",
+      "category": "Hardware / LTE",
+      "packages": [
+        "modemmanager"
+      ],
+      "services": [
+        "ModemManager.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "ssh-server",
+      "name": "SSH server",
+      "description": "OpenSSH daemon for inbound administration.",
+      "category": "Services",
+      "packages": [
+        "openssh"
+      ],
+      "services": [
+        "sshd.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "wireguard",
+      "name": "WireGuard client",
+      "description": "WireGuard VPN tools.",
+      "category": "Network",
+      "packages": [
+        "wireguard-tools"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "plymouth",
+      "name": "Boot splash",
+      "description": "Boot splash framework; additional initramfs configuration is required.",
+      "category": "Boot",
+      "packages": [
+        "plymouth"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "node-exporter",
+      "name": "Prometheus Node Exporter",
+      "description": "Host metrics exporter; does not open firewall ports.",
+      "category": "Services / Monitoring",
+      "packages": [
+        "prometheus-node-exporter"
+      ],
+      "services": [
+        "prometheus-node-exporter.service"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "gnome-connections",
+      "name": "GNOME Connections",
+      "description": "Remote desktop client.",
+      "category": "Applications / Remote Desktop",
+      "packages": [
+        "gnome-connections"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "telnet",
+      "name": "Telnet client",
+      "description": "Legacy Telnet client utilities.",
+      "category": "Network",
+      "packages": [
+        "inetutils"
+      ],
+      "source": "official",
+      "default": false
+    }
   ]
 }
