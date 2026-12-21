@@ -347,6 +347,8 @@ class InstallerApp(App):
         if page not in dict(self.NAVIGATION):
             return
         self.active_page = page
+        nav = self.query_one("#nav", ListView)
+        nav.index = [key for key, _ in self.NAVIGATION].index(page)
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == page
         self._refresh_summary()
@@ -364,12 +366,16 @@ class InstallerApp(App):
             self.query_one("#nav", ListView).focus()
 
     def action_go_back(self) -> None:
+        nav = self.query_one("#nav", ListView)
+        if self.focused is not nav:
+            nav.focus()
+            return
         order = [key for key, _ in self.NAVIGATION]
         index = order.index(self.active_page)
         if index:
             self.show_page(order[index - 1])
         else:
-            self.query_one("#nav", ListView).focus()
+            self.exit()
 
     @staticmethod
     def _disk_mountpoints(disk: dict) -> list[str]:
