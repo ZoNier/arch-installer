@@ -16,7 +16,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 ## Current workflow
 
-- Guided Ukrainian-language wizard with six steps, visible Back/Next buttons, direct section tabs, plain-language hints and a final confirmation screen. Keyboard Tab navigation is not required to move between steps.
+- Keyboard-driven six-step wizard with a persistent navigation sidebar, one content screen at a time, English-only interface, arrow-key navigation, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
