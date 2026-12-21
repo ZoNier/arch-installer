@@ -254,7 +254,7 @@ def test_keyboard_configuration_writes_target_files_without_localectl(tmp_path):
     _configure_keyboard(tmp_path, plan)
     vconsole = (tmp_path / "etc/vconsole.conf").read_text()
     xorg = (tmp_path / "etc/X11/xorg.conf.d/00-keyboard.conf").read_text()
-    assert vconsole == "KEYMAP=us\\n"
+    assert vconsole == "KEYMAP=us\n"
     assert 'Option "XkbLayout" "us,ua"' in xorg
     assert 'Option "XkbOptions" "grp:win_space_toggle"' in xorg
-    assert "\\\\n" not in xorg
+    assert "\\n" not in xorg
