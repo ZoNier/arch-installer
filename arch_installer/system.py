@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from collections.abc import Callable
 
 from .models import InstallPlan
 from .planner import load_catalog
@@ -198,7 +199,10 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
     if "nvidia-legacy-driver" in plan.components:
-        gpu_text = " ".join(hw.get("gpus", []))
+        if progress_callback:
+        progress_callback(88, "Configuring drivers and optional components…")
+
+    gpu_text = " ".join(hw.get("gpus", []))
         if "nvidia" not in gpu_text.lower():
             raise RuntimeError("The legacy NVIDIA driver was selected, but no NVIDIA GPU was detected.")
         if re.search(r"\b(?:GK|GF|GB)\d{2,3}\b|\bRTX\s*50\d{2}\b|\bGTX\s*(?:6\d{2}|7[6-9]\d)\b|kepler|fermi|blackwell", gpu_text, re.I):
@@ -276,6 +280,7 @@ def install_target(
     *,
     root: str = "/mnt",
     user_password: str,
+    progress_callback: Callable[[int, str], None] | None = None,
 ) -> list[str]:
     """Install and configure target OS. Password is consumed only via stdin."""
     errors = plan.validate()
@@ -333,7 +338,11 @@ def install_target(
         packages.extend(["base-devel", "git"])
     packages = list(dict.fromkeys(packages))
 
+    if progress_callback:
+        progress_callback(40, "Installing base system and packages with pacstrap…")
     run(["pacstrap", "-K", root, *packages])
+    if progress_callback:
+        progress_callback(62, "Base system installed. Generating filesystem table…")
     fstab = run(["genfstab", "-U", root]).stdout
     if not fstab.strip():
         raise RuntimeError("genfstab returned an empty fstab; refusing to continue.")
@@ -377,6 +386,8 @@ def install_target(
         input_text=f"{plan.username}:{user_password}\n",
     )
     run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
+    if progress_callback:
+        progress_callback(76, "Configuring user account, locale, keyboard and services…")
 
     if aur_packages:
         warnings.extend(_install_aur_packages(
@@ -434,6 +445,9 @@ def install_target(
     if "plymouth" in installed_optional:
         _configure_plymouth(root, target)
 
+    if progress_callback:
+        progress_callback(95, "Installing bootloader and validating boot files…")
+
     # Refuse to write a boot entry if the selected kernel/initramfs was not installed.
     kernel_image = target / "boot" / f"vmlinuz-{plan.kernel}"
     initramfs_image = target / "boot" / f"initramfs-{plan.kernel}.img"
@@ -465,6 +479,8 @@ def install_target(
         + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
         + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
+    if progress_callback:
+        progress_callback(99, "Final checks completed.")
     return warnings
 
 
