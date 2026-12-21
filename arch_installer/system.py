@@ -498,9 +498,16 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             "arch-chroot", root, "runuser", "-u", username, "--", "git", "clone",
             "--depth", "1", f"https://aur.archlinux.org/{helper}.git", build_dir,
         ])
+        build_script = target / build_parent.lstrip("/") / "build_helper.py"
+        build_script.write_text(
+            "import os\\n"
+            f"os.chdir({build_dir!r})\\n"
+            "os.execvp('makepkg', ['makepkg', '-si', '--noconfirm'])\\n",
+            encoding="utf-8",
+        )
         run([
-            "arch-chroot", root, "runuser", f"--chdir={build_dir}",
-            "-u", username, "--", "makepkg", "-si", "--noconfirm",
+            "arch-chroot", root, "runuser", "-u", username, "--",
+            "python", f"{build_parent}/build_helper.py",
         ])
         for package in packages:
             result = run(
