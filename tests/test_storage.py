@@ -1,6 +1,6 @@
 import pytest
 
-from arch_installer.storage import StorageTarget, _mounted, partition_and_mount
+from arch_installer.storage import StorageTarget, _mounted, _swap_belongs_to_disk, partition_and_mount
 
 
 def test_mountpoint_list_with_null_is_not_mounted():
