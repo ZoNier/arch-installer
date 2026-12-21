@@ -23,14 +23,26 @@ LOG_PATH = RUN_DIR / "installer.log"
 
 class InstallerApp(App):
     TITLE = "Arch Linux Installer"
+    STEPS = (
+        ("overview", "Огляд"),
+        ("profile-tab", "Профіль"),
+        ("storage-tab", "Диски"),
+        ("system-tab", "Система"),
+        ("components-tab", "Програми"),
+        ("summary-tab", "Перевірка та запуск"),
+    )
+
     CSS = """
     Screen { padding: 1 2; }
+    #intro { height: auto; padding: 1; background: $boost; border: round $accent; }
+    #navigation { height: 3; align: center middle; }
+    #step-status { width: 1fr; content-align: center middle; text-style: bold; }
     #tabs { height: 1fr; }
     TabPane { padding: 1; }
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
     .wide { width: 1fr; }
-    """
+    
 
     def __init__(self):
         super().__init__()
@@ -44,24 +56,36 @@ class InstallerApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
+        yield Static(
+            "МАЙСТЕР ВСТАНОВЛЕННЯ ARCH LINUX\n"
+            "Оберіть потрібні параметри та переходьте кнопкою «Далі». "
+            "Можна також натискати назви розділів угорі. Налаштування дисків "
+            "застосуються лише після фінального підтвердження.",
+            id="intro",
+        )
+        with Horizontal(id="navigation"):
+            yield Button("← Назад", id="step-back", disabled=True)
+            yield Static("КРОК 1 ІЗ 6 — ОГЛЯД", id="step-status")
+            yield Button("Далі →", id="step-next", variant="primary")
         with TabbedContent(initial="overview", id="tabs"):
-            with TabPane("Overview", id="overview"):
+            with TabPane("1. Огляд", id="overview"):
                 with ScrollableContainer():
                     yield Static(self._hardware_text(), id="hardware")
                     yield Static(
-                        "Hardware inventory is read-only. Disk contents are not changed until the final install action."
+                        "Це інформація про ваш комп’ютер. На цьому етапі жодні зміни не вносяться."
                     )
 
-            with TabPane("Profile", id="profile-tab"):
+            with TabPane("2. Профіль", id="profile-tab"):
                 with ScrollableContainer():
-                    yield Static("Choose an automatically suggested profile or select another profile.")
+                    yield Static("Ми запропонували профіль автоматично. Якщо не впевнені — залиште рекомендований варіант.")
                     yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
 
-            with TabPane("Storage", id="storage-tab"):
+            with TabPane("3. Диски", id="storage-tab"):
                 with ScrollableContainer():
                     yield Static(
-                        "Disk roles: first selected disk is System; next is optional Home; further disks are Data. "
-                        "Click a selected row to advance/remove its role."
+                        "Натисніть Enter на диску, щоб призначити йому роль. Перший диск — системний, "
+                        "другий — необов’язковий /home, наступні — для даних. Повторне натискання змінює роль. "
+                        "Усі диски з призначеною роллю буде очищено під час встановлення."
                     )
                     table = DataTable(id="disks")
                     table.add_columns(
@@ -80,9 +104,9 @@ class InstallerApp(App):
                         )
                     yield table
 
-            with TabPane("System", id="system-tab"):
+            with TabPane("4. Система", id="system-tab"):
                 with ScrollableContainer():
-                    yield Static("System settings")
+                    yield Static("Назва комп’ютера, ім’я користувача та параметри системи.")
                     with Horizontal():
                         yield Input("archlinux", placeholder="Hostname", id="hostname", classes="wide")
                         yield Input("user", placeholder="Username", id="username", classes="wide")
@@ -96,9 +120,9 @@ class InstallerApp(App):
                     )
                     yield Input(placeholder="Password", password=True, id="password")
 
-            with TabPane("Components", id="components-tab"):
+            with TabPane("5. Програми", id="components-tab"):
                 with ScrollableContainer():
-                    yield Static("Select only the additional components you need.")
+                    yield Static("Позначте програми, які хочете встановити. Необов’язкові компоненти можна не вибирати.")
                     categories = list(dict.fromkeys(
                         self.catalog.get("categories", [])
                         + [item.get("category", "Other") for item in self.catalog["components"]]
@@ -138,17 +162,17 @@ class InstallerApp(App):
                             self.component_checks[item["id"]] = checkbox
                             yield checkbox
 
-            with TabPane("Summary", id="summary-tab"):
+            with TabPane("6. Перевірка", id="summary-tab"):
                 with ScrollableContainer():
                     yield Static("Preparing installation summary…", id="summary")
-                    yield Static("Installation progress")
+                    yield Static("Хід встановлення")
                     yield ProgressBar(total=4, show_eta=False, id="progress")
                     with Horizontal():
-                        yield Button("Save plan", id="save")
-                        yield Button("Erase selected disks and install", id="install", variant="error")
+                        yield Button("Зберегти план", id="save")
+                        yield Button("ПОЧАТИ: стерти вибрані диски та встановити", id="install", variant="error")
 
         with Horizontal(id="actions"):
-            yield Button("Quit", id="quit")
+            yield Button("Вийти", id="quit")
         yield Footer()
 
     @staticmethod
@@ -199,7 +223,29 @@ class InstallerApp(App):
         self._refresh_summary()
 
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        self._update_navigation()
         self._refresh_summary()
+
+    def _update_navigation(self) -> None:
+        tabs = self.query_one("#tabs", TabbedContent)
+        active = tabs.active
+        index = next((i for i, step in enumerate(self.STEPS) if step[0] == active), 0)
+        title = self.STEPS[index][1].upper()
+        self.query_one("#step-status", Static).update(
+            f"КРОК {index + 1} ІЗ {len(self.STEPS)} — {title}"
+        )
+        back = self.query_one("#step-back", Button)
+        forward = self.query_one("#step-next", Button)
+        back.disabled = index == 0
+        forward.disabled = index == len(self.STEPS) - 1
+        forward.label = "Перейти до перевірки →" if index == len(self.STEPS) - 2 else "Далі →"
+
+    def _navigate_step(self, offset: int) -> None:
+        tabs = self.query_one("#tabs", TabbedContent)
+        index = next((i for i, step in enumerate(self.STEPS) if step[0] == tabs.active), 0)
+        target = max(0, min(len(self.STEPS) - 1, index + offset))
+        tabs.active = self.STEPS[target][0]
+        self._update_navigation()
 
     def _refresh_summary(self) -> None:
         try:
@@ -221,7 +267,7 @@ class InstallerApp(App):
             for disk in self.disk_choices
         ] or ["- No disks selected"]
         summary = [
-            "FINAL INSTALLATION SUMMARY",
+            "ПІДСУМОК ВСТАНОВЛЕННЯ",
             f"Profile: {profile}",
             f"Kernel: {kernel} | Filesystem: {filesystem}",
             "System layout: GPT, 1 GiB EFI FAT32 at /boot, root on remaining space.",
@@ -234,8 +280,8 @@ class InstallerApp(App):
             summary.extend(["Plan errors:", *[f"- {error}" for error in errors]])
         summary.extend([
             "",
-            "WARNING: every selected disk will be erased. Unselected disks remain untouched.",
-            "Press “Erase selected disks and install” only after checking every disk role.",
+            "УВАГА: усі диски з призначеними ролями буде повністю очищено. Інші диски не змінюються.",
+            "Уважно перевірте список дисків перед початком встановлення.",
         ])
         try:
             self.query_one("#summary", Static).update("\n".join(summary))
@@ -302,7 +348,11 @@ class InstallerApp(App):
         self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "quit":
+        if event.button.id == "step-back":
+            self._navigate_step(-1)
+        elif event.button.id == "step-next":
+            self._navigate_step(1)
+        elif event.button.id == "quit":
             self.exit()
         elif event.button.id == "save":
             self.save_plan()
