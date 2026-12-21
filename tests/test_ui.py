@@ -23,9 +23,17 @@ def test_installer_tui_mounts_and_exposes_install_action(monkeypatch):
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)) as pilot:
-            assert str(app.query_one("#install", Button).label) == "Erase selected disks and install"
+            assert str(app.query_one("#install", Button).label) == "ПОЧАТИ: стерти вибрані диски та встановити"
             assert app.query_one("#password")
             assert app.query_one("#aur-helper")
+            assert "КРОК 1 ІЗ 6" in str(app.query_one("#step-status").renderable)
+            await pilot.click("#step-next")
+            await pilot.pause()
+            assert app.query_one("#tabs").active == "profile-tab"
+            assert "КРОК 2 ІЗ 6" in str(app.query_one("#step-status").renderable)
+            await pilot.click("#step-back")
+            await pilot.pause()
+            assert app.query_one("#tabs").active == "overview"
             vm_enabled = app.query_one("#vm-enabled", Checkbox)
             vm_frontend = app.query_one("#vm-frontend", Select)
             assert vm_frontend.value == "vm-boxes"
