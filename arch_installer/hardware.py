@@ -58,7 +58,8 @@ def inventory() -> dict[str, Any]:
     ]
     mem = _read(["awk", "/MemTotal/ {print $2}", "/proc/meminfo"]).strip()
     chassis = _read(["cat", "/sys/class/dmi/id/chassis_type"]).strip()
-    laptop = chassis in {"8", "9", "10", "14"} or os.path.exists("/sys/class/power_supply/BAT0")
+    has_battery = any(Path("/sys/class/power_supply").glob("BAT*"))
+    laptop = chassis in {"8", "9", "10", "14", "30", "31", "32"} or has_battery
     virtual = any(
         marker in cpuinfo.lower()
         for marker in ("hypervisor", "kvm", "vmware", "virtualbox", "qemu")
