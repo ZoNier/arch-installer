@@ -506,6 +506,9 @@ def install_target(
     run(["arch-chroot", root, "locale-gen"])
     _configure_keyboard(target, plan)
 
+    if progress_callback:
+        progress_callback(78, "Locales and keyboard layouts configured.")
+
     if desktop:
         sources = ", ".join(f"('xkb', '{layout}')" for layout in plan.keymaps)
         _write(
@@ -530,12 +533,16 @@ def install_target(
     )
     run(["arch-chroot", root, "visudo", "--check", "--file", "/etc/sudoers.d/10-arch-installer"])
     if progress_callback:
-        progress_callback(82, "Locale, keyboard and user account configured.")
+        progress_callback(82, "User account and sudo configuration completed.")
 
     if aur_packages:
+        if progress_callback:
+            progress_callback(84, "Building selected AUR packages…")
         warnings.extend(_install_aur_packages(
             root, plan.username, plan.aur_helper, aur_packages
         ))
+        if progress_callback:
+            progress_callback(88, "Selected AUR package stage completed.")
 
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
     critical_services = ["NetworkManager.service", "systemd-timesyncd.service"]
@@ -543,6 +550,9 @@ def install_target(
         critical_services.append("gdm.service")
     for service in critical_services:
         run(["systemctl", f"--root={root}", "enable", service])
+
+    if progress_callback:
+        progress_callback(90, "Core services configured.")
 
     optional_services = _selected_services(plan)
     for service in optional_services:
