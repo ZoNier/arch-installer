@@ -173,7 +173,7 @@ def _steam_32bit_packages(hw: dict, *, legacy_nvidia: bool = False) -> list[str]
         packages.extend(["lib32-mesa", "lib32-vulkan-intel"])
     if not packages and not legacy_nvidia:
         packages.append("lib32-mesa")
-    return list(dict.fromkeys(packages)
+    return list(dict.fromkeys(packages))
 
 
 def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "/mnt") -> list[str]:
