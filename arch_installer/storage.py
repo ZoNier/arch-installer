@@ -57,6 +57,11 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
         return [f"Cannot inspect block devices: {exc}"]
 
     devices = {node.get("path"): node for node in _walk(tree) if node.get("path")}
+    if sum(target.role == "home" for target in targets) > 1:
+        errors.append("Only one separate home disk can be selected.")
+    data_names = [target.data_name for target in targets if target.role == "data"]
+    if len(data_names) != len(set(data_names)):
+        errors.append("Data disk mount names must be unique.")
     seen_ids: set[str] = set()
     seen_paths: set[str] = set()
     for target in targets:
@@ -75,6 +80,9 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
         if not node or node.get("type") != "disk":
             errors.append(f"{target.path} is not a detected whole disk.")
             continue
+        minimum_size = 2 * 1024**3 if target.role == "system" else 1024**3
+        if int(node.get("size") or 0) < minimum_size:
+            errors.append(f"{target.path} is too small for the {target.role} layout.")
         actual_id = node.get("wwn") or node.get("serial") or target.path
         if actual_id != target.stable_id:
             errors.append(f"Stable identity changed for {target.path}; refresh disk inventory.")
