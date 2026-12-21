@@ -32,7 +32,9 @@ def inventory() -> dict[str, Any]:
         if item.get("type") != "disk":
             continue
         path = item.get("path") or f"/dev/{item['name']}"
-        stable = item.get("wwn") or item.get("serial") or path
+        stable = item.get("wwn") or item.get("serial") or (
+            f"{path}|{(item.get('model') or '').strip()}|{int(item.get('size') or 0)}|{item.get('tran') or ''}"
+        )
         disks.append({
             "path": path,
             "name": item.get("name"),
