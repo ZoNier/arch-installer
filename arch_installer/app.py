@@ -56,11 +56,19 @@ class InstallerApp(App):
                 yield Select([(f, f) for f in FILESYSTEMS], value="ext4", id="filesystem")
             yield Static("Disk roles: first selected disk is System; next is optional Home; further disks are Data. Click a selected row to advance/remove its role.")
             table = DataTable(id="disks")
-            table.add_columns("Role", "Device", "Model", "Size", "Stable ID", "Mounted")
+            table.add_columns(
+                "Role", "Device", "Model", "Size", "Transport", "Serial / WWN",
+                "Stable ID", "Partitions", "Mounted",
+            )
             for d in self.hw["disks"]:
                 size = f"{d['size'] / (1024**3):.1f} GiB"
                 mounted = ", ".join(self._disk_mountpoints(d))
-                table.add_row("—", d["path"], d["model"], size, d["stable_id"], mounted, key=d["path"])
+                serial = d.get("serial") or d.get("wwn") or "—"
+                partitions = ", ".join(self._disk_partitions(d)) or "—"
+                table.add_row(
+                    "—", d["path"], d["model"], size, d.get("transport") or "—",
+                    serial, d["stable_id"], partitions, mounted, key=d["path"],
+                )
             yield table
             yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
             yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
@@ -111,6 +119,16 @@ class InstallerApp(App):
             )
             stack.extend(node.get("children") or [])
         return sorted(set(points))
+
+    @staticmethod
+    def _disk_partitions(disk: dict) -> list[str]:
+        result = []
+        for partition in disk.get("partitions") or []:
+            name = partition.get("path") or partition.get("name", "partition")
+            filesystem = partition.get("fstype") or "unknown"
+            size = int(partition.get("size") or 0)
+            result.append(f"{name} ({filesystem}, {size / (1024**3):.1f} GiB)")
+        return result
 
     def on_select_changed(self, event: Select.Changed) -> None:
         if event.select.id != "profile" or not self.component_checks:
