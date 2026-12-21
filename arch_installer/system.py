@@ -564,7 +564,7 @@ def _configure_nvidia_initramfs(root: str, target: Path, gpu_text: str) -> None:
     hooks_match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
     text = text[:hooks_match.start()] + hooks_replacement + text[hooks_match.end():]
     config.write_text(text, encoding="utf-8")
-    run(["arch-chroot", root, "mkinitcpio", "-P"])
+    run(["arch-chroot", root, "mkinitcpio", "-P"], stream_output=True)
 
 
 def _configure_plymouth(root: str, target: Path) -> None:
@@ -618,12 +618,12 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
         run([
             "arch-chroot", root, "runuser", "-u", username, "--",
             "python", f"{build_parent}/build_helper.py",
-        ])
+        ], stream_output=True)
         for package in packages:
             result = run(
                 ["arch-chroot", root, "runuser", "-u", username, "--",
                  helper, "-S", "--needed", "--noconfirm", package],
-                check=False,
+                check=False, stream_output=True,
             )
             if result.returncode:
                 warnings.append(
