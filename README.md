@@ -16,6 +16,7 @@ The launcher installs `python` and `python-textual` from the official Arch repos
 
 ## Current workflow
 
+- Tabbed Textual workflow: Overview, Profile, Storage, System, Components and final Summary/Confirmation.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
@@ -23,7 +24,8 @@ The launcher installs `python` and `python-textual` from the official Arch repos
 - One explicit destructive action: **Erase selected disks and install**. Every disk assigned a role is erased; unselected disks are not modified.
 - Install base Arch, selected kernel, CPU microcode, detected GPU drivers, systemd-boot, user/sudo, locale, timezone, keyboard layouts and NetworkManager.
 - Desktop profiles install GNOME, GDM and PipeWire; Minimal/CLI does not install GNOME.
-- Optional packages are organized by category. Only explicitly selected AUR components are built using the selected `paru` or `yay` helper as the target user.
+- Optional packages are organized by category. Enabling Virtualization preselects GNOME Boxes; Virtual Machine Manager and Cockpit Machines are alternatives.
+- Only explicitly selected AUR components are built using the selected `paru` or `yay` helper as the target user.
 - Optional package/service failures are reported as warnings; critical package and live-ISO checks happen before disk erasure.
 
 ## Storage safety
