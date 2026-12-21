@@ -243,6 +243,7 @@ class InstallerApp(App):
             ]
             progress = self.query_one("#progress", ProgressBar)
             progress.update(progress=0)
+            logging.info("Stage: live environment and repository preflight")
             self.notify("Checking the live ISO, timezone, tools and repositories…", title="Pre-install checks")
             preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
             if preflight_warnings:
@@ -256,16 +257,19 @@ class InstallerApp(App):
             progress.update(progress=2)
 
             password_input.value = ""
+            logging.info("Stage: partition and mount selected disks")
             self.notify("Storage checks passed. Partitioning selected disks…", title="Installation started")
             await asyncio.to_thread(
                 partition_and_mount, targets, filesystem=plan.filesystem,
                 confirmed=True, min_system_bytes=minimum_disk
             )
             progress.update(progress=3)
+            logging.info("Stage: install and configure target Arch system")
             self.notify("Disks prepared. Installing Arch Linux base system…", title="Installation")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
             warnings = list(dict.fromkeys(preflight_warnings + warnings))
             progress.update(progress=4)
+            logging.info("Stage: installation pipeline completed")
             if warnings:
                 logging.warning("Optional package warnings: %s", "; ".join(warnings))
                 self.notify(
