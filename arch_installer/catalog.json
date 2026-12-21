@@ -7,15 +7,25 @@
       "category": "System",
       "packages": [
         "mc",
-        "nano",
         "curl",
         "wget",
         "unzip",
         "git",
         "htop",
+        "rsync"
+      ],
+      "source": "official",
+      "default": true
+    },
+    {
+      "id": "base-tools-extra",
+      "name": "Additional System & Network Tools",
+      "description": "Optional administration, network, filesystem and Python utilities.",
+      "category": "System",
+      "packages": [
+        "nano",
         "screen",
         "speedtest-cli",
-        "rsync",
         "librsync",
         "sshfs",
         "fuse3",
@@ -35,17 +45,8 @@
         "python-requests",
         "python-pysocks"
       ],
-      "default_packages": [
-        "mc",
-        "curl",
-        "wget",
-        "unzip",
-        "git",
-        "htop",
-        "rsync"
-      ],
       "source": "official",
-      "default": true
+      "default": false
     },
     {
       "id": "fonts-base",
