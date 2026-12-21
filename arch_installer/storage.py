@@ -43,7 +43,7 @@ def _device_tree() -> list[dict]:
     return json.loads(raw).get("blockdevices", [])
 
 
-def preflight(targets: list[StorageTarget]) -> list[str]:
+def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024**3) -> list[str]:
     """Return blockers without modifying any block device."""
     errors: list[str] = []
     if not targets:
@@ -80,7 +80,7 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
         if not node or node.get("type") != "disk":
             errors.append(f"{target.path} is not a detected whole disk.")
             continue
-        minimum_size = 2 * 1024**3 if target.role == "system" else 1024**3
+        minimum_size = min_system_bytes if target.role == "system" else 1024**3
         if int(node.get("size") or 0) < minimum_size:
             errors.append(f"{target.path} is too small for the {target.role} layout.")
         actual_id = node.get("wwn") or node.get("serial") or target.path
@@ -143,6 +143,7 @@ def partition_and_mount(
     filesystem: str,
     confirmed: bool = False,
     mount_root: str = "/mnt",
+    min_system_bytes: int = 8 * 1024**3,
 ) -> dict[str, str]:
     """Destructively partition selected disks and mount the target layout.
 
@@ -153,7 +154,7 @@ def partition_and_mount(
         raise PermissionError("Explicit erase confirmation is required.")
     if filesystem not in {"ext4", "btrfs"}:
         raise ValueError("Filesystem must be ext4 or btrfs.")
-    blockers = preflight(targets)
+    blockers = preflight(targets, min_system_bytes=min_system_bytes)
     if blockers:
         raise RuntimeError("Storage preflight failed: " + "; ".join(blockers))
 
