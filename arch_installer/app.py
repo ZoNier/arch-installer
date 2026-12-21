@@ -347,6 +347,9 @@ class InstallerApp(App):
             if not password:
                 self.notify("Enter a password for the new user.", severity="error")
                 return
+            if any(char in password for char in ("\\n", "\\r", "\\0")):
+                self.notify("Password must not contain line breaks or NUL characters.", severity="error")
+                return
             targets = [
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
