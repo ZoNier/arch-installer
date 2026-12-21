@@ -33,6 +33,21 @@ def _write(root: Path, relative: str, content: str, mode: int = 0o644) -> None:
     path.chmod(mode)
 
 
+def _secure_boot_enabled() -> bool:
+    """Read the EFI SecureBoot variable without changing firmware state."""
+    efivars = Path("/sys/firmware/efi/efivars")
+    variables = list(efivars.glob("SecureBoot-*"))
+    if not variables:
+        return False
+    try:
+        data = variables[0].read_bytes()
+    except OSError as exc:
+        raise RuntimeError(f"Cannot inspect EFI SecureBoot state: {exc}") from exc
+    if len(data) < 5:
+        raise RuntimeError("EFI SecureBoot variable is malformed; refusing to guess.")
+    return data[4] == 1
+
+
 def _microcode(hw: dict) -> list[str]:
     vendor = hw.get("cpu_vendor")
     if vendor == "AMD":
@@ -206,6 +221,11 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     zoneinfo = Path("/usr/share/zoneinfo") / plan.timezone
     if not zoneinfo.is_file():
         raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
+    if _secure_boot_enabled():
+        raise RuntimeError(
+            "UEFI Secure Boot is enabled, but this installer does not configure a signed boot chain. "
+            "Disable Secure Boot in firmware before installing."
+        )
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
     gpu_text = " ".join(hw.get("gpus", []))
