@@ -44,7 +44,7 @@ def _microcode(hw: dict) -> list[str]:
 def _nvidia_supported_model(gpu_text: str) -> bool:
     # Arch's current open kernel-module driver supports Turing and newer.
     return bool(re.search(
-        r"\b(?:RTX\s*(?:20|30|40|50)\d{2}|GTX\s*16\d{2}|RTX\s*A\d{3,4})\b",
+        r"\bRTX\b|\bGTX\s*16\d{2}\b",
         gpu_text,
         re.IGNORECASE,
     ))
