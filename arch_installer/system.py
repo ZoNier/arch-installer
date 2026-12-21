@@ -101,6 +101,14 @@ def _selected_services(plan: InstallPlan) -> list[str]:
     return list(dict.fromkeys(services))
 
 
+def _repo_item_available(name: str) -> bool:
+    package = run(["pacman", "-Si", name], check=False)
+    if package.returncode == 0:
+        return True
+    group = run(["pacman", "-Sg", name], check=False)
+    return group.returncode == 0
+
+
 def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
     available: list[str] = []
     warnings: list[str] = []
@@ -197,7 +205,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
     missing_packages = [
         package for package in dict.fromkeys(critical)
-        if run(["pacman", "-Si", package], check=False).returncode != 0
+        if not _repo_item_available(package)
     ]
     if missing_packages:
         raise RuntimeError(
