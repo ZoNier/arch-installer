@@ -50,30 +50,31 @@ def _nvidia_supported_model(gpu_text: str) -> bool:
     ))
 
 
-def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
+def _gpu_packages(hw: dict, kernel: str = "linux", *, legacy_nvidia: bool = False) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
     lower = gpu.lower()
     packages: list[str] = []
     if "nvidia" in lower:
-        if _nvidia_supported_model(gpu):
+        if legacy_nvidia:
+            # The explicitly selected 580xx AUR component supplies NVIDIA userspace and modules.
+            packages.append("mesa")
+        elif _nvidia_supported_model(gpu):
             driver = {
                 "linux": "nvidia-open",
                 "linux-lts": "nvidia-open-lts",
                 "linux-zen": "nvidia-open-dkms",
             }.get(kernel, "nvidia-open-dkms")
             packages.extend([driver, "nvidia-utils"])
-            if "intel" in lower or "advanced micro devices" in lower or re.search(r"\b(?:amd|ati)\b", lower):
+            if "intel" in lower or "advanced micro devices" in lower or re.search(r"\\b(?:amd|ati)\\b", lower):
                 packages.append("nvidia-prime")
         else:
             # Nouveau is the safe in-tree fallback for older NVIDIA generations.
             packages.append("mesa")
-    if "advanced micro devices" in lower or re.search(r"\b(?:amd|ati)\b", lower):
+    if "advanced micro devices" in lower or re.search(r"\\b(?:amd|ati)\\b", lower):
         packages.extend(["mesa", "vulkan-radeon"])
     if "intel" in lower:
         packages.extend(["mesa", "vulkan-intel"])
     return list(dict.fromkeys(packages))
-
-
 def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
     if plan and "nvidia-legacy-driver" in plan.components:
