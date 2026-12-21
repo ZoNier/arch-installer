@@ -62,6 +62,8 @@ class InstallerApp(App):
                 mounted = ", ".join(self._disk_mountpoints(d))
                 table.add_row("—", d["path"], d["model"], size, d["stable_id"], mounted, key=d["path"])
             yield table
+            yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
+            yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
             yield Static("User password (used only to set the target account password; never saved to the plan or log)")
             yield Input(placeholder="Password", password=True, id="password")
             yield Static("Components")
@@ -178,6 +180,7 @@ class InstallerApp(App):
             filesystem=str(self.query_one("#filesystem", Select).value),
             components=components,
             packages=packages,
+            aur_helper=str(self.query_one("#aur-helper", Select).value),
         )
         errors.extend(plan.validate())
         if errors:
