@@ -501,6 +501,24 @@
       "services": []
     },
     {
+      "id": "nvidia-legacy-driver",
+      "name": "NVIDIA Legacy Proprietary Driver (580xx)",
+      "description": "AUR driver for older Pascal/Maxwell GPUs when nvidia-open is unsupported. Select only for a detected legacy NVIDIA GPU.",
+      "category": "Hardware / GPU Drivers",
+      "packages": [
+        "nvidia-580xx-dkms",
+        "nvidia-580xx-utils"
+      ],
+      "source": "aur",
+      "default": false,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "aur"
+      ],
+      "services": []
+    },
+    {
       "id": "bluetooth",
       "name": "Bluetooth",
       "description": "Bluetooth stack and GNOME integration.",
@@ -805,6 +823,7 @@
     "GNOME / Extensions",
     "GNOME / Multimedia",
     "Hardware",
+    "Hardware / GPU Drivers",
     "Virtualization",
     "Hardware / LTE",
     "Services",
