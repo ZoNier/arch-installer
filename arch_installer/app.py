@@ -8,7 +8,7 @@ from pathlib import Path
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
-from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar
+from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar, TabbedContent, TabPane
 
 from .hardware import inventory, suggest_profile
 from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
@@ -25,7 +25,8 @@ class InstallerApp(App):
     TITLE = "Arch Linux Installer"
     CSS = """
     Screen { padding: 1 2; }
-    #content { height: 1fr; }
+    #tabs { height: 1fr; }
+    TabPane { padding: 1; }
     #summary { border: round $warning; padding: 1; height: auto; }
     #actions { height: 3; align: right middle; }
     .wide { width: 1fr; }
@@ -43,70 +44,112 @@ class InstallerApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        with ScrollableContainer(id="content"):
-            yield Static(self._hardware_text(), id="hardware")
-            yield Static("Installation profile")
-            yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
-            yield Static("System settings")
-            with Horizontal():
-                yield Input("archlinux", placeholder="Hostname", id="hostname", classes="wide")
-                yield Input("user", placeholder="Username", id="username", classes="wide")
-            with Horizontal():
-                yield Select([(k, k) for k in KERNELS], value="linux", id="kernel")
-                yield Select([(f, f) for f in FILESYSTEMS], value="ext4", id="filesystem")
-            yield Static("Disk roles: first selected disk is System; next is optional Home; further disks are Data. Click a selected row to advance/remove its role.")
-            table = DataTable(id="disks")
-            table.add_columns(
-                "Role", "Device", "Model", "Size", "Transport", "Serial / WWN",
-                "Stable ID", "Partitions", "Mounted",
-            )
-            for d in self.hw["disks"]:
-                size = f"{d['size'] / (1024**3):.1f} GiB"
-                mounted = ", ".join(self._disk_mountpoints(d))
-                serial = d.get("serial") or d.get("wwn") or "—"
-                partitions = ", ".join(self._disk_partitions(d)) or "—"
-                table.add_row(
-                    "—", d["path"], d["model"], size, d.get("transport") or "—",
-                    serial, d["stable_id"], partitions, mounted, key=d["path"],
-                )
-            yield table
-            yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
-            yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
-            yield Static("User password (used only to set the target account password; never saved to the plan or log)")
-            yield Input(placeholder="Password", password=True, id="password")
-            yield Static("Installation progress")
-            yield ProgressBar(total=4, show_eta=False, id="progress")
-            yield Static("Components")
-            categories = list(dict.fromkeys(
-                self.catalog.get("categories", [])
-                + [item.get("category", "Other") for item in self.catalog["components"]]
-            ))
-            for category in categories:
-                yield Static(category)
-                if category == "Virtualization":
-                    yield Static("Choose one frontend only. GNOME Boxes is the recommended simple option for GNOME.")
-                category_items = [
-                    item for item in self.catalog["components"]
-                    if item.get("category", "Other") == category
-                ]
-                if not category_items:
-                    yield Static("No verified package is currently configured in this category.")
-                    continue
-                for item in category_items:
-                    cb = Checkbox(
-                        f"{item['name']} — {item.get('description', item['id'])}",
-                        value=item["id"] in self.default_selected,
-                        id=f"component-{item['id']}",
+        with TabbedContent(initial="overview", id="tabs"):
+            with TabPane("Overview", id="overview"):
+                with ScrollableContainer():
+                    yield Static(self._hardware_text(), id="hardware")
+                    yield Static(
+                        "Hardware inventory is read-only. Disk contents are not changed until the final install action."
                     )
-                    self.component_checks[item["id"]] = cb
-                    yield cb
-            yield Static("Preparing installation summary…", id="summary")
+
+            with TabPane("Profile", id="profile-tab"):
+                with ScrollableContainer():
+                    yield Static("Choose an automatically suggested profile or select another profile.")
+                    yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
+
+            with TabPane("Storage", id="storage-tab"):
+                with ScrollableContainer():
+                    yield Static(
+                        "Disk roles: first selected disk is System; next is optional Home; further disks are Data. "
+                        "Click a selected row to advance/remove its role."
+                    )
+                    table = DataTable(id="disks")
+                    table.add_columns(
+                        "Role", "Device", "Model", "Size", "Transport", "Serial / WWN",
+                        "Stable ID", "Partitions", "Mounted",
+                    )
+                    for disk in self.hw["disks"]:
+                        size = f"{disk['size'] / (1024**3):.1f} GiB"
+                        mounted = ", ".join(self._disk_mountpoints(disk))
+                        serial = disk.get("serial") or disk.get("wwn") or "—"
+                        partitions = ", ".join(self._disk_partitions(disk)) or "—"
+                        table.add_row(
+                            "—", disk["path"], disk["model"], size,
+                            disk.get("transport") or "—", serial, disk["stable_id"],
+                            partitions, mounted, key=disk["path"],
+                        )
+                    yield table
+
+            with TabPane("System", id="system-tab"):
+                with ScrollableContainer():
+                    yield Static("System settings")
+                    with Horizontal():
+                        yield Input("archlinux", placeholder="Hostname", id="hostname", classes="wide")
+                        yield Input("user", placeholder="Username", id="username", classes="wide")
+                    with Horizontal():
+                        yield Select([(kernel, kernel) for kernel in KERNELS], value="linux", id="kernel")
+                        yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
+                    yield Static("AUR helper (used only when an explicitly selected component requires AUR)")
+                    yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
+                    yield Static(
+                        "User password (used only to set the target account password; never saved to the plan or log)"
+                    )
+                    yield Input(placeholder="Password", password=True, id="password")
+
+            with TabPane("Components", id="components-tab"):
+                with ScrollableContainer():
+                    yield Static("Select only the additional components you need.")
+                    categories = list(dict.fromkeys(
+                        self.catalog.get("categories", [])
+                        + [item.get("category", "Other") for item in self.catalog["components"]]
+                    ))
+                    for category in categories:
+                        yield Static(category)
+                        if category == "Virtualization":
+                            yield Static(
+                                "Choose one frontend. GNOME Boxes is preselected as the recommended simple option "
+                                "when virtualization is enabled."
+                            )
+                            yield Checkbox("Install virtual machine tools", value=False, id="vm-enabled")
+                            yield Select(
+                                [
+                                    ("GNOME Boxes — recommended", "vm-boxes"),
+                                    ("Virtual Machine Manager", "vm-manager"),
+                                    ("Cockpit Machines", "vm-cockpit"),
+                                ],
+                                value="vm-boxes",
+                                disabled=True,
+                                id="vm-frontend",
+                            )
+                            continue
+                        category_items = [
+                            item for item in self.catalog["components"]
+                            if item.get("category", "Other") == category
+                        ]
+                        if not category_items:
+                            yield Static("No verified package is currently configured in this category.")
+                            continue
+                        for item in category_items:
+                            checkbox = Checkbox(
+                                f"{item['name']} — {item.get('description', item['id'])}",
+                                value=item["id"] in self.default_selected,
+                                id=f"component-{item['id']}",
+                            )
+                            self.component_checks[item["id"]] = checkbox
+                            yield checkbox
+
+            with TabPane("Summary", id="summary-tab"):
+                with ScrollableContainer():
+                    yield Static("Preparing installation summary…", id="summary")
+                    yield Static("Installation progress")
+                    yield ProgressBar(total=4, show_eta=False, id="progress")
+                    with Horizontal():
+                        yield Button("Save plan", id="save")
+                        yield Button("Erase selected disks and install", id="install", variant="error")
+
         with Horizontal(id="actions"):
-            yield Button("Save plan", id="save")
-            yield Button("Erase selected disks and install", id="install", variant="error")
             yield Button("Quit", id="quit")
         yield Footer()
-
     @staticmethod
     def _disk_mountpoints(disk: dict) -> list[str]:
         points = []
