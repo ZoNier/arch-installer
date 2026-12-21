@@ -185,7 +185,8 @@ class InstallerApp(App):
             ]
             self.notify("Checking the live ISO, timezone, tools and repositories…", title="Pre-install checks")
             await asyncio.to_thread(prepare_live_environment, plan, self.hw)
-            blockers = preflight(targets)
+            minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
+            blockers = preflight(targets, min_system_bytes=minimum_disk)
             if blockers:
                 self.notify("\n".join(blockers), title="Storage preflight failed", severity="error", timeout=12)
                 return
@@ -193,7 +194,8 @@ class InstallerApp(App):
             password_input.value = ""
             self.notify("Storage checks passed. Partitioning selected disks…", title="Installation started")
             await asyncio.to_thread(
-                partition_and_mount, targets, filesystem=plan.filesystem, confirmed=True
+                partition_and_mount, targets, filesystem=plan.filesystem,
+                confirmed=True, min_system_bytes=minimum_disk
             )
             self.notify("Disks prepared. Installing Arch Linux base system…", title="Installation")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
