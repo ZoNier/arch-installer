@@ -694,7 +694,7 @@ class InstallerApp(App):
                 self._finish_install_view(False, "Installation was not started: user password is missing.")
                 self.notify("Enter a password for the new user.", title="Missing password", severity="error")
                 return
-            if any(char in password for char in ("\\n", "\\r", "\\0")):
+            if any(char in password for char in ("\n", "\r", "\0")):
                 self._finish_install_view(False, "Installation was not started: invalid password format.")
                 self.notify("Password must not contain line breaks or NUL characters.", severity="error")
                 return
@@ -714,7 +714,7 @@ class InstallerApp(App):
                 message = "Storage checks failed: " + "; ".join(blockers)
                 logging.error(message)
                 self._finish_install_view(False, message)
-                self.notify("\\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
+                self.notify("\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
                 return
 
             self._set_install_progress(25, "Storage checks passed. Preparing selected disks…")
@@ -753,7 +753,7 @@ class InstallerApp(App):
             message = f"Installation failed: {exc}  |  Log: {LOG_PATH}"
             self._finish_install_view(False, message)
             self.notify(
-                f"{exc}\\nLog: {LOG_PATH}",
+                f"{exc}\nLog: {LOG_PATH}",
                 title="Installation failed",
                 severity="error",
                 timeout=15,
