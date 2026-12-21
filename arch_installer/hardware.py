@@ -54,10 +54,14 @@ def inventory() -> dict[str, Any]:
         "AMD" if "AuthenticAMD" in cpu_vendor_text else
         "Intel" if "GenuineIntel" in cpu_vendor_text else "Unknown"
     )
-    gpu_text = _read(["lspci", "-nn"])
+    pci_text = _read(["lspci", "-nn"])
     gpus = [
-        line.strip() for line in gpu_text.splitlines()
+        line.strip() for line in pci_text.splitlines()
         if re.search(r"VGA|3D|Display", line, re.I)
+    ]
+    network_controllers = [
+        line.strip() for line in pci_text.splitlines()
+        if re.search(r"Ethernet controller|Network controller", line, re.I)
     ]
     mem = _read(["awk", "/MemTotal/ {print $2}", "/proc/meminfo"]).strip()
     chassis = _read(["cat", "/sys/class/dmi/id/chassis_type"]).strip()
@@ -79,6 +83,7 @@ def inventory() -> dict[str, Any]:
                      if line.startswith("Model name:")), platform.processor()),
         "memory_kib": int(mem or 0),
         "gpus": gpus,
+        "network_controllers": network_controllers,
         "disks": disks,
         "uefi": os.path.isdir("/sys/firmware/efi"),
         "virtual_machine": virtual,
