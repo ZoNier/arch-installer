@@ -1,0 +1,22 @@
+{
+  "components": [
+    {"id":"base-tools","name":"System & Network Tools","category":"System","packages":["mc","nano","curl","wget","unzip","git","htop","screen","speedtest-cli","rsync","librsync","sshfs","fuse3","nfs-utils","cifs-utils","fwupd","nmap","traceroute","net-tools","mtr","whois","iperf3","dbus-glib","python","python-pip","python-pyserial","python-requests","python-pysocks"],"default_packages":["mc","curl","wget","unzip","git","htop","rsync"],"source":"official","profiles":["AMD Desktop","Intel Desktop","AMD_CPU-NVIDIA_GPU","Intel_CPU-NVIDIA_GPU","Laptop","VM","Minimal/CLI"],"default":true},
+    {"id":"fonts-base","name":"Base fonts","category":"Fonts","packages":["noto-fonts","noto-fonts-emoji","ttf-liberation","ttf-dejavu"],"source":"official","default":true},
+    {"id":"fonts-extra","name":"Additional fonts","category":"Fonts","packages":["noto-fonts-cjk","noto-fonts-extra","ttf-liberation-mono-nerd","ttf-dejavu-nerd","ttf-noto-nerd","ttf-ubuntu-nerd","ttf-ubuntu-mono-nerd","ttf-ubuntu-font-family","ttf-ibm-plex","ttf-input","ttf-input-nerd","ttf-roboto","ttf-droid","ttf-croscore","ttf-bitstream-vera","gnu-free-fonts"],"source":"mixed","default":false},
+    {"id":"desktop-apps","name":"Desktop Applications","category":"Applications","packages":["telegram-desktop","dbeaver","firefox","ghex","geary","gparted","steam","discord","shotwell","mpv","amberol","qbittorrent","gnome-disk-utility","gnome-tweaks","adw-gtk-theme","gnome-browser-connector"],"source":"mixed","default":false},
+    {"id":"gnome-media","name":"GNOME multimedia integration","category":"Desktop","packages":["polkit-gnome","udisks2","gst-plugins-base","gst-plugins-good","gst-plugins-bad","gst-plugins-ugly","gst-libav"],"source":"official","default":false},
+    {"id":"bluetooth","name":"Bluetooth","category":"Hardware","packages":["bluez","bluez-utils","gnome-bluetooth-3.0"],"services":["bluetooth.service"],"source":"official","default":false},
+    {"id":"printing","name":"Printing","category":"Hardware","packages":["cups","system-config-printer"],"services":["cups.service"],"source":"official","default":false},
+    {"id":"office","name":"Office Suite","category":"Applications","packages":["libreoffice-fresh","libreoffice-fresh-uk"],"source":"official","default":false},
+    {"id":"vm-boxes","name":"GNOME Boxes","category":"Virtualization","packages":["gnome-boxes","qemu-desktop","libvirt","edk2-ovmf","dnsmasq"],"services":["libvirtd.service"],"source":"official","default":false},
+    {"id":"vm-manager","name":"Virtual Machine Manager","category":"Virtualization","packages":["virt-manager","virt-install","qemu-desktop","libvirt","edk2-ovmf","swtpm","dnsmasq"],"services":["libvirtd.service"],"source":"official","default":false},
+    {"id":"vm-cockpit","name":"Cockpit Machines","category":"Virtualization","packages":["cockpit","cockpit-machines","qemu-desktop","libvirt","edk2-ovmf"],"services":["cockpit.socket","libvirtd.service"],"source":"mixed","default":false},
+    {"id":"modemmanager","name":"LTE / ModemManager","category":"Hardware","packages":["modemmanager"],"services":["ModemManager.service"],"source":"official","default":false},
+    {"id":"ssh-server","name":"SSH server","category":"Services","packages":["openssh"],"services":["sshd.service"],"source":"official","default":false},
+    {"id":"wireguard","name":"WireGuard client","category":"Network","packages":["wireguard-tools"],"source":"official","default":false},
+    {"id":"plymouth","name":"Boot splash","category":"Boot","packages":["plymouth"],"source":"official","default":false},
+    {"id":"node-exporter","name":"Prometheus Node Exporter","category":"Services","packages":["prometheus-node-exporter"],"services":["prometheus-node-exporter.service"],"source":"official","default":false},
+    {"id":"gnome-connections","name":"Remote desktop client","category":"Applications","packages":["gnome-connections"],"source":"official","default":false},
+    {"id":"telnet","name":"Telnet client","category":"Network","packages":["inetutils"],"source":"official","default":false}
+  ]
+}
