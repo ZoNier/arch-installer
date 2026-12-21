@@ -89,8 +89,8 @@ class InstallerApp(App):
                     )
                     table = DataTable(id="disks")
                     table.add_columns(
-                        "Role", "Device", "Model", "Size", "Transport", "Serial / WWN",
-                        "Stable ID", "Partitions", "Mounted",
+                        "Роль", "Пристрій", "Модель", "Розмір", "Тип", "Серійний № / WWN",
+                        "ID диска", "Розділи", "Підключено",
                     )
                     for disk in self.hw["disks"]:
                         size = f"{disk['size'] / (1024**3):.1f} GiB"
@@ -299,12 +299,12 @@ class InstallerApp(App):
     def _hardware_text(self) -> str:
         network = ", ".join(self.hw.get("network", [])) or "not detected"
         return (
-            f"CPU: {self.hw['cpu']} ({self.hw['cpu_vendor']}) | "
-            f"RAM: {self.hw['memory_kib'] // 1024} MiB | "
-            f"UEFI: {self.hw['uefi']} | Laptop: {self.hw['laptop']} | "
+            f"Процесор: {self.hw['cpu']} ({self.hw['cpu_vendor']}) | "
+            f"ОЗП: {self.hw['memory_kib'] // 1024} MiB | "
+            f"UEFI: {self.hw['uefi']} | Ноутбук: {self.hw['laptop']} | "
             f"VM: {self.hw['virtual_machine']} | KVM: {self.hw['kvm']}\n"
             f"GPU: {', '.join(self.hw['gpus']) or 'Unknown'}\n"
-            f"Network adapters: {network}"
+            f"Мережеві адаптери: {network}"
         )
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
