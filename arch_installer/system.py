@@ -449,18 +449,22 @@ def install_target(
     warnings.extend(package_warnings)
     installed_optional = set(optional)
     stages = _pacstrap_stages(plan, hw, optional, aur_packages)
-    progress_ranges = [
-        (36, 44, "Installing base system"),
-        (44, 54, "Installing kernel, firmware and hardware drivers"),
-        (54, 68, "Installing GNOME and audio stack"),
-        (68, 74, "Installing selected applications and tools"),
-    ]
+    progress_ranges = {
+        "Base system": (36, 44, "Installing base system"),
+        "Kernel, firmware and hardware drivers": (
+            44, 56, "Installing kernel, selected firmware and hardware drivers"
+        ),
+        "GNOME desktop and audio": (56, 68, "Installing GNOME desktop and audio"),
+        "Selected applications and tools": (
+            68, 74, "Installing selected applications and tools"
+        ),
+    }
     for index, (stage_name, stage_packages) in enumerate(stages):
-        start, finish, description = progress_ranges[index]
+        start, finish, description = progress_ranges[stage_name]
         if progress_callback:
             progress_callback(
                 start,
-                f"Stage {index + 1}/{len(stages)}: {description}…",
+                f"Package stage {index + 1}/{len(stages)}: {description}…",
             )
         run(["pacstrap", "-K", root, *stage_packages], stream_output=True)
         if progress_callback:
