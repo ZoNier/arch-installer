@@ -45,7 +45,7 @@ pip install -e '.[test]'
 pytest -q
 ```
 
-Keyboard settings are written directly into the target system configuration; the installer does not call `localectl --root`, which is not supported by the live ISO's localectl.
+Keyboard settings are written directly into the target system configuration; the installer does not call `localectl --root`, which is not supported by the live ISO's localectl. GitHub Actions runs Python compilation and the test suite on pushes and pull requests.
 
 ## Current limitations
 
