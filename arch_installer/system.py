@@ -14,7 +14,7 @@ from .runner import run, CommandError
 
 BASE_PACKAGES = [
     "base", "linux-firmware", "sudo", "networkmanager", "wpa_supplicant", "man-db",
-    "man-pages", "texinfo", "vim",
+    "man-pages", "texinfo", "vim", "zram-generator",
 ]
 KERNEL_PACKAGES = {
     "linux": ["linux", "linux-headers"],
@@ -125,11 +125,13 @@ def _selected_services(plan: InstallPlan) -> list[str]:
 
 
 def _repo_item_available(name: str) -> bool:
-    package = run(["pacman", "-Si", name], check=False)
-    if package.returncode == 0:
-        return True
+    # Arch package groups (for example "gnome") are not packages and must
+    # be checked with -Sg first to avoid misleading "package not found" output.
     group = run(["pacman", "-Sg", name], check=False)
-    return group.returncode == 0
+    if group.returncode == 0:
+        return True
+    package = run(["pacman", "-Si", name], check=False)
+    return package.returncode == 0
 
 
 def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
@@ -337,7 +339,7 @@ def install_target(
 
     if progress_callback:
         progress_callback(40, "Installing base system and packages with pacstrap…")
-    run(["pacstrap", "-K", root, *packages])
+    run(["pacstrap", "-K", root, *packages], stream_output=True)
     if progress_callback:
         progress_callback(62, "Base system installed. Generating filesystem table…")
     fstab = run(["genfstab", "-U", root]).stdout
