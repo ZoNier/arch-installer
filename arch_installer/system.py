@@ -179,6 +179,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         critical.extend(_steam_32bit_packages(hw))
     if aur_packages:
         critical.append("git")
+        if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
+            raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
     missing_packages = [
         package for package in dict.fromkeys(critical)
         if run(["pacman", "-Si", package], check=False).returncode != 0
@@ -204,6 +206,9 @@ def install_target(
     if not user_password or "\n" in user_password or "\r" in user_password:
         raise ValueError("A non-empty single-line user password is required.")
 
+    aur_packages = _selected_aur_packages(plan)
+    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
+        raise ValueError("AUR packages are selected but no AUR helper is configured.")
     target = Path(root)
     if not target.is_dir():
         raise RuntimeError(f"Target root directory does not exist: {root}")
