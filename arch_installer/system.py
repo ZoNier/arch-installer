@@ -82,6 +82,15 @@ def _gpu_warnings(hw: dict) -> list[str]:
     return []
 
 
+def _selected_repositories(plan: InstallPlan) -> set[str]:
+    selected = set(plan.components)
+    repositories: set[str] = set()
+    for item in load_catalog()["components"]:
+        if item["id"] in selected:
+            repositories.update(item.get("repositories", []))
+    return repositories
+
+
 def _selected_aur_packages(plan: InstallPlan) -> list[str]:
     selected = set(plan.components)
     packages: list[str] = []
@@ -174,7 +183,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         raise RuntimeError(f"Timezone does not exist in the live environment: {plan.timezone}")
     if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
         raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
-    if "steam" in plan.packages:
+    selected_repositories = _selected_repositories(plan)
+    if "multilib" in selected_repositories:
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
     aur_packages = _selected_aur_packages(plan)
