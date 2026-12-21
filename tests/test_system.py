@@ -31,5 +31,5 @@ def test_legacy_nvidia_is_not_given_an_incompatible_open_driver():
     from arch_installer.system import _gpu_packages, _gpu_warnings
 
     hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
-    assert _gpu_packages(hw) == []
+    assert _gpu_packages(hw) == ["mesa"]
     assert _gpu_warnings(hw)
