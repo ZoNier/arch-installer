@@ -377,6 +377,30 @@ def install_target(
         if result.returncode:
             warnings.append(f"Could not enable optional service {service}: {(result.stderr or '').strip()}")
 
+    gpu_text = " ".join(hw.get("gpus", []))
+    nvidia_driver_package = None
+    if "nvidia" in gpu_text.lower():
+        if _nvidia_supported_model(gpu_text):
+            nvidia_driver_package = {
+                "linux": "nvidia-open",
+                "linux-lts": "nvidia-open-lts",
+                "linux-zen": "nvidia-open-dkms",
+            }[plan.kernel]
+        elif "nvidia-legacy-driver" in plan.components:
+            nvidia_driver_package = "nvidia-580xx-dkms"
+    if nvidia_driver_package:
+        installed = run(
+            ["pacman", f"--root={root}", "-Q", nvidia_driver_package],
+            check=False,
+        ).returncode == 0
+        if installed:
+            _configure_nvidia_initramfs(root, target)
+        else:
+            warnings.append(
+                f"NVIDIA driver package {nvidia_driver_package} was not installed; "
+                "using the kernel's fallback graphics driver."
+            )
+
     if "plymouth" in installed_optional:
         _configure_plymouth(root, target)
 
@@ -413,6 +437,23 @@ def install_target(
         + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
     return warnings
+
+
+def _configure_nvidia_initramfs(root: str, target: Path) -> None:
+    config = target / "etc/mkinitcpio.conf"
+    if not config.is_file():
+        raise RuntimeError("NVIDIA driver was installed but mkinitcpio.conf is missing.")
+    text = config.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^MODULES=\\(([^)]*)\\)\\s*$", text)
+    if not match:
+        raise RuntimeError("Could not safely locate MODULES array in mkinitcpio.conf.")
+    modules = match.group(1).split()
+    for module in ("nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"):
+        if module not in modules:
+            modules.append(module)
+    replacement = "MODULES=(" + " ".join(modules) + ")"
+    config.write_text(text[:match.start()] + replacement + text[match.end():], encoding="utf-8")
+    run(["arch-chroot", root, "mkinitcpio", "-P"])
 
 
 def _configure_plymouth(root: str, target: Path) -> None:
