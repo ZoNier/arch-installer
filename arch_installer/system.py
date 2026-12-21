@@ -444,7 +444,7 @@ def _configure_nvidia_initramfs(root: str, target: Path) -> None:
     if not config.is_file():
         raise RuntimeError("NVIDIA driver was installed but mkinitcpio.conf is missing.")
     text = config.read_text(encoding="utf-8")
-    match = re.search(r"(?m)^MODULES=\\(([^)]*)\\)\\s*$", text)
+    match = re.search(r"(?m)^MODULES=\(([^)]*)\)\s*$", text)
     if not match:
         raise RuntimeError("Could not safely locate MODULES array in mkinitcpio.conf.")
     modules = match.group(1).split()
