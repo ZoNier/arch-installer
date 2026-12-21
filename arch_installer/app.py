@@ -418,15 +418,6 @@ class InstallerApp(App):
         if self.install_running:
             return
         nav = self.query_one("#nav", ListView)
-
-    def action_quit(self) -> None:
-        if self.install_running:
-            self.notify("Installation is running. Please wait until it finishes.", severity="warning")
-            return
-        self.exit()
-
-    def _unused_navigation_guard_placeholder(self) -> None:
-        nav = self.query_one("#nav", ListView)
         if self.focused is not nav:
             nav.focus()
             return
