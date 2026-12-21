@@ -4,15 +4,15 @@ Python/Textual installer for the official Arch Linux ISO on **x86_64 + UEFI**.
 
 ## Run from the official ISO
 
-Clone the repository, enter it, and start the launcher as root:
+The easiest way is to download and run the bootstrap script in one command:
 
 ```bash
-git clone https://github.com/ZoNier/arch-installer.git
-cd arch-installer
-python arch-installer.py
+curl -fsSL https://raw.githubusercontent.com/ZoNier/arch-installer/main/run.sh | bash
 ```
 
-The launcher installs `python` and `python-textual` from the official Arch repositories if Textual is missing, and `pciutils` if `lspci` is unavailable. No global `pip` installation is used.
+Run it as root from the official Arch Linux ISO booted in UEFI mode. The script checks the environment, installs missing dependencies (`git`, `python`, `python-textual`, `pciutils`) from the official Arch repositories, clones this repository into a temporary directory, and starts the installer. The temporary checkout is removed when the installer exits. No global `pip` installation is used.
+
+For manual development or inspection, clone the repository and run `python arch-installer.py` from its directory.
 
 ## Current workflow
 
