@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 import json
+import re
 
 
 PROFILES = (
@@ -47,12 +48,18 @@ class InstallPlan:
             errors.append("Unsupported kernel.")
         if self.filesystem not in FILESYSTEMS:
             errors.append("Unsupported filesystem.")
-        if not self.hostname or len(self.hostname) > 63 or not all(
-            c.isalnum() or c == "-" for c in self.hostname
-        ):
-            errors.append("Hostname must contain only letters, digits and hyphens.")
-        if not self.username or not self.username.islower() or not self.username[0].isalpha():
-            errors.append("Username must start with a lowercase letter.")
+        if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", self.hostname or ""):
+            errors.append("Hostname must be a valid DNS label (letters, digits and internal hyphens).")
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", self.username or ""):
+            errors.append("Username must be a valid lowercase Linux account name.")
+        if not re.fullmatch(r"[A-Za-z0-9_+.-]+", self.timezone or "") or ".." in self.timezone:
+            errors.append("Invalid timezone.")
+        if not self.locales or any(not re.fullmatch(r"[A-Za-z0-9_.@-]+", x) for x in self.locales):
+            errors.append("Invalid locale list.")
+        if not self.keymaps or any(not re.fullmatch(r"[A-Za-z0-9_-]+", x) for x in self.keymaps):
+            errors.append("Invalid keyboard layout list.")
+        if self.default_keymap not in self.keymaps:
+            errors.append("Default keymap must be one of the selected layouts.")
         if not self.disks or sum(d.role == "system" for d in self.disks) != 1:
             errors.append("Select exactly one system disk.")
         seen: set[str] = set()
