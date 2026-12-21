@@ -122,7 +122,7 @@ class InstallerApp(App):
 
             with TabPane("5. Програми", id="components-tab"):
                 with ScrollableContainer():
-                    yield Static("Позначте програми, які хочете встановити. Необов’язкові компоненти можна не вибирати.")
+                    yield Static("Позначте програми, які хочете встановити. Необов’язкові компоненти можна не вибирати. Якщо не знаєте, що обрати — залиште рекомендовані значення.")
                     categories = list(dict.fromkeys(
                         self.catalog.get("categories", [])
                         + [item.get("category", "Other") for item in self.catalog["components"]]
@@ -164,6 +164,7 @@ class InstallerApp(App):
             with TabPane("6. Перевірка", id="summary-tab"):
                 with ScrollableContainer():
                     yield Static("Підготовка підсумку…", id="summary")
+                    yield Static("Після перевірки натисніть червону кнопку нижче. До цього моменту диски не змінюються.")
                     yield Static("Хід встановлення")
                     yield ProgressBar(total=4, show_eta=False, id="progress")
                     with Horizontal():
@@ -219,6 +220,7 @@ class InstallerApp(App):
         return list(dict.fromkeys(selected))
 
     def on_mount(self) -> None:
+        self._update_navigation()
         self._refresh_summary()
 
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
