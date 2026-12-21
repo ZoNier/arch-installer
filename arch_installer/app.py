@@ -703,13 +703,12 @@ class InstallerApp(App):
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
             ]
-            self._set_install_progress(5, "Checking the live environment and package repositories…")
-            logging.info("Stage 1/4: live environment and repository preflight")
-            preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
-
-            self._set_install_progress(15, "Checking selected disks and mount status…")
             minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
-            blockers = preflight(targets, min_system_bytes=minimum_disk)
+            self._set_install_progress(5, "Checking selected disks, active swap and mount status…")
+            logging.info("Stage 1/4: storage safety preflight")
+            blockers = await asyncio.to_thread(
+                preflight, targets, min_system_bytes=minimum_disk
+            )
             if blockers:
                 message = "Storage checks failed: " + "; ".join(blockers)
                 logging.error(message)
@@ -717,15 +716,19 @@ class InstallerApp(App):
                 self.notify("\n".join(blockers), title="Storage checks failed", severity="error", timeout=12)
                 return
 
+            self._set_install_progress(15, "Checking the live environment and package repositories…")
+            logging.info("Stage 2/4: live environment and repository preflight")
+            preflight_warnings = await asyncio.to_thread(prepare_live_environment, plan, self.hw)
+
             self._set_install_progress(25, "Storage checks passed. Preparing selected disks…")
-            logging.info("Stage 2/4: partition and mount selected disks")
+            logging.info("Stage 3/4: partition and mount selected disks")
             await asyncio.to_thread(
                 partition_and_mount, targets, filesystem=plan.filesystem,
                 confirmed=True, min_system_bytes=minimum_disk
             )
 
             self._set_install_progress(35, "Installing the base system and selected packages…")
-            logging.info("Stage 3/4: install and configure target Arch system")
+            logging.info("Stage 4/4: install and configure target Arch system")
             warnings = await asyncio.to_thread(
                 install_target,
                 plan,
@@ -737,7 +740,7 @@ class InstallerApp(App):
             )
             warnings = list(dict.fromkeys(preflight_warnings + warnings))
 
-            logging.info("Stage 4/4: installation pipeline completed")
+            logging.info("Installation pipeline completed")
             succeeded = True
             self._set_install_progress(100, "Installation completed successfully.")
             if warnings:
