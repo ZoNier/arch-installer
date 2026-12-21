@@ -344,6 +344,8 @@ def main() -> None:
     )
     if os.geteuid() != 0:
         raise SystemExit("Run the installer as root from the official Arch ISO.")
+    if not os.path.isfile("/etc/arch-release"):
+        raise SystemExit("Run the installer from the official Arch Linux ISO.")
     if not os.path.isdir("/sys/firmware/efi"):
         raise SystemExit("UEFI boot is required. Reboot the official Arch ISO in UEFI mode.")
     if os.uname().machine != "x86_64":
