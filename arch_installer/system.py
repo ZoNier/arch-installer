@@ -461,7 +461,7 @@ def install_target(
             continue
         result = run(["systemctl", f"--root={root}", "enable", service], check=False)
         if result.returncode:
-            warnings.append(f"Could not enable optional service {service}: {(result.stderr or '').strip()}")
+            warnings.append(f"Could not enable optional service {service}: {(result.stderr or result.stdout or '').strip()}")
 
     if progress_callback:
         progress_callback(88, "Configuring drivers and optional components…")
@@ -586,7 +586,7 @@ def _configure_plymouth(root: str, target: Path) -> None:
     replacement = "HOOKS=(" + " ".join(hooks) + ")"
     text = text[:match.start()] + replacement + text[match.end():]
     config.write_text(text, encoding="utf-8")
-    run(["arch-chroot", root, "mkinitcpio", "-P"])
+    run(["arch-chroot", root, "mkinitcpio", "-P"], stream_output=True)
 
 
 def _install_aur_packages(root: str, username: str, helper: str, packages: list[str]) -> list[str]:
@@ -607,7 +607,7 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
         run([
             "arch-chroot", root, "runuser", "-u", username, "--", "git", "clone",
             "--depth", "1", f"https://aur.archlinux.org/{helper}.git", build_dir,
-        ])
+        ], stream_output=True)
         build_script = target / build_parent.lstrip("/") / "build_helper.py"
         build_script.write_text(
             "import os\n"
