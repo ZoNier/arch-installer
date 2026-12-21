@@ -7,7 +7,7 @@ name = "arch-installer"
 version = "0.1.0"
 description = "A safe, profile-driven Arch Linux installer with a Textual TUI."
 requires-python = ">=3.11"
-dependencies = ["textual>=0.80,<2"]
+dependencies = ["textual>=0.80,<9"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
