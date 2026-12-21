@@ -8,7 +8,7 @@ from pathlib import Path
 
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
-from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable
+from textual.widgets import Header, Footer, Static, Button, Select, Input, Checkbox, DataTable, ProgressBar
 
 from .hardware import inventory, suggest_profile
 from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
@@ -74,6 +74,8 @@ class InstallerApp(App):
             yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
             yield Static("User password (used only to set the target account password; never saved to the plan or log)")
             yield Input(placeholder="Password", password=True, id="password")
+            yield Static("Installation progress")
+            yield ProgressBar(total=4, show_eta=False, id="progress")
             yield Static("Components")
             categories = list(dict.fromkeys(
                 self.catalog.get("categories", [])
@@ -233,8 +235,11 @@ class InstallerApp(App):
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
             ]
+            progress = self.query_one("#progress", ProgressBar)
+            progress.update(progress=0)
             self.notify("Checking the live ISO, timezone, tools and repositories…", title="Pre-install checks")
             await asyncio.to_thread(prepare_live_environment, plan, self.hw)
+            progress.update(progress=1)
             minimum_disk = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
             blockers = preflight(targets, min_system_bytes=minimum_disk)
             if blockers:
@@ -247,8 +252,10 @@ class InstallerApp(App):
                 partition_and_mount, targets, filesystem=plan.filesystem,
                 confirmed=True, min_system_bytes=minimum_disk
             )
+            progress.update(progress=3)
             self.notify("Disks prepared. Installing Arch Linux base system…", title="Installation")
             warnings = await asyncio.to_thread(install_target, plan, self.hw, user_password=password)
+            progress.update(progress=4)
             if warnings:
                 logging.warning("Optional package warnings: %s", "; ".join(warnings))
                 self.notify(
