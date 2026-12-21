@@ -83,6 +83,8 @@ class InstallerApp(App):
             ))
             for category in categories:
                 yield Static(category)
+                if category == "Virtualization":
+                    yield Static("Choose one frontend only. GNOME Boxes is the recommended simple option for GNOME.")
                 category_items = [
                     item for item in self.catalog["components"]
                     if item.get("category", "Other") == category
@@ -141,10 +143,14 @@ class InstallerApp(App):
         self.default_selected = defaults
 
     def _hardware_text(self) -> str:
+        network = ", ".join(self.hw.get("network", [])) or "not detected"
         return (
-            f"Hardware: {self.hw['cpu']} | CPU vendor: {self.hw['cpu_vendor']} | "
-            f"RAM: {self.hw['memory_kib'] // 1024} MiB | UEFI: {self.hw['uefi']} | "
-            f"VM: {self.hw['virtual_machine']} | GPU: {', '.join(self.hw['gpus']) or 'Unknown'}"
+            f"CPU: {self.hw['cpu']} ({self.hw['cpu_vendor']}) | "
+            f"RAM: {self.hw['memory_kib'] // 1024} MiB | "
+            f"UEFI: {self.hw['uefi']} | Laptop: {self.hw['laptop']} | "
+            f"VM: {self.hw['virtual_machine']} | KVM: {self.hw['kvm']}\\n"
+            f"GPU: {', '.join(self.hw['gpus']) or 'Unknown'}\\n"
+            f"Network adapters: {network}"
         )
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
