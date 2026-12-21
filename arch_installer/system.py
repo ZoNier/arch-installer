@@ -403,7 +403,7 @@ def install_target(
         ).returncode == 0
         if installed:
             nvidia_driver_active = True
-            _configure_nvidia_initramfs(root, target)
+            _configure_nvidia_initramfs(root, target, gpu_text)
         else:
             warnings.append(
                 f"NVIDIA driver package {nvidia_driver_package} was not installed; "
@@ -447,20 +447,34 @@ def install_target(
     return warnings
 
 
-def _configure_nvidia_initramfs(root: str, target: Path) -> None:
+def _configure_nvidia_initramfs(root: str, target: Path, gpu_text: str) -> None:
     config = target / "etc/mkinitcpio.conf"
     if not config.is_file():
         raise RuntimeError("NVIDIA driver was installed but mkinitcpio.conf is missing.")
     text = config.read_text(encoding="utf-8")
-    match = re.search(r"(?m)^MODULES=\(([^)]*)\)\s*$", text)
-    if not match:
-        raise RuntimeError("Could not safely locate MODULES array in mkinitcpio.conf.")
-    modules = match.group(1).split()
-    for module in ("nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"):
+    modules_match = re.search(r"(?m)^MODULES=\(([^)]*)\)\s*$", text)
+    hooks_match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
+    if not modules_match or not hooks_match:
+        raise RuntimeError("Could not safely locate MODULES/HOOKS arrays in mkinitcpio.conf.")
+
+    modules = modules_match.group(1).split()
+    required_modules = ["nvidia", "nvidia_modeset", "nvidia_uvm", "nvidia_drm"]
+    lower_gpu = gpu_text.lower()
+    if "intel" in lower_gpu:
+        required_modules.append("i915")
+    if "advanced micro devices" in lower_gpu or re.search(r"\b(?:amd|ati)\b", lower_gpu):
+        required_modules.append("amdgpu")
+    for module in required_modules:
         if module not in modules:
             modules.append(module)
-    replacement = "MODULES=(" + " ".join(modules) + ")"
-    config.write_text(text[:match.start()] + replacement + text[match.end():], encoding="utf-8")
+
+    hooks = [hook for hook in hooks_match.group(1).split() if hook != "kms"]
+    modules_replacement = "MODULES=(" + " ".join(modules) + ")"
+    hooks_replacement = "HOOKS=(" + " ".join(hooks) + ")"
+    text = text[:modules_match.start()] + modules_replacement + text[modules_match.end():]
+    hooks_match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
+    text = text[:hooks_match.start()] + hooks_replacement + text[hooks_match.end():]
+    config.write_text(text, encoding="utf-8")
     run(["arch-chroot", root, "mkinitcpio", "-P"])
 
 
