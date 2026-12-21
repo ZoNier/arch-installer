@@ -201,7 +201,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         gpu_text = " ".join(hw.get("gpus", []))
         if "nvidia" not in gpu_text.lower():
             raise RuntimeError("The legacy NVIDIA driver was selected, but no NVIDIA GPU was detected.")
-        if re.search(r"\b(?:GK|GF|GB)\d{2,3}\b|\bRTX\s*50\d{2}\b|kepler|fermi|blackwell", gpu_text, re.I):
+        if re.search(r"\b(?:GK|GF|GB)\d{2,3}\b|\bRTX\s*50\d{2}\b|\bGTX\s*(?:6\d{2}|7[6-9]\d)\b|kepler|fermi|blackwell", gpu_text, re.I):
             raise RuntimeError(
                 "The selected 580xx AUR driver does not support this detected GPU generation. "
                 "Use the automatic driver or Nouveau fallback."
