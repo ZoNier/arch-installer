@@ -18,8 +18,6 @@ def default_components(profile: str, catalog: dict[str, Any] | None = None) -> l
             "AMD Desktop", "Intel Desktop", "AMD_CPU-NVIDIA_GPU", "Intel_CPU-NVIDIA_GPU", "Laptop", "VM", "Minimal/CLI"
         ]):
             selected.append(item["id"])
-    if profile in {"AMD Desktop", "Intel Desktop", "AMD_CPU-NVIDIA_GPU", "Intel_CPU-NVIDIA_GPU", "Laptop"}:
-        selected.append("desktop-apps")
     return list(dict.fromkeys(selected))
 
 
