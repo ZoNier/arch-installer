@@ -1,11 +1,14 @@
-"""Non-destructive storage discovery and preflight validation.
+"""Disk discovery, safety checks, partitioning and mounting.
 
-This module deliberately does not partition, format, wipe, or mount devices.
+All destructive operations are confined to partition_and_mount(), which must only
+be called after the UI's single explicit erase confirmation.
 """
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 from .runner import run, CommandError
 
@@ -15,6 +18,7 @@ class StorageTarget:
     path: str
     stable_id: str
     role: str
+    data_name: str | None = None
 
 
 def _walk(nodes):
@@ -23,8 +27,24 @@ def _walk(nodes):
         yield from _walk(node.get("children") or [])
 
 
+def _mounted(node: dict) -> list[str]:
+    result = []
+    for point in node.get("mountpoints") or []:
+        if isinstance(point, str) and point:
+            result.append(point)
+    return result
+
+
+def _device_tree() -> list[dict]:
+    raw = run([
+        "lsblk", "--json", "--bytes", "-o",
+        "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS,PKNAME",
+    ]).stdout
+    return json.loads(raw).get("blockdevices", [])
+
+
 def preflight(targets: list[StorageTarget]) -> list[str]:
-    """Return blockers for the selected disks; never modify block devices."""
+    """Return blockers without modifying any block device."""
     errors: list[str] = []
     if not targets:
         return ["No disks selected."]
@@ -32,11 +52,7 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
         return ["Exactly one system disk must be selected."]
 
     try:
-        raw = run([
-            "lsblk", "--json", "--bytes", "-o",
-            "NAME,PATH,TYPE,SIZE,WWN,SERIAL,MOUNTPOINTS",
-        ]).stdout
-        tree = json.loads(raw).get("blockdevices", [])
+        tree = _device_tree()
     except (CommandError, json.JSONDecodeError) as exc:
         return [f"Cannot inspect block devices: {exc}"]
 
@@ -44,11 +60,17 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
     seen_ids: set[str] = set()
     seen_paths: set[str] = set()
     for target in targets:
+        if target.role not in {"system", "home", "data"}:
+            errors.append(f"Invalid disk role for {target.path}.")
+            continue
         if target.path in seen_paths or target.stable_id in seen_ids:
             errors.append(f"Duplicate disk selection: {target.path}")
             continue
         seen_paths.add(target.path)
         seen_ids.add(target.stable_id)
+        if not target.path.startswith("/dev/"):
+            errors.append(f"Invalid device path: {target.path}")
+            continue
         node = devices.get(target.path)
         if not node or node.get("type") != "disk":
             errors.append(f"{target.path} is not a detected whole disk.")
@@ -57,19 +79,106 @@ def preflight(targets: list[StorageTarget]) -> list[str]:
         if actual_id != target.stable_id:
             errors.append(f"Stable identity changed for {target.path}; refresh disk inventory.")
             continue
-        descendants = list(_walk(node.get("children") or []))
-        mounted = [
-            child.get("path") for child in [node, *descendants]
-            if any(child.get("mountpoints") or [])
-        ]
+        mounted = []
+        for child in [node, *_walk(node.get("children") or [])]:
+            mounted.extend(_mounted(child))
         if mounted:
-            errors.append(f"{target.path} has mounted filesystems: {', '.join(mounted)}")
+            errors.append(f"{target.path} has mounted filesystems: {', '.join(sorted(set(mounted)))}")
+        if target.role == "data" and (
+            not target.data_name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", target.data_name)
+        ):
+            errors.append(f"Invalid data mount name for {target.path}.")
 
     try:
         active_swap = run(["swapon", "--noheadings", "--raw", "--output", "NAME"]).stdout.split()
-    except CommandError:
+    except CommandError as exc:
+        errors.append(f"Cannot inspect active swap: {exc}")
         active_swap = []
     for target in targets:
         if any(swap == target.path or swap.startswith(target.path) for swap in active_swap):
             errors.append(f"{target.path} contains active swap; disable it before installation.")
     return errors
+
+
+def _partition_paths(disk: str) -> tuple[str, str | None]:
+    """Return first and optional second partition paths from fresh lsblk data."""
+    for node in _device_tree():
+        if node.get("path") == disk and node.get("type") == "disk":
+            children = sorted(node.get("children") or [], key=lambda x: int(x.get("partn") or 0))
+            paths = [child.get("path") for child in children if child.get("path")]
+            if paths:
+                return paths[0], paths[1] if len(paths) > 1 else None
+    raise RuntimeError(f"Could not discover partitions created on {disk}.")
+
+
+def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
+    # Wipe signatures and partition tables only on explicitly selected disks.
+    run(["wipefs", "--all", "--force", disk])
+    if system:
+        layout = (
+            "label: gpt\n"
+            "unit: sectors\n\n"
+            "start=2048, size=+1G, type=U\n"
+            "type=L\n"
+        )
+    else:
+        layout = "label: gpt\ntype=L\n"
+    run(["sfdisk", "--wipe", "always", "--wipe-partitions", "always", disk], input_text=layout)
+    run(["partprobe", disk])
+    run(["udevadm", "settle"])
+    return _partition_paths(disk)
+
+
+def partition_and_mount(
+    targets: list[StorageTarget],
+    *,
+    filesystem: str,
+    mount_root: str = "/mnt",
+) -> dict[str, str]:
+    """Destructively partition selected disks and mount the target layout.
+
+    The caller is responsible for obtaining the one explicit user confirmation.
+    This function re-runs preflight immediately before the first destructive call.
+    """
+    if filesystem not in {"ext4", "btrfs"}:
+        raise ValueError("Filesystem must be ext4 or btrfs.")
+    blockers = preflight(targets)
+    if blockers:
+        raise RuntimeError("Storage preflight failed: " + "; ".join(blockers))
+
+    system = next(target for target in targets if target.role == "system")
+    root_part, efi_part = _partition(system.path, system=True)
+    assert efi_part is not None  # EFI is the second partition in this fixed layout
+    # sfdisk output is ordered by partition number: EFI first, root second.
+    efi_part, root_part = root_part, efi_part
+
+    if filesystem == "ext4":
+        run(["mkfs.ext4", "-F", root_part])
+    else:
+        run(["mkfs.btrfs", "-f", root_part])
+    run(["mkfs.fat", "-F", "32", efi_part])
+
+    run(["mount", root_part, mount_root])
+    boot = str(PurePosixPath(mount_root) / "boot")
+    run(["mkdir", "-p", boot])
+    run(["mount", efi_part, boot])
+    mounts = {"root": root_part, "boot": efi_part}
+
+    for target in targets:
+        if target.role == "system":
+            continue
+        part, _ = _partition(target.path, system=False)
+        if filesystem == "ext4":
+            run(["mkfs.ext4", "-F", part])
+        else:
+            run(["mkfs.btrfs", "-f", part])
+        if target.role == "home":
+            destination = str(PurePosixPath(mount_root) / "home")
+            key = "home"
+        else:
+            destination = str(PurePosixPath(mount_root) / "data" / str(target.data_name))
+            key = f"data:{target.data_name}"
+        run(["mkdir", "-p", destination])
+        run(["mount", part, destination])
+        mounts[key] = part
+    return mounts
