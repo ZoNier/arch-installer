@@ -148,8 +148,8 @@ class InstallerApp(App):
             f"CPU: {self.hw['cpu']} ({self.hw['cpu_vendor']}) | "
             f"RAM: {self.hw['memory_kib'] // 1024} MiB | "
             f"UEFI: {self.hw['uefi']} | Laptop: {self.hw['laptop']} | "
-            f"VM: {self.hw['virtual_machine']} | KVM: {self.hw['kvm']}\\n"
-            f"GPU: {', '.join(self.hw['gpus']) or 'Unknown'}\\n"
+            f"VM: {self.hw['virtual_machine']} | KVM: {self.hw['kvm']}\n"
+            f"GPU: {', '.join(self.hw['gpus']) or 'Unknown'}\n"
             f"Network adapters: {network}"
         )
 
