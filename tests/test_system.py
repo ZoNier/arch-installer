@@ -53,3 +53,20 @@ def test_hybrid_nvidia_gets_prime_offload_utility():
         ]
     }
     assert "nvidia-prime" in _gpu_packages(hw, "linux")
+
+
+
+def test_explicit_legacy_driver_does_not_mix_open_nvidia_packages():
+    from arch_installer.system import _gpu_packages
+
+    hw = {
+        "gpus": [
+            "Intel Corporation UHD Graphics",
+            "NVIDIA Corporation AD104 [GeForce RTX 4070]",
+        ]
+    }
+    packages = _gpu_packages(hw, "linux", legacy_nvidia=True)
+    assert "vulkan-intel" in packages
+    assert "nvidia-open" not in packages
+    assert "nvidia-utils" not in packages
+    assert "nvidia-prime" not in packages
