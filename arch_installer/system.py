@@ -336,6 +336,19 @@ def install_target(
     if "plymouth" in installed_optional:
         _configure_plymouth(root, target)
 
+    # Refuse to write a boot entry if the selected kernel/initramfs was not installed.
+    kernel_image = target / "boot" / f"vmlinuz-{plan.kernel}"
+    initramfs_image = target / "boot" / f"initramfs-{plan.kernel}.img"
+    if not kernel_image.is_file() or not initramfs_image.is_file():
+        raise RuntimeError("Kernel or initramfs image is missing from /boot; bootloader setup aborted.")
+    microcode_image = None
+    if hw.get("cpu_vendor") == "AMD":
+        microcode_image = target / "boot/amd-ucode.img"
+    elif hw.get("cpu_vendor") == "Intel":
+        microcode_image = target / "boot/intel-ucode.img"
+    if microcode_image is not None and not microcode_image.is_file():
+        raise RuntimeError(f"CPU microcode image is missing: {microcode_image.name}")
+
     # systemd-boot is installed into the mounted EFI system partition at /boot.
     run(["bootctl", f"--root={root}", "--esp-path=/boot", "install"])
     root_uuid = run(["blkid", "-s", "UUID", "-o", "value", str(_root_device_from_fstab(fstab, root))]).stdout.strip()
