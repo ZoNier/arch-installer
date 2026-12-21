@@ -65,12 +65,12 @@ def _gpu_packages(hw: dict, kernel: str = "linux", *, legacy_nvidia: bool = Fals
                 "linux-zen": "nvidia-open-dkms",
             }.get(kernel, "nvidia-open-dkms")
             packages.extend([driver, "nvidia-utils"])
-            if "intel" in lower or "advanced micro devices" in lower or re.search(r"\\b(?:amd|ati)\\b", lower):
+            if "intel" in lower or "advanced micro devices" in lower or re.search(r"\b(?:amd|ati)\b", lower):
                 packages.append("nvidia-prime")
         else:
             # Nouveau is the safe in-tree fallback for older NVIDIA generations.
             packages.append("mesa")
-    if "advanced micro devices" in lower or re.search(r"\\b(?:amd|ati)\\b", lower):
+    if "advanced micro devices" in lower or re.search(r"\b(?:amd|ati)\b", lower):
         packages.extend(["mesa", "vulkan-radeon"])
     if "intel" in lower:
         packages.extend(["mesa", "vulkan-intel"])
