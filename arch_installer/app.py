@@ -99,8 +99,12 @@ class InstallerApp(App):
                 self.disk_choices.remove(existing)
             elif existing.role == "home":
                 self.disk_choices.remove(existing)
+                used = {d.data_name for d in self.disk_choices if d.role == "data"}
+                index = 1
+                while f"data{index}" in used:
+                    index += 1
                 existing.role = "data"
-                existing.data_name = "data"
+                existing.data_name = f"data{index}"
                 self.disk_choices.append(existing)
             else:
                 self.disk_choices.remove(existing)
