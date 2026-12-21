@@ -299,6 +299,15 @@ def install_target(
     boot_mounted = run(["findmnt", "--mountpoint", f"{root}/boot", "--noheadings"], check=False)
     if boot_mounted.returncode != 0:
         raise RuntimeError("EFI system partition is not mounted at /boot; bootloader setup aborted.")
+    for disk in plan.disks:
+        if disk.role == "home":
+            mountpoint = f"{root}/home"
+        elif disk.role == "data":
+            mountpoint = f"{root}/data/{disk.data_name}"
+        else:
+            continue
+        if run(["findmnt", "--mountpoint", mountpoint, "--noheadings"], check=False).returncode != 0:
+            raise RuntimeError(f"Selected {disk.role} filesystem is not mounted at {mountpoint}.")
 
     packages = list(BASE_PACKAGES)
     packages.extend(KERNEL_PACKAGES[plan.kernel])
