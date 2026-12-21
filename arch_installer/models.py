@@ -74,7 +74,9 @@ class InstallPlan:
             if disk.stable_id in seen:
                 errors.append(f"Disk selected more than once: {disk.stable_id}.")
             seen.add(disk.stable_id)
-            if disk.role == "data" and not (disk.data_name and disk.data_name.replace("-", "").isalnum()):
+            if disk.role == "data" and not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", disk.data_name or ""
+            ):
                 errors.append("Data disks need a simple mount name.")
         return errors
 
