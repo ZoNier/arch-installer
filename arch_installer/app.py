@@ -428,6 +428,12 @@ class InstallerApp(App):
         else:
             self.exit()
 
+    def action_quit(self) -> None:
+        if self.install_running:
+            self.notify("Installation is running. Please wait until it finishes.", severity="warning")
+            return
+        self.exit()
+
     @staticmethod
     def _disk_mountpoints(disk: dict) -> list[str]:
         points = []
