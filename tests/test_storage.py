@@ -153,3 +153,16 @@ def test_preflight_uses_model_size_and_transport_when_disk_has_no_serial(monkeyp
     )
     stable_id = "/dev/sda|Test SSD|68719476736|sata"
     assert storage.preflight([StorageTarget("/dev/sda", stable_id, "system")]) == []
+
+
+
+def test_partitioning_stops_before_wipe_when_preflight_has_blockers(monkeypatch):
+    import arch_installer.storage as storage
+
+    calls = []
+    monkeypatch.setattr(storage, "preflight", lambda *args, **kwargs: ["disk is mounted"])
+    monkeypatch.setattr(storage, "run", lambda args, **kwargs: calls.append(args))
+    target = StorageTarget("/dev/sda", "disk-id", "system")
+    with pytest.raises(RuntimeError, match="disk is mounted"):
+        storage.partition_and_mount([target], filesystem="ext4", confirmed=True)
+    assert calls == []
