@@ -99,19 +99,14 @@ def _selected_repositories(plan: InstallPlan) -> set[str]:
 
 def _selected_aur_packages(plan: InstallPlan) -> list[str]:
     selected = set(plan.components)
-    packages: list[str] = []
+    candidates: list[str] = []
     for item in load_catalog()["components"]:
         if item["id"] in selected and item.get("source") == "aur":
-            for package in item.get("packages", []):
-                try:
-                    official = run(["pacman", "-Si", package], check=False, quiet=True).returncode == 0
-                except CommandError:
-                    official = False
-                if not official:
-                    packages.append(package)
+            candidates.extend(item.get("packages", []))
     if "nvidia-legacy-driver" in selected and "steam" in plan.packages:
-        packages.append("lib32-nvidia-580xx-utils")
-    return list(dict.fromkeys(packages))
+        candidates.append("lib32-nvidia-580xx-utils")
+    official = _available_official_packages(candidates)
+    return [package for package in dict.fromkeys(candidates) if package not in official]
 
 
 def _selected_services(plan: InstallPlan) -> list[str]:
@@ -124,25 +119,38 @@ def _selected_services(plan: InstallPlan) -> list[str]:
     return list(dict.fromkeys(services))
 
 
+def _available_official_packages(packages: list[str]) -> set[str]:
+    """Resolve many official packages with one sync-database query."""
+    unique = list(dict.fromkeys(packages))
+    if not unique:
+        return set()
+    result = run(["pacman", "-Si", *unique], check=False, quiet=True)
+    return set(re.findall(r"(?m)^Name\\s*:\\s*(\\S+)\\s*$", result.stdout))
+
+
+def _available_groups(groups: list[str]) -> set[str]:
+    available: set[str] = set()
+    for group in dict.fromkeys(groups):
+        result = run(["pacman", "-Sg", group], check=False, quiet=True)
+        if result.returncode == 0 and result.stdout.strip():
+            available.add(group)
+    return available
+
+
 def _repo_item_available(name: str) -> bool:
-    # Arch package groups (for example "gnome") are not packages and must
-    # be checked with -Sg first to avoid misleading "package not found" output.
-    group = run(["pacman", "-Sg", name], check=False, quiet=True)
-    if group.returncode == 0:
-        return True
-    package = run(["pacman", "-Si", name], check=False, quiet=True)
-    return package.returncode == 0
+    # Keep a small single-item helper for callers and tests.
+    if name in {"gnome", "base-devel"}:
+        return name in _available_groups([name])
+    return name in _available_official_packages([name])
 
 
 def _available_optional(packages: list[str]) -> tuple[list[str], list[str]]:
-    available: list[str] = []
-    warnings: list[str] = []
-    for package in packages:
-        result = run(["pacman", "-Si", package], check=False, quiet=True)
-        if result.returncode == 0:
-            available.append(package)
-        else:
-            warnings.append(f"Optional package unavailable in enabled official repositories: {package}")
+    available_set = _available_official_packages(packages)
+    available = [package for package in dict.fromkeys(packages) if package in available_set]
+    warnings = [
+        f"Optional package unavailable in enabled official repositories: {package}"
+        for package in dict.fromkeys(packages) if package not in available_set
+    ]
     return available, warnings
 
 
@@ -250,9 +258,15 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         critical.append("git")
         if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
             raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
+    critical = list(dict.fromkeys(critical))
+    required_groups = [name for name in critical if name in {"gnome", "base-devel"}]
+    required_packages = [name for name in critical if name not in {"gnome", "base-devel"}]
+    available_groups = _available_groups(required_groups)
+    available_packages = _available_official_packages(required_packages)
     missing_packages = [
-        package for package in dict.fromkeys(critical)
-        if not _repo_item_available(package)
+        package for package in required_groups if package not in available_groups
+    ] + [
+        package for package in required_packages if package not in available_packages
     ]
     if missing_packages:
         raise RuntimeError(
