@@ -88,3 +88,49 @@ def test_partition_scripts_use_real_newlines_not_literal_backslash_sequences():
         assert "\\n" not in script
         assert script.endswith("\n")
         assert "label: gpt\n" in script
+
+
+
+def test_preflight_rejects_read_only_disk(monkeypatch):
+    from subprocess import CompletedProcess
+    import arch_installer.storage as storage
+
+    disk = {
+        "path": "/dev/sda", "type": "disk", "size": 64 * 1024**3,
+        "wwn": "disk-id", "serial": None, "mountpoints": [], "children": [],
+        "ro": True,
+    }
+    monkeypatch.setattr(storage, "_device_tree", lambda: [disk])
+    monkeypatch.setattr(
+        storage, "run",
+        lambda args, **kwargs: CompletedProcess(args, 0, "", ""),
+    )
+    errors = storage.preflight([StorageTarget("/dev/sda", "disk-id", "system")])
+    assert any("read-only" in error for error in errors)
+
+
+def test_preflight_rejects_partition_with_active_device_mapper_holder(monkeypatch, tmp_path):
+    from subprocess import CompletedProcess
+    import arch_installer.storage as storage
+
+    disk = {
+        "path": "/dev/sda", "name": "sda", "type": "disk",
+        "size": 64 * 1024**3, "wwn": "disk-id", "serial": None,
+        "mountpoints": [], "children": [
+            {
+                "path": "/dev/sda2", "name": "sda2", "type": "part",
+                "pkname": "sda", "mountpoints": [], "children": [],
+            }
+        ],
+    }
+    holders = tmp_path / "sda2" / "holders"
+    holders.mkdir(parents=True)
+    (holders / "dm-0").touch()
+    monkeypatch.setattr(storage, "SYS_BLOCK_PATH", tmp_path)
+    monkeypatch.setattr(storage, "_device_tree", lambda: [disk])
+    monkeypatch.setattr(
+        storage, "run",
+        lambda args, **kwargs: CompletedProcess(args, 0, "", ""),
+    )
+    errors = storage.preflight([StorageTarget("/dev/sda", "disk-id", "system")])
+    assert any("active block-device mappings" in error for error in errors)
