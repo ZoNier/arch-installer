@@ -200,8 +200,11 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         gpu_text = " ".join(hw.get("gpus", []))
         if "nvidia" not in gpu_text.lower():
             raise RuntimeError("The legacy NVIDIA driver was selected, but no NVIDIA GPU was detected.")
-        if _nvidia_supported_model(gpu_text):
-            raise RuntimeError("This GPU supports the current official nvidia-open driver; do not select the legacy driver.")
+        if re.search(r"\\b(?:GK|GF|GB)\\d{2,3}\\b|\\bRTX\\s*50\\d{2}\\b|kepler|fermi|blackwell", gpu_text, re.I):
+            raise RuntimeError(
+                "The selected 580xx AUR driver does not support this detected GPU generation. "
+                "Use the automatic driver or Nouveau fallback."
+            )
 
     selected_repositories = _selected_repositories(plan)
     if "multilib" in selected_repositories:
@@ -230,7 +233,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     critical = list(BASE_PACKAGES)
     critical.extend(KERNEL_PACKAGES[plan.kernel])
     critical.extend(_microcode(hw))
-    critical.extend(_gpu_packages(hw, plan.kernel))
+    legacy_nvidia = "nvidia-legacy-driver" in plan.components
+    critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
     if plan.profile != "Minimal/CLI":
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
@@ -295,7 +299,9 @@ def install_target(
     packages = list(BASE_PACKAGES)
     packages.extend(KERNEL_PACKAGES[plan.kernel])
     packages.extend(_microcode(hw))
-    packages.extend(_gpu_packages(hw, plan.kernel))
+    packages.extend(_gpu_packages(
+        hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
+    ))
     warnings = _gpu_warnings(hw, plan)
     if "steam" in plan.packages:
         packages.extend(_steam_32bit_packages(
@@ -388,7 +394,9 @@ def install_target(
     nvidia_driver_package = None
     nvidia_driver_active = False
     if "nvidia" in gpu_text.lower():
-        if _nvidia_supported_model(gpu_text):
+        if "nvidia-legacy-driver" in plan.components:
+            nvidia_driver_package = "nvidia-580xx-dkms"
+        elif _nvidia_supported_model(gpu_text):
             nvidia_driver_package = {
                 "linux": "nvidia-open",
                 "linux-lts": "nvidia-open-lts",
