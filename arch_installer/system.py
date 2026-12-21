@@ -330,7 +330,6 @@ def install_target(
     _write(target, "/etc/sudoers.d/10-arch-installer", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
 
     run(["arch-chroot", root, "locale-gen"])
-    _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\\n")
     run(["localectl", f"--root={root}", "set-keymap", plan.default_keymap])
     run([
         "localectl", f"--root={root}", "set-x11-keymap",
