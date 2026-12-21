@@ -81,6 +81,11 @@ def test_zram_is_configured_as_compressed_swap(tmp_path):
     assert "[zram0]" in config
     assert "zram-size = min(ram / 2, 8192)" in config
     assert "compression-algorithm = zstd" in config
+    assert config.splitlines() == [
+        "[zram0]",
+        "zram-size = min(ram / 2, 8192)",
+        "compression-algorithm = zstd",
+    ]
 
 
 def test_repository_group_is_checked_before_package(monkeypatch):
