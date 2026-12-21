@@ -16,6 +16,9 @@ def main() -> int:
     if sys.platform != "linux" or os.uname().machine != "x86_64":
         print("This installer currently supports x86_64 Linux only.", file=sys.stderr)
         return 1
+    if not os.path.isfile("/etc/arch-release"):
+        print("Run this installer from the official Arch Linux ISO.", file=sys.stderr)
+        return 1
     if not os.path.isdir("/sys/firmware/efi"):
         print("UEFI boot is required. Reboot the ISO in UEFI mode.", file=sys.stderr)
         return 1
