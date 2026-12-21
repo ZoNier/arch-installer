@@ -33,6 +33,15 @@ def _write(root: Path, relative: str, content: str, mode: int = 0o644) -> None:
     path.chmod(mode)
 
 
+def _mounts_below(root: str, mountpoints: list[str]) -> list[str]:
+    """Return existing mountpoints at or below the installer target root."""
+    prefix = root.rstrip("/") + "/"
+    return sorted({
+        point for point in mountpoints
+        if point == root or point.startswith(prefix)
+    })
+
+
 def _secure_boot_enabled() -> bool:
     """Read the EFI SecureBoot variable without changing firmware state."""
     efivars = Path("/sys/firmware/efi/efivars")
@@ -226,8 +235,19 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             "UEFI Secure Boot is enabled, but this installer does not configure a signed boot chain. "
             "Disable Secure Boot in firmware before installing."
         )
-    if run(["findmnt", "--mountpoint", mount_root, "--noheadings"], check=False).returncode == 0:
-        raise RuntimeError(f"{mount_root} is already mounted; unmount it before starting.")
+    mount_result = run(
+        ["findmnt", "--raw", "--noheadings", "--output", "TARGET"],
+        check=False,
+    )
+    if mount_result.returncode:
+        raise RuntimeError("Cannot inspect current mountpoints; refusing to modify disks.")
+    stale_mounts = _mounts_below(mount_root, mount_result.stdout.splitlines())
+    if stale_mounts:
+        raise RuntimeError(
+            f"{mount_root} or its subdirectories are already mounted: "
+            + ", ".join(stale_mounts)
+            + ". Unmount them before starting."
+        )
     gpu_text = " ".join(hw.get("gpus", []))
     if "nvidia-legacy-driver" in plan.components:
         if "nvidia" not in gpu_text.lower():
