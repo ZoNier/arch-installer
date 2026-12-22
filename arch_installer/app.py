@@ -79,7 +79,7 @@ class InstallerApp(App):
     .field-row { height: auto; margin-bottom: 1; }
     .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
     #hardware, #summary { padding: 1 2; border: round $border; background: $surface-raised; height: auto; }
-    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }
+    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }\n    #disk-role-actions { height: 3; margin-bottom: 1; }\n    #disk-role-actions Button { margin-right: 1; min-width: 14; }\n    #disk-selection-status { height: 2; padding-top: 1; }
     #install-warning { color: #ffdca0; background: #302719; border: round #8b6837; padding: 1; height: auto; }
     #progress { margin: 1 0; height: 1; }
     #install-view { height: 1fr; border: round $border; background: $surface; padding: 1 2; }
@@ -98,6 +98,10 @@ class InstallerApp(App):
     Button.-error { background: #8b303b; border: round #b34d58; }
     Select, Input { background: #101a26; border: round $border; color: $text; }
     Select:focus, Input:focus, DataTable:focus { border: round $blue; }
+    SelectOverlay { background: $surface-raised; border: round $border; }
+    SelectOverlay > OptionList { background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
+    OptionList > .option-list--option { color: $text; background: $surface-raised; }
+    OptionList > .option-list--option-highlighted { color: #ffffff; background: #234b68; text-style: bold; }
     Checkbox { color: $text; border: none; padding: 0 1; height: 1; }
     Checkbox:focus { border: none; background: #1d3042; color: #ffffff; }
     .muted { color: $muted; }
@@ -112,6 +116,7 @@ class InstallerApp(App):
         self.catalog = load_catalog()
         self.profile = suggest_profile(self.hw)
         self.disk_choices: list[DiskSelection] = []
+        self.active_disk_path: str | None = None
         self.component_checks: dict[str, Checkbox] = {}
         self.default_selected = set(default_components(self.profile, self.catalog))
         self.current_plan: InstallPlan | None = None
@@ -156,13 +161,14 @@ class InstallerApp(App):
                 with ScrollableContainer(id="page-storage", classes="page"):
                     yield Static("Disk Configuration", classes="page-title")
                     yield Static(
-                        "Use the arrow keys to select a disk and press Enter to assign its role. "
-                        "The first selected disk becomes System, the second Home, and further disks Data. "
-                        "Press Enter again to cycle or remove a role. Every selected disk will be erased.",
+                        "Choose the physical drive(s) that the installer may repartition. "
+                        "Highlight a row, then use the role buttons below to assign its purpose. "
+                        "Only drives with an assigned role will be erased.",
                         classes="hint",
                     )
+                    yield Static("TARGET DISKS", classes="section-title")
                     table = DataTable(id="disks", cursor_type="row", zebra_stripes=True)
-                    table.add_columns("Role", "Device", "Model", "Size", "Bus", "Serial / WWN", "Partitions", "Mount points")
+                    table.add_columns("Install role", "Device", "Model", "Capacity", "Bus", "Serial / WWN", "Existing partitions", "Mounted at")
                     for disk in self.hw["disks"]:
                         table.add_row(
                             "—",
@@ -177,7 +183,18 @@ class InstallerApp(App):
                         )
                     yield table
                     yield Static(
-                        "Role order: System → Home (optional) → Data. Unselected disks remain untouched.",
+                        "No role assigned. Highlight a drive above to choose what it will be used for.",
+                        id="disk-selection-status",
+                        classes="hint",
+                    )
+                    with Horizontal(id="disk-role-actions"):
+                        yield Button("Use as System", id="disk-role-system")
+                        yield Button("Use as Home", id="disk-role-home")
+                        yield Button("Use as Data", id="disk-role-data")
+                        yield Button("Clear role", id="disk-role-clear")
+                    yield Static(
+                        "SYSTEM — Arch Linux, EFI boot and root filesystem.  HOME — optional separate /home.  "
+                        "DATA — additional storage mounted under /data. Unassigned drives are not modified.",
                         classes="hint",
                     )
                     yield Static("Advanced storage options", classes="section-title")
@@ -482,50 +499,79 @@ class InstallerApp(App):
             f"Network interfaces: {network}"
         )
 
+    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        if event.row_key is not None:
+            self.active_disk_path = str(event.row_key.value)
+            self._update_disk_selection_status()
+
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
-        device = str(event.row_key.value)
-        existing = next((d for d in self.disk_choices if d.device == device), None)
-        if existing:
-            if existing.role == "system":
+        # Enter selects the highlighted drive; role assignment is deliberately
+        # explicit through the buttons below the table.
+        self.active_disk_path = str(event.row_key.value)
+        self._update_disk_selection_status()
+
+    def _update_disk_selection_status(self) -> None:
+        if not self.active_disk_path:
+            message = "No drive highlighted. Select a row in the table above."
+        else:
+            disk = next((item for item in self.hw["disks"] if item["path"] == self.active_disk_path), None)
+            selected = next((item for item in self.disk_choices if item.device == self.active_disk_path), None)
+            if disk is None:
+                message = "Selected drive is no longer available."
+            else:
+                model = disk.get("model") or "Unknown model"
+                capacity = f"{disk['size'] / (1024**3):.1f} GiB"
+                role = selected.role.upper() + (f" ({selected.data_name})" if selected.data_name else "") if selected else "UNASSIGNED"
+                message = f"Highlighted: {self.active_disk_path} — {model}, {capacity}. Current role: {role}."
+        self.query_one("#disk-selection-status", Static).update(message)
+
+    def _assign_disk_role(self, role: str | None) -> None:
+        if not self.active_disk_path:
+            self.notify("Select a drive in the table first.", title="No drive selected", severity="warning")
+            return
+        disk = next((item for item in self.hw["disks"] if item["path"] == self.active_disk_path), None)
+        if disk is None:
+            self.notify("The selected drive is no longer available. Refresh the disk inventory.", severity="error")
+            return
+        existing = next((item for item in self.disk_choices if item.device == self.active_disk_path), None)
+        if role is None:
+            if existing:
                 self.disk_choices.remove(existing)
-            elif existing.role == "home":
-                self.disk_choices.remove(existing)
-                used = {d.data_name for d in self.disk_choices if d.role == "data"}
+        else:
+            if role in {"system", "home"}:
+                conflict = next((item for item in self.disk_choices if item.role == role and item.device != self.active_disk_path), None)
+                if conflict:
+                    self.notify(f"A {role.upper()} drive is already assigned: {conflict.device}. Clear or reassign it first.", title="Role already assigned", severity="warning")
+                    return
+            data_name = None
+            if role == "data":
+                used = {item.data_name for item in self.disk_choices if item.role == "data" and item.device != self.active_disk_path}
                 index = 1
                 while f"data{index}" in used:
                     index += 1
-                existing.role = "data"
-                existing.data_name = f"data{index}"
-                self.disk_choices.append(existing)
-            else:
+                data_name = f"data{index}"
+            selection = DiskSelection(
+                device=self.active_disk_path,
+                stable_id=disk["stable_id"],
+                role=role,
+                data_name=data_name,
+            )
+            if existing:
                 self.disk_choices.remove(existing)
-        else:
-            found = next((d for d in self.hw["disks"] if d["path"] == device), None)
-            if found:
-                if not any(d.role == "system" for d in self.disk_choices):
-                    role, data_name = "system", None
-                elif not any(d.role == "home" for d in self.disk_choices):
-                    role, data_name = "home", None
-                else:
-                    used = {d.data_name for d in self.disk_choices if d.role == "data"}
-                    index = 1
-                    while f"data{index}" in used:
-                        index += 1
-                    role, data_name = "data", f"data{index}"
-                self.disk_choices.append(DiskSelection(
-                    device=device, stable_id=found["stable_id"], role=role, data_name=data_name
-                ))
+            self.disk_choices.append(selection)
 
-        # Rebuild rows instead of updating cells by string keys. This avoids
-        # DataTable key mismatches across Textual versions and keeps role display
-        # consistent with the authoritative disk_choices state.
+        self._refresh_disk_table()
+        self._update_disk_selection_status()
+        self._refresh_summary()
+
+    def _refresh_disk_table(self) -> None:
         table = self.query_one("#disks", DataTable)
         table.clear(columns=False)
         for disk in self.hw["disks"]:
-            selected = next((x for x in self.disk_choices if x.device == disk["path"]), None)
+            selected = next((item for item in self.disk_choices if item.device == disk["path"]), None)
             label = (
                 selected.role.upper() + (f":{selected.data_name}" if selected.role == "data" else "")
-                if selected else "—"
+                if selected else "UNASSIGNED"
             )
             table.add_row(
                 label,
@@ -538,8 +584,12 @@ class InstallerApp(App):
                 ", ".join(self._disk_mountpoints(disk)) or "—",
                 key=disk["path"],
             )
+        if self.active_disk_path:
+            try:
+                table.move_cursor(row=next(i for i, disk in enumerate(self.hw["disks"]) if disk["path"] == self.active_disk_path), column=0)
+            except (StopIteration, Exception):
+                pass
         table.focus()
-        self._refresh_summary()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
@@ -547,6 +597,14 @@ class InstallerApp(App):
                 self.notify("Installation is running. Use the log to monitor its progress.", severity="warning")
                 return
             self.exit()
+        elif event.button.id == "disk-role-system":
+            self._assign_disk_role("system")
+        elif event.button.id == "disk-role-home":
+            self._assign_disk_role("home")
+        elif event.button.id == "disk-role-data":
+            self._assign_disk_role("data")
+        elif event.button.id == "disk-role-clear":
+            self._assign_disk_role(None)
         elif event.button.id == "save":
             self.save_plan()
         elif event.button.id == "install":

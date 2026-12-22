@@ -68,6 +68,9 @@ def test_disk_selection_rebuilds_table_without_cell_key_errors(monkeypatch):
             app.show_page("storage")
             event = SimpleNamespace(row_key=SimpleNamespace(value="/dev/sda"))
             app.on_data_table_row_selected(event)
+            assert app.disk_choices == []
+            assert app.active_disk_path == "/dev/sda"
+            app._assign_disk_role("system")
             assert len(app.disk_choices) == 1
             assert app.disk_choices[0].role == "system"
             table = app.query_one("#disks", DataTable)
@@ -189,5 +192,58 @@ def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypa
             assert items[2].query_one(Label)
             assert not app.query("Footer")
             assert app.query_one("#key-help")
+
+    asyncio.run(exercise())
+
+
+def test_storage_role_assignment_requires_explicit_role_action(monkeypatch):
+    disk1 = {
+        "path": "/dev/sda", "name": "sda", "model": "System SSD",
+        "size": 256 * 1024**3, "serial": "SYS123", "wwn": None,
+        "transport": "nvme", "stable_id": "SYS123", "partitions": [], "mountpoints": [],
+    }
+    disk2 = {
+        "path": "/dev/sdb", "name": "sdb", "model": "Data SSD",
+        "size": 512 * 1024**3, "serial": "DATA456", "wwn": None,
+        "transport": "sata", "stable_id": "DATA456", "partitions": [], "mountpoints": [],
+    }
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware([disk1, disk2]))
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            app.show_page("storage")
+            event = SimpleNamespace(row_key=SimpleNamespace(value="/dev/sda"))
+            app.on_data_table_row_selected(event)
+            assert app.disk_choices == []
+            app._assign_disk_role("system")
+            assert len(app.disk_choices) == 1
+            assert app.disk_choices[0].role == "system"
+            app.active_disk_path = "/dev/sdb"
+            app._assign_disk_role("home")
+            assert [item.role for item in app.disk_choices] == ["system", "home"]
+            app._assign_disk_role(None)
+            assert [item.role for item in app.disk_choices] == ["system"]
+            assert "SYSTEM" in str(app.query_one("#disks", DataTable).get_row_at(0)[0])
+
+    asyncio.run(exercise())
+
+
+def test_storage_screen_explains_disk_roles_and_shows_explicit_actions(monkeypatch):
+    disk = {
+        "path": "/dev/vda", "name": "vda", "model": "Virtual disk",
+        "size": 30 * 1024**3, "serial": "VM123", "wwn": None,
+        "transport": "virtio", "stable_id": "VM123", "partitions": [], "mountpoints": [],
+    }
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware([disk]))
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            app.show_page("storage")
+            for widget_id in ("disk-role-system", "disk-role-home", "disk-role-data", "disk-role-clear"):
+                assert app.query_one(f"#{widget_id}")
+            assert app.query_one("#disk-selection-status")
+            assert app.query_one("#disk-role-system").label == "Use as System"
 
     asyncio.run(exercise())
