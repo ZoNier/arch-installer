@@ -753,7 +753,7 @@ class InstallerApp(App):
                     self._finish_install_view(False, "Installation was not started: LUKS2 passphrases do not match.")
                     self.notify("LUKS2 passphrases do not match.", title="Passphrase mismatch", severity="error")
                     return
-                if any(char in luks_passphrase for char in ("\\n", "\\r", "\\0")):
+                if any(char in luks_passphrase for char in ("\n", "\r", "\0")):
                     self._finish_install_view(False, "Installation was not started: invalid LUKS2 passphrase format.")
                     self.notify("LUKS2 passphrase must not contain line breaks or NUL characters.", severity="error")
                     return
