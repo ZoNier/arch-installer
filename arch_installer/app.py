@@ -104,18 +104,23 @@ class InstallerApp(App):
     Button.-primary { color: #071a25; background: $cyan; }
     Button.-error { color: #ffffff; background: #842f3a; border: round #a94753; }
     Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
-    Select:focus, Input:focus { color: #ffffff; background: #14283a; border: round $cyan; }
-    SelectOverlay { color: $text; background: $surface-raised; border: round $purple; }
+    Select:focus { color: #071a25; background: $cyan; border: none; text-style: bold; }
+    Input:focus { color: #ffffff; background: #14283a; border: round $cyan; }
+    SelectOverlay { color: $text; background: $surface-raised; border: none; }
     SelectOverlay > OptionList { color: $text; background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
     OptionList > .option-list--option-highlighted { color: #071a25; background: $cyan; text-style: bold; }
     Checkbox { width: 1fr; height: 3; min-height: 3; margin: 0 0 1 0; padding: 0 1; color: $text; background: transparent; border: round transparent; }
+    Checkbox > .checkbox--button { color: $muted; background: transparent; }
     Checkbox > .checkbox--label { width: 1fr; color: $text; }
     Checkbox:hover { background: #142433; }
     Checkbox:focus { color: #ffffff; background: #142d40; border: round $cyan; text-style: bold; }
+    Checkbox:focus > .checkbox--button { color: $cyan; background: transparent; text-style: bold; }
     Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }
     Checkbox.-on { color: $cyan; }
-    Checkbox.-on > .checkbox--label { color: $cyan; }
-    Checkbox.-on:focus { color: #071a25; background: #164044; border: round $cyan; text-style: bold; }
+    Checkbox.-on > .checkbox--button { color: $cyan; text-style: bold; }
+    Checkbox.-on > .checkbox--label { color: $cyan; text-style: bold; }
+    Checkbox.-on:focus { color: #ffffff; background: #164044; border: round $cyan; text-style: bold; }
+    Checkbox.-on:focus > .checkbox--button { color: #ffffff; background: #087e78; text-style: bold; }
     Checkbox.-on:focus > .checkbox--label { color: #ffffff; text-style: bold; }
     """
 
