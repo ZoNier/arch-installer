@@ -108,11 +108,15 @@ class InstallerApp(App):
     SelectOverlay { color: $text; background: $surface-raised; border: round $purple; }
     SelectOverlay > OptionList { color: $text; background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
     OptionList > .option-list--option-highlighted { color: #071a25; background: $cyan; text-style: bold; }
-    Checkbox { width: 1fr; height: 3; margin: 0 0 1 0; padding: 1; color: $text; background: transparent; border: round transparent; }
+    Checkbox { width: 1fr; height: 3; min-height: 3; margin: 0 0 1 0; padding: 0 1; color: $text; background: transparent; border: round transparent; }
+    Checkbox > .checkbox--label { width: 1fr; color: $text; }
     Checkbox:hover { background: #142433; }
     Checkbox:focus { color: #ffffff; background: #142d40; border: round $cyan; text-style: bold; }
+    Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }
     Checkbox.-on { color: $cyan; }
-    Checkbox.-on:focus { color: #071a25; background: $cyan; border: round $cyan; text-style: bold; }
+    Checkbox.-on > .checkbox--label { color: $cyan; }
+    Checkbox.-on:focus { color: #071a25; background: #164044; border: round $cyan; text-style: bold; }
+    Checkbox.-on:focus > .checkbox--label { color: #ffffff; text-style: bold; }
     """
 
     def __init__(self):
