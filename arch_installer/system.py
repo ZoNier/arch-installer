@@ -20,7 +20,7 @@ KERNEL_PACKAGES = {
 }
 DESKTOP_PACKAGES = [
     "gnome", "gdm", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
-    "plymouth", "gnome-disk-utility",
+    "plymouth",
     "ntfs-3g", "ntfsprogs", "xfsprogs", "btrfs-progs",
     "f2fs-tools", "udftools", "dosfstools", "exfatprogs",
 ]
@@ -731,7 +731,7 @@ def install_target(
             if root_luks_uuid else f"options root=UUID={root_uuid} rw"
         )
         + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
-        + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
+        + (" quiet splash" if desktop else "") + "\n",
     )
     if progress_callback:
         progress_callback(99, "Final checks completed.")
