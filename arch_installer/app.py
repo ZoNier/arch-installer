@@ -104,7 +104,10 @@ class InstallerApp(App):
     Button.-primary { color: #071a25; background: $cyan; }
     Button.-error { color: #ffffff; background: #842f3a; border: round #a94753; }
     Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
-    Select:focus { color: #ffffff; background: #14283a; border: round $cyan; text-style: bold; }
+    Select { border: none; }
+    Select > SelectCurrent { border: round $line; background: #0f1923; color: $text; }
+    Select:focus > SelectCurrent,
+    Select.-expanded > SelectCurrent { border: round $cyan; background: #14283a; color: #ffffff; text-style: bold; }
     Input:focus { color: #ffffff; background: #14283a; border: round $cyan; }
     SelectOverlay { color: $text; background: $surface-raised; }
     SelectOverlay > OptionList { color: $text; background: $surface-raised; scrollbar-size-vertical: 0; }
