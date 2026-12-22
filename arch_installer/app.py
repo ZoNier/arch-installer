@@ -104,10 +104,10 @@ class InstallerApp(App):
     Button.-primary { color: #071a25; background: $cyan; }
     Button.-error { color: #ffffff; background: #842f3a; border: round #a94753; }
     Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
-    Select:focus { color: #071a25; background: $cyan; border: none; text-style: bold; }
+    Select:focus { color: #ffffff; background: #14283a; border: round $cyan; text-style: bold; }
     Input:focus { color: #ffffff; background: #14283a; border: round $cyan; }
-    SelectOverlay { color: $text; background: $surface-raised; border: none; }
-    SelectOverlay > OptionList { color: $text; background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
+    SelectOverlay { color: $text; background: $surface-raised; }
+    SelectOverlay > OptionList { color: $text; background: $surface-raised; scrollbar-size-vertical: 0; }
     OptionList > .option-list--option-highlighted { color: #071a25; background: $cyan; text-style: bold; }
     Checkbox { width: 1fr; height: 3; min-height: 3; margin: 0 0 1 0; padding: 0 1; color: $text; background: transparent; border: round transparent; }
     Checkbox > .checkbox--button { color: $muted; background: transparent; }
