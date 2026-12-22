@@ -274,8 +274,14 @@ def test_focus_is_shown_on_the_control_without_global_focus_banner(monkeypatch):
             assert "Checkbox.-on:focus > .checkbox--button" in css
             assert "Checkbox:focus > .checkbox--label" in css
             assert "Checkbox.-on:focus > .checkbox--label" in css
-            assert "Select:focus { color: #ffffff; background: #14283a; border: round $cyan; text-style: bold; }" in css
+            assert "Select { border: none; }" in css
+            assert "Select > SelectCurrent { border: round $line; background: #0f1923; color: $text; }" in css
+            assert "Select:focus > SelectCurrent," in css
+            assert "Select.-expanded > SelectCurrent { border: round $cyan; background: #14283a; color: #ffffff; text-style: bold; }" in css
             assert "SelectOverlay { color: $text; background: $surface-raised; }" in css
+            profile_select = app.query_one("#profile", Select)
+            assert profile_select.query_one("SelectCurrent")
+            assert profile_select.query_one("SelectOverlay")
             assert "Input:focus" in css
             assert "ListView:focus" not in css
             assert "#disks:focus" in css
