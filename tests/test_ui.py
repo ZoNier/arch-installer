@@ -247,3 +247,23 @@ def test_storage_screen_explains_disk_roles_and_shows_explicit_actions(monkeypat
             assert app.query_one("#disk-role-system").label == "Use as System"
 
     asyncio.run(exercise())
+
+
+
+def test_keyboard_focus_has_visible_states_for_all_interactive_controls(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            css = app.CSS
+            assert "Checkbox:focus" in css
+            assert "Button:focus" in css
+            assert "Select:focus" in css
+            assert "Input:focus" in css
+            assert "DataTable:focus" in css
+            assert "ListView:focus" in css
+            assert "#285579" in css
+            assert "text-style: bold" in css
+
+    asyncio.run(exercise())
