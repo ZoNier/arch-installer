@@ -389,6 +389,8 @@ def test_aur_helper_build_is_noninteractive_and_installed_by_root(tmp_path, monk
             sudoers_path = tmp_path / "etc/sudoers.d/99-arch-installer-aur"
             if sudoers_path.exists():
                 sudoers_seen.append(sudoers_path.read_text())
+        if args[:3] == ["arch-chroot", str(tmp_path), "install"]:
+            (tmp_path / "tmp/arch-installer-aur").mkdir(parents=True, exist_ok=True)
         if args[-1].endswith("/build_helper.py"):
             package_dir = tmp_path / "tmp/arch-installer-aur/yay"
             package_dir.mkdir(parents=True, exist_ok=True)
