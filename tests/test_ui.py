@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-from textual.widgets import Checkbox, DataTable, RichLog, Select
+from textual.widgets import Checkbox, DataTable, Label, RichLog, Select
 
 from arch_installer import app as app_module
 
@@ -173,5 +173,21 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
             header = str(app.query_one("#workspace-header").render())
             assert "03 / 06   DISK CONFIGURATION" in header
             assert "Assign disks and configure encryption" in header
+
+    asyncio.run(exercise())
+
+
+def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            items = list(app.query("#nav ListItem"))
+            assert len(items) == 6
+            assert items[1].query_one(Label)
+            assert items[2].query_one(Label)
+            assert not app.query("Footer")
+            assert app.query_one("#key-help")
 
     asyncio.run(exercise())

@@ -12,7 +12,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, ScrollableContainer
 from textual.widgets import (
-    Header, Footer, Static, Button, Select, Input, Checkbox,
+    Header, Static, Button, Select, Input, Checkbox,
     DataTable, ProgressBar, ListView, ListItem, Label, RichLog,
 )
 
@@ -31,8 +31,8 @@ class InstallerApp(App):
     TITLE = "Arch Linux Installer"
     SUB_TITLE = "Guided installation"
     BINDINGS = [
-        Binding("escape", "go_back", "Back", show=True),
-        Binding("f10", "quit", "Exit", show=True),
+        Binding("escape", "go_back", "Back", show=False),
+        Binding("f10", "quit", "Exit", show=False),
     ]
 
     NAVIGATION = (
@@ -59,17 +59,17 @@ class InstallerApp(App):
     Footer { background: #101a26; color: $muted; }
     #banner { height: 3; padding: 1 2; background: #101a26; color: $blue; text-style: bold; border-bottom: solid $border; }
     #workspace { height: 1fr; margin: 1 0; }
-    #sidebar { width: 27; min-width: 23; background: #111b27; border: round $border; padding: 1; }
+    #sidebar { width: 29; min-width: 25; background: #111b27; border: round $border; padding: 1; }
     #brand-title { height: 2; padding: 0 1; color: $blue; text-style: bold; }
     #brand-subtitle { height: 2; padding: 0 1; color: $muted; }
     #sidebar-title { height: 2; color: $cyan; text-style: bold; padding: 1 1 0 1; }
     #nav { height: 1fr; background: #111b27; border: none; padding: 0; }
-    #nav > ListItem { padding: 1; margin: 0 0 1 0; color: #bdcad8; background: #152231; }
-    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; border-left: tall $blue; }
+    #nav > ListItem { height: 3; padding: 1; margin: 0 0 1 0; color: #bdcad8; background: #152231; }
+    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; }
     #nav > ListItem.--selected { background: #183b3a; color: #a9f4e8; }
     #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $border; }
     #main { width: 1fr; margin-left: 1; border: round $border; background: $surface; padding: 1 2; }
-    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }
+    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }\n    ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
     #workspace-title { color: $blue; text-style: bold; height: 1; }
     #workspace-subtitle { color: $muted; height: 1; }
     .page { height: 1fr; }
@@ -93,12 +93,13 @@ class InstallerApp(App):
     #summary-actions Button { margin-right: 1; }
     Button { background: #234b68; color: #f5fbff; border: round #376b8d; }
     Button:hover { background: #2b6388; }
-    Button:focus { border: tall $cyan; }
+    Button:focus { border: round $cyan; }
     Button.-primary { background: #176e78; }
     Button.-error { background: #8b303b; border: round #b34d58; }
     Select, Input { background: #101a26; border: round $border; color: $text; }
-    Select:focus, Input:focus, Checkbox:focus, DataTable:focus { border: tall $blue; }
-    Checkbox { color: $text; }
+    Select:focus, Input:focus, DataTable:focus { border: round $blue; }
+    Checkbox { color: $text; border: none; padding: 0 1; height: 1; }
+    Checkbox:focus { border: none; background: #1d3042; color: #ffffff; }
     .muted { color: $muted; }
     DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
     DataTable > .datatable--cursor { background: #234b68; color: white; }
@@ -130,7 +131,7 @@ class InstallerApp(App):
                 yield Static("SYSTEM SETUP WORKSPACE", id="brand-subtitle")
                 yield Static("CONFIGURATION", id="sidebar-title")
                 yield ListView(
-                    *[ListItem(Label(f"{index:02d}   {label}"), id=f"nav-{key}") for index, (key, label) in enumerate(self.NAVIGATION, start=1)],
+                    *[ListItem(Label(f"{index:02d}   {short_label}"), id=f"nav-{key}") for index, ((key, _), short_label) in enumerate(zip(self.NAVIGATION, ("Overview", "Profile", "Storage", "System", "Components", "Summary")), start=1)],
                     id="nav",
                 )
                 yield Static("DETECTED HARDWARE\nScanning complete", id="sidebar-meta")
@@ -292,7 +293,6 @@ class InstallerApp(App):
             "↑ ↓ Navigate    ENTER Select    SPACE Toggle    ESC Back    F10 Exit",
             id="key-help",
         )
-        yield Footer()
 
     def on_key(self, event) -> None:
         if event.key not in {"up", "down", "left", "right"}:
