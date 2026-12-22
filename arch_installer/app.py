@@ -153,167 +153,165 @@ class InstallerApp(App):
                     yield Static("↑ ↓ Navigate   ENTER Open", id="sidebar-hint")
                 with Vertical(id="main"):
                     yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
-            with Vertical(id="main"):
-            yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
-            with ScrollableContainer(id="page-overview", classes="page"):
-                yield Static("Hardware Overview", classes="page-title")
-                yield Static(self._hardware_text(), id="hardware")
-                yield Static(
-                    "Review the detected hardware before continuing. No disks or system settings are changed on this screen.",
-                    classes="hint",
-                )
-
-            with ScrollableContainer(id="page-profile", classes="page"):
-                yield Static("Installation Profile", classes="page-title")
-                yield Static(
-                    f"Recommended profile: {self.profile}. Select the profile that best matches this computer.",
-                    classes="hint",
-                )
-                yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
-
-            with ScrollableContainer(id="page-storage", classes="page"):
-                yield Static("Disk Configuration", classes="page-title")
-                yield Static(
-                    "Choose the physical drive(s) that the installer may repartition. "
-                    "Highlight a row, then use the role buttons below to assign its purpose. "
-                    "Only drives with an assigned role will be erased.",
-                    classes="hint",
-                )
-                yield Static("TARGET DISKS", classes="section-title")
-                table = DataTable(id="disks", cursor_type="row", zebra_stripes=True)
-                table.add_columns("Install role", "Device", "Model", "Capacity", "Bus", "Serial / WWN", "Existing partitions", "Mounted at")
-                for disk in self.hw["disks"]:
-                    table.add_row(
-                        "—",
-                        disk["path"],
-                        disk["model"] or "Unknown",
-                        f"{disk['size'] / (1024**3):.1f} GiB",
-                        disk.get("transport") or "—",
-                        disk.get("serial") or disk.get("wwn") or "—",
-                        ", ".join(self._disk_partitions(disk)) or "—",
-                        ", ".join(self._disk_mountpoints(disk)) or "—",
-                        key=disk["path"],
+                with ScrollableContainer(id="page-overview", classes="page"):
+                    yield Static("Hardware Overview", classes="page-title")
+                    yield Static(self._hardware_text(), id="hardware")
+                    yield Static(
+                        "Review the detected hardware before continuing. No disks or system settings are changed on this screen.",
+                        classes="hint",
                     )
-                yield table
-                yield Static(
-                    "No role assigned. Highlight a drive above to choose what it will be used for.",
-                    id="disk-selection-status",
-                    classes="hint",
-                )
-                with Horizontal(id="disk-role-actions"):
-                    yield Button("Use as System", id="disk-role-system")
-                    yield Button("Use as Home", id="disk-role-home")
-                    yield Button("Use as Data", id="disk-role-data")
-                    yield Button("Clear role", id="disk-role-clear")
-                yield Static(
-                    "SYSTEM — Arch Linux, EFI boot and root filesystem.  HOME — optional separate /home.  "
-                    "DATA — additional storage mounted under /data. Unassigned drives are not modified.",
-                    classes="hint",
-                )
-                yield Static("Advanced storage options", classes="section-title")
-                yield Checkbox(
-                    "Enable LUKS2 encryption for root and separate /home",
-                    value=True,
-                    id="encryption-enabled",
-                )
-                yield Input(
-                    placeholder="LUKS2 passphrase (minimum 8 characters)",
-                    password=True,
-                    id="luks-passphrase",
-                )
-                yield Input(
-                    placeholder="Confirm LUKS2 passphrase",
-                    password=True,
-                    id="luks-passphrase-confirm",
-                )
-                yield Static(
-                    "Encryption protects data at rest. A separate Home disk is encrypted too; "
-                    "otherwise /home is protected by root encryption. The passphrase is never saved or logged.",
-                    classes="hint",
-                )
 
-            with ScrollableContainer(id="page-system", classes="page"):
-                yield Static("System Settings", classes="page-title")
-                yield Static("Set the computer name, user account and filesystem.", classes="hint")
-                with Horizontal(classes="field-row"):
-                    yield Input("archlinux", placeholder="Hostname", id="hostname")
-                    yield Input("user", placeholder="Username", id="username")
-                with Horizontal(classes="field-row"):
-                    yield Static("Kernel: linux-zen", id="kernel-info")
-                    yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
-                yield Static("AUR helper", classes="section-title")
-                yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
-                yield Static("User password", classes="section-title")
-                yield Input(placeholder="Enter password for the new user", password=True, id="password")
-                yield Input(placeholder="Confirm user password", password=True, id="password-confirm")
-                yield Static(
-                    "The target system will use Europe/Kyiv, en_US.UTF-8 and uk_UA.UTF-8. "
-                    "The password is never written to the installation plan or log.",
-                    classes="hint",
-                )
+                with ScrollableContainer(id="page-profile", classes="page"):
+                    yield Static("Installation Profile", classes="page-title")
+                    yield Static(
+                        f"Recommended profile: {self.profile}. Select the profile that best matches this computer.",
+                        classes="hint",
+                    )
+                    yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
 
-            with ScrollableContainer(id="page-components", classes="page"):
-                yield Static("Software Selection", classes="page-title")
-                yield Static(
-                    "Select optional software. Recommended components are preselected for the chosen profile.",
-                    classes="hint",
-                )
-                categories = list(dict.fromkeys(
-                    self.catalog.get("categories", [])
-                    + [item.get("category", "Other") for item in self.catalog["components"]]
-                ))
-                for category in categories:
-                    yield Static(category, classes="section-title")
-                    if category == "Virtualization":
-                        yield Static(
-                            "GNOME Boxes is the recommended simple interface. Choose only one frontend.",
-                            classes="hint",
+                with ScrollableContainer(id="page-storage", classes="page"):
+                    yield Static("Disk Configuration", classes="page-title")
+                    yield Static(
+                        "Choose the physical drive(s) that the installer may repartition. "
+                        "Highlight a row, then use the role buttons below to assign its purpose. "
+                        "Only drives with an assigned role will be erased.",
+                        classes="hint",
+                    )
+                    yield Static("TARGET DISKS", classes="section-title")
+                    table = DataTable(id="disks", cursor_type="row", zebra_stripes=True)
+                    table.add_columns("Install role", "Device", "Model", "Capacity", "Bus", "Serial / WWN", "Existing partitions", "Mounted at")
+                    for disk in self.hw["disks"]:
+                        table.add_row(
+                            "—",
+                            disk["path"],
+                            disk["model"] or "Unknown",
+                            f"{disk['size'] / (1024**3):.1f} GiB",
+                            disk.get("transport") or "—",
+                            disk.get("serial") or disk.get("wwn") or "—",
+                            ", ".join(self._disk_partitions(disk)) or "—",
+                            ", ".join(self._disk_mountpoints(disk)) or "—",
+                            key=disk["path"],
                         )
-                        yield Checkbox("Enable virtualization tools", value=False, id="vm-enabled")
-                        yield Select(
-                            [
-                                ("GNOME Boxes (recommended)", "vm-boxes"),
-                                ("Virtual Machine Manager", "vm-manager"),
-                                ("Cockpit Machines", "vm-cockpit"),
-                            ],
-                            value="vm-boxes",
-                            disabled=True,
-                            id="vm-frontend",
-                        )
-                        continue
-                    category_items = [
-                        item for item in self.catalog["components"]
-                        if item.get("category", "Other") == category
-                    ]
-                    if not category_items:
-                        yield Static("No verified packages in this category.", classes="muted")
-                        continue
-                    for item in category_items:
-                        checkbox = Checkbox(
-                            f"{item['name']} — {item.get('description', item['id'])}",
-                            value=item["id"] in self.default_selected,
-                            id=f"component-{item['id']}",
-                        )
-                        self.component_checks[item["id"]] = checkbox
-                        yield checkbox
+                    yield table
+                    yield Static(
+                        "No role assigned. Highlight a drive above to choose what it will be used for.",
+                        id="disk-selection-status",
+                        classes="hint",
+                    )
+                    with Horizontal(id="disk-role-actions"):
+                        yield Button("Use as System", id="disk-role-system")
+                        yield Button("Use as Home", id="disk-role-home")
+                        yield Button("Use as Data", id="disk-role-data")
+                        yield Button("Clear role", id="disk-role-clear")
+                    yield Static(
+                        "SYSTEM — Arch Linux, EFI boot and root filesystem.  HOME — optional separate /home.  "
+                        "DATA — additional storage mounted under /data. Unassigned drives are not modified.",
+                        classes="hint",
+                    )
+                    yield Static("Advanced storage options", classes="section-title")
+                    yield Checkbox(
+                        "Enable LUKS2 encryption for root and separate /home",
+                        value=True,
+                        id="encryption-enabled",
+                    )
+                    yield Input(
+                        placeholder="LUKS2 passphrase (minimum 8 characters)",
+                        password=True,
+                        id="luks-passphrase",
+                    )
+                    yield Input(
+                        placeholder="Confirm LUKS2 passphrase",
+                        password=True,
+                        id="luks-passphrase-confirm",
+                    )
+                    yield Static(
+                        "Encryption protects data at rest. A separate Home disk is encrypted too; "
+                        "otherwise /home is protected by root encryption. The passphrase is never saved or logged.",
+                        classes="hint",
+                    )
 
-            with ScrollableContainer(id="page-summary", classes="page"):
-                yield Static("Review & Install", classes="page-title")
-                yield Static("Review the complete installation plan before starting.", classes="hint")
-                yield Static("Preparing summary…", id="summary", markup=False)
-                yield Static(
-                    "WARNING: All data on selected disks will be permanently destroyed. "
-                    "Only disks listed in this plan will be modified.",
-                    id="install-warning",
-                )
-                yield Static("Installation progress", classes="section-title")
-                yield ProgressBar(total=4, show_eta=False, id="progress")
-                with Horizontal(id="summary-actions"):
-                    yield Button("Save Plan", id="save")
-                    yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
+                with ScrollableContainer(id="page-system", classes="page"):
+                    yield Static("System Settings", classes="page-title")
+                    yield Static("Set the computer name, user account and filesystem.", classes="hint")
+                    with Horizontal(classes="field-row"):
+                        yield Input("archlinux", placeholder="Hostname", id="hostname")
+                        yield Input("user", placeholder="Username", id="username")
+                    with Horizontal(classes="field-row"):
+                        yield Static("Kernel: linux-zen", id="kernel-info")
+                        yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
+                    yield Static("AUR helper", classes="section-title")
+                    yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
+                    yield Static("User password", classes="section-title")
+                    yield Input(placeholder="Enter password for the new user", password=True, id="password")
+                    yield Input(placeholder="Confirm user password", password=True, id="password-confirm")
+                    yield Static(
+                        "The target system will use Europe/Kyiv, en_US.UTF-8 and uk_UA.UTF-8. "
+                        "The password is never written to the installation plan or log.",
+                        classes="hint",
+                    )
+
+                with ScrollableContainer(id="page-components", classes="page"):
+                    yield Static("Software Selection", classes="page-title")
+                    yield Static(
+                        "Select optional software. Recommended components are preselected for the chosen profile.",
+                        classes="hint",
+                    )
+                    categories = list(dict.fromkeys(
+                        self.catalog.get("categories", [])
+                        + [item.get("category", "Other") for item in self.catalog["components"]]
+                    ))
+                    for category in categories:
+                        yield Static(category, classes="section-title")
+                        if category == "Virtualization":
+                            yield Static(
+                                "GNOME Boxes is the recommended simple interface. Choose only one frontend.",
+                                classes="hint",
+                            )
+                            yield Checkbox("Enable virtualization tools", value=False, id="vm-enabled")
+                            yield Select(
+                                [
+                                    ("GNOME Boxes (recommended)", "vm-boxes"),
+                                    ("Virtual Machine Manager", "vm-manager"),
+                                    ("Cockpit Machines", "vm-cockpit"),
+                                ],
+                                value="vm-boxes",
+                                disabled=True,
+                                id="vm-frontend",
+                            )
+                            continue
+                        category_items = [
+                            item for item in self.catalog["components"]
+                            if item.get("category", "Other") == category
+                        ]
+                        if not category_items:
+                            yield Static("No verified packages in this category.", classes="muted")
+                            continue
+                        for item in category_items:
+                            checkbox = Checkbox(
+                                f"{item['name']} — {item.get('description', item['id'])}",
+                                value=item["id"] in self.default_selected,
+                                id=f"component-{item['id']}",
+                            )
+                            self.component_checks[item["id"]] = checkbox
+                            yield checkbox
+
+                with ScrollableContainer(id="page-summary", classes="page"):
+                    yield Static("Review & Install", classes="page-title")
+                    yield Static("Review the complete installation plan before starting.", classes="hint")
+                    yield Static("Preparing summary…", id="summary", markup=False)
+                    yield Static(
+                        "WARNING: All data on selected disks will be permanently destroyed. "
+                        "Only disks listed in this plan will be modified.",
+                        id="install-warning",
+                    )
+                    yield Static("Installation progress", classes="section-title")
+                    yield ProgressBar(total=4, show_eta=False, id="progress")
+                    with Horizontal(id="summary-actions"):
+                        yield Button("Save Plan", id="save")
+                        yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
 
 
-            yield Static("↑↓ Navigate   ENTER Select   SPACE Toggle   ESC Back   F10 Exit", id="key-help")
+                yield Static("↑↓ Navigate   ENTER Select   SPACE Toggle   ESC Back   F10 Exit", id="key-help")
         with Vertical(id="install-view"):
             yield Static("INSTALLATION IN PROGRESS", id="install-title")
             yield Static("Preparing installation…", id="install-status")
