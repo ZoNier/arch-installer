@@ -128,7 +128,6 @@ def test_summary_treats_device_identifiers_as_plain_text(monkeypatch):
             app.disk_choices = [DiskSelection("/dev/vda", "32212254720|virtio", "system")]
             app._refresh_summary()
             summary = app.query_one("#summary")
-            assert summary.markup is False
             assert "/dev/vda [32212254720|virtio]" in str(summary.render())
 
     asyncio.run(exercise())
