@@ -381,9 +381,14 @@ def test_aur_helper_build_is_noninteractive_and_installed_by_root(tmp_path, monk
 
     (tmp_path / "etc/sudoers.d").mkdir(parents=True)
     calls = []
+    sudoers_seen = []
 
     def fake_run(args, **kwargs):
         calls.append((args, kwargs))
+        if args[:3] == ["arch-chroot", str(tmp_path), "visudo"]:
+            sudoers_seen.append(
+                (tmp_path / "etc/sudoers.d/99-arch-installer-aur").read_text()
+            )
         if args[-1].endswith("/build_helper.py"):
             package_dir = tmp_path / "tmp/arch-installer-aur/yay"
             package_dir.mkdir(parents=True, exist_ok=True)
@@ -395,6 +400,10 @@ def test_aur_helper_build_is_noninteractive_and_installed_by_root(tmp_path, monk
         str(tmp_path), "installer", "yay", ["sublime-text-4"]
     )
     assert warnings == []
+    assert len(sudoers_seen) == 1
+    assert "Defaults:installer !authenticate" in sudoers_seen[0]
+    assert "installer ALL=(root) NOPASSWD: /usr/bin/pacman" in sudoers_seen[0]
+    assert "NOPASSWD: ALL" not in sudoers_seen[0]
     build_script = (tmp_path / "tmp/arch-installer-aur/build_helper.py").read_text()
     assert "makepkg" in build_script
     assert "'-s', '--noconfirm'" in build_script
