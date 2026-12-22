@@ -348,7 +348,7 @@ class InstallerApp(App):
             "summary": "Validate the plan before destructive operations",
         }
         self.query_one("#workspace-header", Static).update(
-            f"{page_index:02d} / 06   {page_label}\\n{descriptions[page]}"
+            f"{page_index:02d} / 06   {page_label}\n{descriptions[page]}"
         )
         self._refresh_summary()
         if page == "storage":
