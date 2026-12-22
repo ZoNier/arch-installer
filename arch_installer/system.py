@@ -285,7 +285,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
         "blockdev", "udevadm", "mount", "findmnt", "blkid", "bootctl",
-        "systemctl",
+        "systemctl", "cryptsetup",
     ]
     missing = [name for name in required if shutil.which(name) is None]
     if missing:
@@ -390,6 +390,84 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     warnings.extend(package_warnings)
     return list(dict.fromkeys(warnings))
 
+
+
+def _crypt_backing_device(mapper_name: str) -> str:
+    result = run(["cryptsetup", "status", mapper_name])
+    match = re.search(r"(?m)^\s*device:\s*(\S+)\s*$", result.stdout)
+    if not match:
+        raise RuntimeError(f"Could not determine the backing device for {mapper_name}.")
+    return match.group(1)
+
+
+def _luks_uuid(mapper_name: str) -> str:
+    device = _crypt_backing_device(mapper_name)
+    result = run(["cryptsetup", "luksUUID", device])
+    value = result.stdout.strip()
+    if not re.fullmatch(r"[0-9a-fA-F-]{32,36}", value):
+        raise RuntimeError(f"Could not determine a valid LUKS UUID for {mapper_name}.")
+    return value
+
+
+def _configure_luks_initramfs(root: str, target: Path, *, separate_home: bool) -> str:
+    config = target / "etc/mkinitcpio.conf"
+    if not config.is_file():
+        raise RuntimeError("LUKS2 is enabled but /etc/mkinitcpio.conf is missing.")
+    text = config.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
+    if not match:
+        raise RuntimeError("Could not safely locate the HOOKS array for LUKS2.")
+    hooks = match.group(1).split()
+    if "systemd" not in hooks:
+        raise RuntimeError("LUKS2 setup requires the systemd mkinitcpio hook.")
+    if "sd-encrypt" not in hooks:
+        insert_at = hooks.index("block") + 1 if "block" in hooks else hooks.index("systemd") + 1
+        hooks.insert(insert_at, "sd-encrypt")
+    replacement = "HOOKS=(" + " ".join(hooks) + ")"
+    text = text[:match.start()] + replacement + text[match.end():]
+    config.write_text(text, encoding="utf-8")
+
+    root_uuid = _luks_uuid("cryptroot")
+    crypttab_lines = []
+    if separate_home:
+        home_uuid = _luks_uuid("crypthome")
+        crypttab_lines.append(
+            f"crypthome UUID={home_uuid} none luks,x-initrd.attach\n"
+        )
+    _write(target, "/etc/crypttab", "".join(crypttab_lines))
+    run(["arch-chroot", root, "mkinitcpio", "-P"], stream_output=True)
+    return root_uuid
+
+
+def _configure_desktop_appearance(target: Path, root: str) -> None:
+    """Set system-wide GNOME defaults for the first login of every user."""
+    icons = target / "usr/share/icons"
+    themes = target / "usr/share/themes"
+    icon_theme = "Papirus-Dark" if (icons / "Papirus-Dark").is_dir() else "Adwaita"
+    cursor_theme = "Adwaita"
+    for candidate in sorted(icons.iterdir()) if icons.is_dir() else []:
+        if candidate.is_dir() and "qogir" in candidate.name.lower() and (candidate / "cursors").is_dir():
+            cursor_theme = candidate.name
+            break
+    gtk_theme = "adw-gtk3-dark" if (themes / "adw-gtk3-dark").is_dir() else "Adwaita"
+    _write(
+        target,
+        "/etc/dconf/db/local.d/00-appearance",
+        "[org/gnome/desktop/interface]\n"
+        "color-scheme='prefer-dark'\n"
+        f"gtk-theme='{gtk_theme}'\n"
+        f"icon-theme='{icon_theme}'\n"
+        f"cursor-theme='{cursor_theme}'\n",
+    )
+    _write(
+        target,
+        "/etc/gtk-3.0/settings.ini",
+        "[Settings]\n"
+        f"gtk-theme-name={gtk_theme}\n"
+        f"gtk-icon-theme-name={icon_theme}\n"
+        "gtk-application-prefer-dark-theme=1\n",
+    )
+    run(["arch-chroot", root, "dconf", "update"])
 
 
 def _configure_keyboard(target: Path, plan: InstallPlan) -> None:
@@ -519,7 +597,7 @@ def install_target(
             f"sources=[{sources}]\n"
             "xkb-options=['grp:win_space_toggle']\n",
         )
-        run(["arch-chroot", root, "dconf", "update"])
+        _configure_desktop_appearance(target, root)
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--shell", "/bin/bash", "--groups", "wheel", plan.username])
@@ -554,6 +632,13 @@ def install_target(
 
     if progress_callback:
         progress_callback(90, "Core services configured.")
+
+    root_luks_uuid = None
+    if plan.encryption_enabled:
+        separate_home = any(disk.role == "home" for disk in plan.disks)
+        root_luks_uuid = _configure_luks_initramfs(
+            root, target, separate_home=separate_home
+        )
 
     optional_services = _selected_services(plan)
     for service in optional_services:
@@ -632,7 +717,10 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + f"options root=UUID={root_uuid} rw"
+        + (
+            f"options rd.luks.name=UUID={root_luks_uuid}=cryptroot root=/dev/mapper/cryptroot rw"
+            if root_luks_uuid else f"options root=UUID={root_uuid} rw"
+        )
         + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
         + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
     )
