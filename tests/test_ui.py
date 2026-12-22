@@ -172,11 +172,17 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
             assert "ARCH LINUX INSTALLER" in str(app.query_one("#brand").render())
-            assert app.query_one("#nav-overview", ListItem)
+            assert app.query_one("#nav-overview", ListItem).has_class("active")
+            initial_header = str(app.query_one("#workspace-header").render())
+            assert "HARDWARE OVERVIEW" in initial_header
+            assert "Review detected system components" in initial_header
+            assert "\\n" not in initial_header
             app.show_page("storage")
             header = str(app.query_one("#workspace-header").render())
             assert "03 / 06   DISK CONFIGURATION" in header
             assert "Assign disks and configure encryption" in header
+            assert app.query_one("#nav-storage", ListItem).has_class("active")
+            assert not app.query_one("#nav-overview", ListItem).has_class("active")
 
     asyncio.run(exercise())
 
