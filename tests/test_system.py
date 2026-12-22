@@ -468,7 +468,7 @@ def test_modemmanager_fcc_unlock_preserves_existing_links_and_reports_missing_sc
 
     warnings = _configure_modemmanager_fcc_unlock(tmp_path)
     assert warnings
-    assert existing.readlink() == Path("/custom/unlock-script")
+    assert str(existing.readlink()) == "/custom/unlock-script"
 
 
 def test_plymouth_boot_options_suppress_kernel_and_systemd_status():
