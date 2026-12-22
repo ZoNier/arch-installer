@@ -433,7 +433,9 @@ def test_boot_options_use_sd_encrypt_uuid_without_uuid_prefix():
     )
     assert encrypted == (
         "rd.luks.name=11111111-2222-3333-4444-555555555555=cryptroot "
-        "root=/dev/mapper/cryptroot rw nvidia_drm.modeset=1 quiet splash"
+        "root=/dev/mapper/cryptroot rw nvidia_drm.modeset=1 quiet splash "
+        "loglevel=3 systemd.show_status=false rd.systemd.show_status=false "
+        "udev.log_level=3 rd.udev.log_level=3 vt.global_cursor_default=0"
     )
     assert "rd.luks.name=UUID=" not in encrypted
     assert _boot_options("filesystem-uuid") == "root=UUID=filesystem-uuid rw"
