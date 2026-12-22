@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-from textual.widgets import Checkbox, DataTable, RichLog, Select
+from textual.widgets import Checkbox, DataTable, Label, RichLog, Select
 
 from arch_installer import app as app_module
 
@@ -185,8 +185,8 @@ def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypa
         async with app.run_test(size=(140, 50)):
             items = list(app.query("#nav ListItem"))
             assert len(items) == 6
-            assert "02   Profile" in str(items[1].render())
-            assert "03   Storage" in str(items[2].render())
+            assert "02   Profile" in str(items[1].query_one(Label).renderable)
+            assert "03   Storage" in str(items[2].query_one(Label).renderable)
             assert not app.query("Footer")
             assert app.query_one("#key-help")
 
