@@ -181,7 +181,7 @@ def test_luks_format_and_open_use_stdin_for_passphrase(monkeypatch):
     assert calls[0][0][:4] == ["cryptsetup", "luksFormat", "--type", "luks2"]
     assert calls[0][1]["input_text"] == "correct horse battery\n"
     assert calls[1][0] == ["cryptsetup", "open", "--key-file", "-", "/dev/sda2", "cryptroot"]
-    assert calls[1][1]["input_text"] == "correct horse battery\\n"
+    assert calls[1][1]["input_text"] == "correct horse battery\n"
     assert all("correct horse battery" not in " ".join(args) for args, _ in calls)
 
 
