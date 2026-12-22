@@ -45,70 +45,74 @@ class InstallerApp(App):
     )
 
     CSS = """
-    $bg: #0a1017;
-    $surface: #101a25;
-    $surface-2: #162332;
-    $line: #26394b;
-    $text: #e6edf5;
-    $muted: #8da1b5;
-    $accent: #62bdf3;
-    $accent-bg: #17364b;
-    $teal: #4bd0c2;
-    Screen { background: $bg; color: $text; }
+    $bg: #091321;
+    $surface: #0d1d30;
+    $surface-raised: #132840;
+    $line: #34445a;
+    $text: #e8e6e2;
+    $muted: #91a0b2;
+    $cyan: #59f0d2;
+    $purple: #d477f5;
+    Screen { background: #20232a; color: $text; }
     Header { display: none; }
-    Footer { background: $surface; color: $muted; }
-    #banner { height: 3; padding: 1 2; background: $surface; color: $text; text-style: bold; border-bottom: solid $line; }
-    #workspace { height: 1fr; margin: 0 1; }
-    #main { width: 1fr; padding: 1 2; background: $bg; }
-    #nav { height: 3; padding: 0 1; margin: 0 1; background: $surface; border-bottom: solid $line; }
-    #nav Button { width: 1fr; min-width: 12; height: 3; margin: 0 1 0 0; padding: 0 1; color: $muted; background: transparent; border: none; }
-    #nav Button:focus { color: #ffffff; background: $accent-bg; border-bottom: tall $accent; text-style: bold; }
-    #nav Button.active { color: $accent; background: $accent-bg; text-style: bold; }
-    #workspace-header { height: 3; margin: 0 0 1 0; padding: 0 1; color: $muted; border-bottom: solid $line; }
+    Footer { display: none; }
+    #window { height: 1fr; margin: 1 1; border: round #62666f; background: $surface; }
+    #titlebar { height: 3; padding: 1 2; background: #292b30; color: $text; text-align: center; text-style: bold; }
+    #traffic { width: 12; color: #ff625b; }
+    #brand { width: 1fr; color: $cyan; text-style: bold; }
+    #version { width: 1fr; color: $muted; }
+    #workspace { height: 1fr; padding: 1; background: $surface; }
+    #sidebar { width: 30; min-width: 25; height: 1fr; margin-right: 1; padding: 1; border: round #8e4cb4; background: $surface; }
+    #sidebar-heading { height: 2; color: $purple; text-style: bold; padding: 0 1; }
+    #nav { height: 1fr; background: $surface; border: none; }
+    #nav > ListItem { height: 3; padding: 1; color: $muted; background: $surface; }
+    #nav > ListItem.--highlight { color: #ffffff; background: #24435a; text-style: bold; }
+    #nav:focus > ListItem.--highlight { color: #071a25; background: $cyan; text-style: bold; }
+    #nav > ListItem.active { color: $cyan; background: #173b4b; text-style: bold; }
+    #sidebar-hint { height: 3; color: $muted; border-top: solid $line; padding-top: 1; }
+    #main { width: 1fr; height: 1fr; padding: 1 1 0 1; border: round #8e4cb4; background: $surface; }
+    #workspace-header { height: 3; color: $purple; padding: 0 1; border-bottom: solid $line; text-style: bold; }
     ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
-    .page { height: 1fr; padding: 1 1; }
-    .page-title { height: 2; color: $text; text-style: bold; }
+    .page { height: 1fr; padding: 1; }
+    .page-title { height: 2; color: $cyan; text-style: bold; }
     .hint { color: $muted; padding-bottom: 1; }
-    .section-title { color: $teal; text-style: bold; padding-top: 1; }
+    .section-title { color: $purple; text-style: bold; padding-top: 1; }
     .field-row { height: auto; margin-bottom: 1; }
     .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
-    #hardware, #summary { height: auto; padding: 1 2; background: $surface; border: round $line; }
-    #disks { height: 1fr; min-height: 8; background: $surface; border: round $line; }
-    #disks:focus { border: round $accent; }
-    #disks > .datatable--header { color: $teal; background: #1b2b3a; text-style: bold; }
-    #disks > .datatable--cursor { color: #ffffff; background: #245779; text-style: bold; }
+    #hardware, #summary { height: auto; padding: 1 2; background: $surface-raised; border: round $line; }
+    #disks { height: 1fr; min-height: 8; background: $surface-raised; border: round $line; }
+    #disks:focus { border: round $cyan; }
+    #disks > .datatable--header { color: $cyan; background: #1b344b; text-style: bold; }
+    #disks > .datatable--cursor { color: #071a25; background: $cyan; text-style: bold; }
     #disk-role-actions { height: 3; margin-bottom: 1; }
     #disk-role-actions Button { margin-right: 1; min-width: 14; }
     #disk-selection-status { height: 2; padding-top: 1; color: $muted; }
     #install-warning { height: auto; padding: 1; color: #ffdca0; background: #302719; border: round #80643b; }
     #progress { height: 1; margin: 1 0; }
-    #install-view { height: 1fr; margin: 1 2; padding: 1 2; background: $surface; border: round $line; }
-    #install-title { padding-bottom: 1; color: $teal; text-style: bold; }
+    #install-view { height: 1fr; margin: 1; padding: 1 2; background: $surface; border: round $line; }
+    #install-title { padding-bottom: 1; color: $cyan; text-style: bold; }
     #install-status { height: auto; padding-bottom: 1; color: $text; }
-    #install-percent { height: 1; color: $teal; text-style: bold; }
-    #install-log { height: 1fr; padding: 0 1; background: #080d13; border: round $line; }
+    #install-percent { height: 1; color: $cyan; text-style: bold; }
+    #install-log { height: 1fr; padding: 0 1; background: #08111e; border: round $line; }
     #install-result { height: auto; padding-top: 1; }
     #key-help { height: 1; padding-left: 2; color: $muted; background: $surface; }
     #summary-actions { height: auto; margin-top: 1; }
     #summary-actions Button { margin-right: 1; }
-    Button { min-height: 3; color: $text; background: #1b3549; border: round #31536c; }
-    Button:hover { color: #ffffff; background: #244b67; }
-    Button:focus { color: #ffffff; background: #245779; border: round $accent; text-style: bold; }
-    Button.-primary { color: #ffffff; background: #176e78; }
+    Button { min-height: 3; color: $text; background: #20364c; border: round #425a72; }
+    Button:hover { color: #ffffff; background: #2b4c67; }
+    Button:focus { color: #071a25; background: $cyan; border: round $cyan; text-style: bold; }
+    Button.-primary { color: #071a25; background: $cyan; }
     Button.-error { color: #ffffff; background: #842f3a; border: round #a94753; }
-    Button.-error:focus { background: #a83a48; border: round #ffd0d0; }
     Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
-    Select:focus, Input:focus { color: #ffffff; background: #14283a; border: round $accent; }
-    SelectOverlay { color: $text; background: $surface-2; border: round $accent; }
-    SelectOverlay > OptionList { color: $text; background: $surface-2; border: none; scrollbar-size-vertical: 0; }
-    OptionList > .option-list--option { color: $text; background: $surface-2; }
-    OptionList > .option-list--option-highlighted { color: #ffffff; background: #245779; text-style: bold; }
-    Checkbox { width: 1fr; height: 3; margin: 0 0 1 0; padding: 1 1; color: $text; background: transparent; border: round transparent; }
+    Select:focus, Input:focus { color: #ffffff; background: #14283a; border: round $cyan; }
+    SelectOverlay { color: $text; background: $surface-raised; border: round $purple; }
+    SelectOverlay > OptionList { color: $text; background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
+    OptionList > .option-list--option-highlighted { color: #071a25; background: $cyan; text-style: bold; }
+    Checkbox { width: 1fr; height: 3; margin: 0 0 1 0; padding: 1; color: $text; background: transparent; border: round transparent; }
     Checkbox:hover { background: #142433; }
-    Checkbox:focus { color: #ffffff; background: #142d40; border: round $accent; text-style: bold; }
-    Checkbox.-on { color: #b9eee6; }
-    Checkbox.-on:focus { color: #ffffff; background: #164044; border: round $teal; text-style: bold; }
-    .muted { color: $muted; }
+    Checkbox:focus { color: #ffffff; background: #142d40; border: round $cyan; text-style: bold; }
+    Checkbox.-on { color: $cyan; }
+    Checkbox.-on:focus { color: #071a25; background: $cyan; border: round $cyan; text-style: bold; }
     """
 
     def __init__(self):
@@ -130,171 +134,186 @@ class InstallerApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static("ARCH LINUX  /  INSTALLER                                      GUIDED SETUP", id="banner")
-        with Vertical(id="workspace"):
-            with Horizontal(id="nav"):
-                for index, (key, label) in enumerate(self.NAVIGATION, start=1):
-                    classes = "active" if key == self.active_page else ""
-                    yield Button(f"{index:02d}  {label}", id=f"nav-{key}", classes=classes)
+        with Vertical(id="window"):
+            with Horizontal(id="titlebar"):
+                yield Static("● ● ●", id="traffic")
+                yield Static("ARCH LINUX INSTALLER", id="brand")
+                yield Static("guided setup  •  2.4.0", id="version")
+            with Horizontal(id="workspace"):
+                with Vertical(id="sidebar"):
+                    yield Static("INSTALLATION", id="sidebar-heading")
+                    yield ListView(
+                        *[
+                            ListItem(Label(f"{index:02d}   {label}"), id=f"nav-{key}",
+                                     classes="active" if key == self.active_page else "")
+                            for index, (key, label) in enumerate(self.NAVIGATION, start=1)
+                        ],
+                        id="nav",
+                    )
+                    yield Static("↑ ↓ Navigate   ENTER Open", id="sidebar-hint")
+                with Vertical(id="main"):
+                    yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
             with Vertical(id="main"):
-                yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
-                with ScrollableContainer(id="page-overview", classes="page"):
-                    yield Static("Hardware Overview", classes="page-title")
-                    yield Static(self._hardware_text(), id="hardware")
-                    yield Static(
-                        "Review the detected hardware before continuing. No disks or system settings are changed on this screen.",
-                        classes="hint",
-                    )
+            yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
+            with ScrollableContainer(id="page-overview", classes="page"):
+                yield Static("Hardware Overview", classes="page-title")
+                yield Static(self._hardware_text(), id="hardware")
+                yield Static(
+                    "Review the detected hardware before continuing. No disks or system settings are changed on this screen.",
+                    classes="hint",
+                )
 
-                with ScrollableContainer(id="page-profile", classes="page"):
-                    yield Static("Installation Profile", classes="page-title")
-                    yield Static(
-                        f"Recommended profile: {self.profile}. Select the profile that best matches this computer.",
-                        classes="hint",
-                    )
-                    yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
+            with ScrollableContainer(id="page-profile", classes="page"):
+                yield Static("Installation Profile", classes="page-title")
+                yield Static(
+                    f"Recommended profile: {self.profile}. Select the profile that best matches this computer.",
+                    classes="hint",
+                )
+                yield Select([(p, p) for p in PROFILES], value=self.profile, id="profile")
 
-                with ScrollableContainer(id="page-storage", classes="page"):
-                    yield Static("Disk Configuration", classes="page-title")
-                    yield Static(
-                        "Choose the physical drive(s) that the installer may repartition. "
-                        "Highlight a row, then use the role buttons below to assign its purpose. "
-                        "Only drives with an assigned role will be erased.",
-                        classes="hint",
+            with ScrollableContainer(id="page-storage", classes="page"):
+                yield Static("Disk Configuration", classes="page-title")
+                yield Static(
+                    "Choose the physical drive(s) that the installer may repartition. "
+                    "Highlight a row, then use the role buttons below to assign its purpose. "
+                    "Only drives with an assigned role will be erased.",
+                    classes="hint",
+                )
+                yield Static("TARGET DISKS", classes="section-title")
+                table = DataTable(id="disks", cursor_type="row", zebra_stripes=True)
+                table.add_columns("Install role", "Device", "Model", "Capacity", "Bus", "Serial / WWN", "Existing partitions", "Mounted at")
+                for disk in self.hw["disks"]:
+                    table.add_row(
+                        "—",
+                        disk["path"],
+                        disk["model"] or "Unknown",
+                        f"{disk['size'] / (1024**3):.1f} GiB",
+                        disk.get("transport") or "—",
+                        disk.get("serial") or disk.get("wwn") or "—",
+                        ", ".join(self._disk_partitions(disk)) or "—",
+                        ", ".join(self._disk_mountpoints(disk)) or "—",
+                        key=disk["path"],
                     )
-                    yield Static("TARGET DISKS", classes="section-title")
-                    table = DataTable(id="disks", cursor_type="row", zebra_stripes=True)
-                    table.add_columns("Install role", "Device", "Model", "Capacity", "Bus", "Serial / WWN", "Existing partitions", "Mounted at")
-                    for disk in self.hw["disks"]:
-                        table.add_row(
-                            "—",
-                            disk["path"],
-                            disk["model"] or "Unknown",
-                            f"{disk['size'] / (1024**3):.1f} GiB",
-                            disk.get("transport") or "—",
-                            disk.get("serial") or disk.get("wwn") or "—",
-                            ", ".join(self._disk_partitions(disk)) or "—",
-                            ", ".join(self._disk_mountpoints(disk)) or "—",
-                            key=disk["path"],
+                yield table
+                yield Static(
+                    "No role assigned. Highlight a drive above to choose what it will be used for.",
+                    id="disk-selection-status",
+                    classes="hint",
+                )
+                with Horizontal(id="disk-role-actions"):
+                    yield Button("Use as System", id="disk-role-system")
+                    yield Button("Use as Home", id="disk-role-home")
+                    yield Button("Use as Data", id="disk-role-data")
+                    yield Button("Clear role", id="disk-role-clear")
+                yield Static(
+                    "SYSTEM — Arch Linux, EFI boot and root filesystem.  HOME — optional separate /home.  "
+                    "DATA — additional storage mounted under /data. Unassigned drives are not modified.",
+                    classes="hint",
+                )
+                yield Static("Advanced storage options", classes="section-title")
+                yield Checkbox(
+                    "Enable LUKS2 encryption for root and separate /home",
+                    value=True,
+                    id="encryption-enabled",
+                )
+                yield Input(
+                    placeholder="LUKS2 passphrase (minimum 8 characters)",
+                    password=True,
+                    id="luks-passphrase",
+                )
+                yield Input(
+                    placeholder="Confirm LUKS2 passphrase",
+                    password=True,
+                    id="luks-passphrase-confirm",
+                )
+                yield Static(
+                    "Encryption protects data at rest. A separate Home disk is encrypted too; "
+                    "otherwise /home is protected by root encryption. The passphrase is never saved or logged.",
+                    classes="hint",
+                )
+
+            with ScrollableContainer(id="page-system", classes="page"):
+                yield Static("System Settings", classes="page-title")
+                yield Static("Set the computer name, user account and filesystem.", classes="hint")
+                with Horizontal(classes="field-row"):
+                    yield Input("archlinux", placeholder="Hostname", id="hostname")
+                    yield Input("user", placeholder="Username", id="username")
+                with Horizontal(classes="field-row"):
+                    yield Static("Kernel: linux-zen", id="kernel-info")
+                    yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
+                yield Static("AUR helper", classes="section-title")
+                yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
+                yield Static("User password", classes="section-title")
+                yield Input(placeholder="Enter password for the new user", password=True, id="password")
+                yield Input(placeholder="Confirm user password", password=True, id="password-confirm")
+                yield Static(
+                    "The target system will use Europe/Kyiv, en_US.UTF-8 and uk_UA.UTF-8. "
+                    "The password is never written to the installation plan or log.",
+                    classes="hint",
+                )
+
+            with ScrollableContainer(id="page-components", classes="page"):
+                yield Static("Software Selection", classes="page-title")
+                yield Static(
+                    "Select optional software. Recommended components are preselected for the chosen profile.",
+                    classes="hint",
+                )
+                categories = list(dict.fromkeys(
+                    self.catalog.get("categories", [])
+                    + [item.get("category", "Other") for item in self.catalog["components"]]
+                ))
+                for category in categories:
+                    yield Static(category, classes="section-title")
+                    if category == "Virtualization":
+                        yield Static(
+                            "GNOME Boxes is the recommended simple interface. Choose only one frontend.",
+                            classes="hint",
                         )
-                    yield table
-                    yield Static(
-                        "No role assigned. Highlight a drive above to choose what it will be used for.",
-                        id="disk-selection-status",
-                        classes="hint",
-                    )
-                    with Horizontal(id="disk-role-actions"):
-                        yield Button("Use as System", id="disk-role-system")
-                        yield Button("Use as Home", id="disk-role-home")
-                        yield Button("Use as Data", id="disk-role-data")
-                        yield Button("Clear role", id="disk-role-clear")
-                    yield Static(
-                        "SYSTEM — Arch Linux, EFI boot and root filesystem.  HOME — optional separate /home.  "
-                        "DATA — additional storage mounted under /data. Unassigned drives are not modified.",
-                        classes="hint",
-                    )
-                    yield Static("Advanced storage options", classes="section-title")
-                    yield Checkbox(
-                        "Enable LUKS2 encryption for root and separate /home",
-                        value=True,
-                        id="encryption-enabled",
-                    )
-                    yield Input(
-                        placeholder="LUKS2 passphrase (minimum 8 characters)",
-                        password=True,
-                        id="luks-passphrase",
-                    )
-                    yield Input(
-                        placeholder="Confirm LUKS2 passphrase",
-                        password=True,
-                        id="luks-passphrase-confirm",
-                    )
-                    yield Static(
-                        "Encryption protects data at rest. A separate Home disk is encrypted too; "
-                        "otherwise /home is protected by root encryption. The passphrase is never saved or logged.",
-                        classes="hint",
-                    )
+                        yield Checkbox("Enable virtualization tools", value=False, id="vm-enabled")
+                        yield Select(
+                            [
+                                ("GNOME Boxes (recommended)", "vm-boxes"),
+                                ("Virtual Machine Manager", "vm-manager"),
+                                ("Cockpit Machines", "vm-cockpit"),
+                            ],
+                            value="vm-boxes",
+                            disabled=True,
+                            id="vm-frontend",
+                        )
+                        continue
+                    category_items = [
+                        item for item in self.catalog["components"]
+                        if item.get("category", "Other") == category
+                    ]
+                    if not category_items:
+                        yield Static("No verified packages in this category.", classes="muted")
+                        continue
+                    for item in category_items:
+                        checkbox = Checkbox(
+                            f"{item['name']} — {item.get('description', item['id'])}",
+                            value=item["id"] in self.default_selected,
+                            id=f"component-{item['id']}",
+                        )
+                        self.component_checks[item["id"]] = checkbox
+                        yield checkbox
 
-                with ScrollableContainer(id="page-system", classes="page"):
-                    yield Static("System Settings", classes="page-title")
-                    yield Static("Set the computer name, user account and filesystem.", classes="hint")
-                    with Horizontal(classes="field-row"):
-                        yield Input("archlinux", placeholder="Hostname", id="hostname")
-                        yield Input("user", placeholder="Username", id="username")
-                    with Horizontal(classes="field-row"):
-                        yield Static("Kernel: linux-zen", id="kernel-info")
-                        yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
-                    yield Static("AUR helper", classes="section-title")
-                    yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
-                    yield Static("User password", classes="section-title")
-                    yield Input(placeholder="Enter password for the new user", password=True, id="password")
-                    yield Input(placeholder="Confirm user password", password=True, id="password-confirm")
-                    yield Static(
-                        "The target system will use Europe/Kyiv, en_US.UTF-8 and uk_UA.UTF-8. "
-                        "The password is never written to the installation plan or log.",
-                        classes="hint",
-                    )
+            with ScrollableContainer(id="page-summary", classes="page"):
+                yield Static("Review & Install", classes="page-title")
+                yield Static("Review the complete installation plan before starting.", classes="hint")
+                yield Static("Preparing summary…", id="summary", markup=False)
+                yield Static(
+                    "WARNING: All data on selected disks will be permanently destroyed. "
+                    "Only disks listed in this plan will be modified.",
+                    id="install-warning",
+                )
+                yield Static("Installation progress", classes="section-title")
+                yield ProgressBar(total=4, show_eta=False, id="progress")
+                with Horizontal(id="summary-actions"):
+                    yield Button("Save Plan", id="save")
+                    yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
 
-                with ScrollableContainer(id="page-components", classes="page"):
-                    yield Static("Software Selection", classes="page-title")
-                    yield Static(
-                        "Select optional software. Recommended components are preselected for the chosen profile.",
-                        classes="hint",
-                    )
-                    categories = list(dict.fromkeys(
-                        self.catalog.get("categories", [])
-                        + [item.get("category", "Other") for item in self.catalog["components"]]
-                    ))
-                    for category in categories:
-                        yield Static(category, classes="section-title")
-                        if category == "Virtualization":
-                            yield Static(
-                                "GNOME Boxes is the recommended simple interface. Choose only one frontend.",
-                                classes="hint",
-                            )
-                            yield Checkbox("Enable virtualization tools", value=False, id="vm-enabled")
-                            yield Select(
-                                [
-                                    ("GNOME Boxes (recommended)", "vm-boxes"),
-                                    ("Virtual Machine Manager", "vm-manager"),
-                                    ("Cockpit Machines", "vm-cockpit"),
-                                ],
-                                value="vm-boxes",
-                                disabled=True,
-                                id="vm-frontend",
-                            )
-                            continue
-                        category_items = [
-                            item for item in self.catalog["components"]
-                            if item.get("category", "Other") == category
-                        ]
-                        if not category_items:
-                            yield Static("No verified packages in this category.", classes="muted")
-                            continue
-                        for item in category_items:
-                            checkbox = Checkbox(
-                                f"{item['name']} — {item.get('description', item['id'])}",
-                                value=item["id"] in self.default_selected,
-                                id=f"component-{item['id']}",
-                            )
-                            self.component_checks[item["id"]] = checkbox
-                            yield checkbox
 
-                with ScrollableContainer(id="page-summary", classes="page"):
-                    yield Static("Review & Install", classes="page-title")
-                    yield Static("Review the complete installation plan before starting.", classes="hint")
-                    yield Static("Preparing summary…", id="summary", markup=False)
-                    yield Static(
-                        "WARNING: All data on selected disks will be permanently destroyed. "
-                        "Only disks listed in this plan will be modified.",
-                        id="install-warning",
-                    )
-                    yield Static("Installation progress", classes="section-title")
-                    yield ProgressBar(total=4, show_eta=False, id="progress")
-                    with Horizontal(id="summary-actions"):
-                        yield Button("Save Plan", id="save")
-                        yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
-
+            yield Static("↑↓ Navigate   ENTER Select   SPACE Toggle   ESC Back   F10 Exit", id="key-help")
         with Vertical(id="install-view"):
             yield Static("INSTALLATION IN PROGRESS", id="install-title")
             yield Static("Preparing installation…", id="install-status")
@@ -332,7 +351,7 @@ class InstallerApp(App):
     def on_mount(self) -> None:
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == self.active_page
-        self.query_one("#nav-overview", Button).focus()
+        self.query_one("#nav", ListView).focus()
         self.query_one("#install-view").display = False
         self._refresh_summary()
 
@@ -340,8 +359,8 @@ class InstallerApp(App):
         if page not in dict(self.NAVIGATION):
             return
         self.active_page = page
-        for key, _ in self.NAVIGATION:
-            self.query_one(f"#nav-{key}", Button).set_class(key == page, "active")
+        nav = self.query_one("#nav", ListView)
+        nav.index = [key for key, _ in self.NAVIGATION].index(page)
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == page
         page_index = [key for key, _ in self.NAVIGATION].index(page) + 1
@@ -369,14 +388,14 @@ class InstallerApp(App):
         elif page == "summary":
             self.query_one("#save", Button).focus()
         else:
-            self.query_one(f"#nav-{page}", Button).focus()
+            self.query_one("#nav", ListView).focus()
 
     def action_go_back(self) -> None:
         if self.install_active:
             return
-        nav = self.query_one("#nav")
-        if not str(self.focused.id if self.focused else "").startswith("nav-"):
-            self.query_one(f"#nav-{self.active_page}", Button).focus()
+        nav = self.query_one("#nav", ListView)
+        if self.focused is not nav:
+            nav.focus()
             return
         order = [key for key, _ in self.NAVIGATION]
         index = order.index(self.active_page)
@@ -580,6 +599,12 @@ class InstallerApp(App):
             except (StopIteration, Exception):
                 pass
         table.focus()
+
+    def on_list_view_selected(self, event: ListView.Selected) -> None:
+        item_id = event.item.id or ""
+        page = item_id.removeprefix("nav-")
+        if page in dict(self.NAVIGATION):
+            self.show_page(page)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "quit":
