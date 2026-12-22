@@ -45,58 +45,50 @@ class InstallerApp(App):
     )
 
     CSS = """
-    $bg: #0b1118;
-    $panel: #111b27;
-    $panel-raised: #172433;
-    $line: #293b4d;
+    $bg: #0a1017;
+    $surface: #101a25;
+    $surface-2: #162332;
+    $line: #26394b;
     $text: #e6edf5;
-    $muted: #8fa2b5;
-    $accent: #56b8f5;
-    $accent-soft: #19384d;
-    $teal: #43c9bd;
-
+    $muted: #8da1b5;
+    $accent: #62bdf3;
+    $accent-bg: #17364b;
+    $teal: #4bd0c2;
     Screen { background: $bg; color: $text; }
-    Header { background: #101a25; color: $text; }
-    Footer { background: #101a25; color: $muted; }
-    #banner { height: 2; padding: 0 2; background: #101a25; color: $accent; text-style: bold; }
-    #workspace { height: 1fr; margin: 1 1 0 1; }
-    #sidebar { width: 26; min-width: 22; background: $panel; border: round $line; padding: 1; }
-    #brand-title { height: 1; padding: 0 1; color: $accent; text-style: bold; }
-    #brand-subtitle { height: 1; padding: 0 1; color: $muted; }
-    #sidebar-title { height: 2; padding: 1 1 0 1; color: $muted; text-style: bold; }
-    #nav { height: 1fr; background: $panel; border: none; padding: 0; }
-    #nav > ListItem { height: 3; margin: 0 0 1 0; padding: 1; color: #b7c5d3; background: #152230; }
-    #nav > ListItem.--highlight { color: #ffffff; background: $accent-soft; text-style: bold; }
-    #nav:focus > ListItem.--highlight { color: #ffffff; background: #245779; }
-    #nav > ListItem.--selected { color: #b8f1e9; background: #173a39; }
-    #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $line; }
-    #main { width: 1fr; margin-left: 1; padding: 1 2; background: $panel; border: round $line; }
-    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $line; }
+    Header { display: none; }
+    Footer { background: $surface; color: $muted; }
+    #banner { height: 3; padding: 1 2; background: $surface; color: $text; text-style: bold; border-bottom: solid $line; }
+    #workspace { height: 1fr; margin: 0 1; }
+    #main { width: 1fr; padding: 1 2; background: $bg; }
+    #nav { height: 3; padding: 0 1; margin: 0 1; background: $surface; border-bottom: solid $line; }
+    #nav Button { width: 1fr; min-width: 12; height: 3; margin: 0 1 0 0; padding: 0 1; color: $muted; background: transparent; border: none; }
+    #nav Button:focus { color: #ffffff; background: $accent-bg; border-bottom: tall $accent; text-style: bold; }
+    #nav Button.active { color: $accent; background: $accent-bg; text-style: bold; }
+    #workspace-header { height: 3; margin: 0 0 1 0; padding: 0 1; color: $muted; border-bottom: solid $line; }
     ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
-    .page { height: 1fr; }
+    .page { height: 1fr; padding: 1 1; }
     .page-title { height: 2; color: $text; text-style: bold; }
     .hint { color: $muted; padding-bottom: 1; }
     .section-title { color: $teal; text-style: bold; padding-top: 1; }
     .field-row { height: auto; margin-bottom: 1; }
     .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
-    #hardware, #summary { height: auto; padding: 1 2; background: $panel-raised; border: round $line; }
-    #disks { height: 1fr; min-height: 8; background: $panel-raised; border: round $line; }
+    #hardware, #summary { height: auto; padding: 1 2; background: $surface; border: round $line; }
+    #disks { height: 1fr; min-height: 8; background: $surface; border: round $line; }
     #disks:focus { border: round $accent; }
-    #disks > .datatable--header { color: $teal; background: #1d3040; text-style: bold; }
+    #disks > .datatable--header { color: $teal; background: #1b2b3a; text-style: bold; }
     #disks > .datatable--cursor { color: #ffffff; background: #245779; text-style: bold; }
-    #disks > .datatable--hover { background: #1b3041; }
     #disk-role-actions { height: 3; margin-bottom: 1; }
     #disk-role-actions Button { margin-right: 1; min-width: 14; }
     #disk-selection-status { height: 2; padding-top: 1; color: $muted; }
     #install-warning { height: auto; padding: 1; color: #ffdca0; background: #302719; border: round #80643b; }
     #progress { height: 1; margin: 1 0; }
-    #install-view { height: 1fr; padding: 1 2; background: $panel; border: round $line; }
+    #install-view { height: 1fr; margin: 1 2; padding: 1 2; background: $surface; border: round $line; }
     #install-title { padding-bottom: 1; color: $teal; text-style: bold; }
     #install-status { height: auto; padding-bottom: 1; color: $text; }
     #install-percent { height: 1; color: $teal; text-style: bold; }
     #install-log { height: 1fr; padding: 0 1; background: #080d13; border: round $line; }
     #install-result { height: auto; padding-top: 1; }
-    #key-help { height: 1; padding-left: 2; color: $muted; }
+    #key-help { height: 1; padding-left: 2; color: $muted; background: $surface; }
     #summary-actions { height: auto; margin-top: 1; }
     #summary-actions Button { margin-right: 1; }
     Button { min-height: 3; color: $text; background: #1b3549; border: round #31536c; }
@@ -107,17 +99,15 @@ class InstallerApp(App):
     Button.-error:focus { background: #a83a48; border: round #ffd0d0; }
     Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
     Select:focus, Input:focus { color: #ffffff; background: #14283a; border: round $accent; }
-    SelectOverlay { color: $text; background: $panel-raised; border: round $accent; }
-    SelectOverlay > OptionList { color: $text; background: $panel-raised; border: none; scrollbar-size-vertical: 0; }
-    OptionList > .option-list--option { color: $text; background: $panel-raised; }
+    SelectOverlay { color: $text; background: $surface-2; border: round $accent; }
+    SelectOverlay > OptionList { color: $text; background: $surface-2; border: none; scrollbar-size-vertical: 0; }
+    OptionList > .option-list--option { color: $text; background: $surface-2; }
     OptionList > .option-list--option-highlighted { color: #ffffff; background: #245779; text-style: bold; }
     Checkbox { width: 1fr; height: 3; margin: 0 0 1 0; padding: 1 1; color: $text; background: transparent; border: round transparent; }
     Checkbox:hover { background: #142433; }
     Checkbox:focus { color: #ffffff; background: #142d40; border: round $accent; text-style: bold; }
     Checkbox.-on { color: #b9eee6; }
     Checkbox.-on:focus { color: #ffffff; background: #164044; border: round $teal; text-style: bold; }
-    Input:focus { border: round $accent; }
-    ListView:focus { border: round $accent; }
     .muted { color: $muted; }
     """
 
@@ -140,19 +130,13 @@ class InstallerApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static("ARCH // INSTALLER                                      DEVELOPER EDITION  •  UEFI / x86_64", id="banner")
-        with Horizontal(id="workspace"):
-            with Vertical(id="sidebar"):
-                yield Static("ARCH / INSTALLER", id="brand-title")
-                yield Static("SYSTEM SETUP WORKSPACE", id="brand-subtitle")
-                yield Static("CONFIGURATION", id="sidebar-title")
-                yield ListView(
-                    *[ListItem(Label(f"{index:02d}   {short_label}"), id=f"nav-{key}") for index, ((key, _), short_label) in enumerate(zip(self.NAVIGATION, ("Overview", "Profile", "Storage", "System", "Components", "Summary")), start=1)],
-                    id="nav",
-                )
-                yield Static("DETECTED HARDWARE\nScanning complete", id="sidebar-meta")
-            with Vertical(id="main"):
-                yield Static("01 / 06   HARDWARE OVERVIEW\nReview detected system components", id="workspace-header")
+        yield Static("ARCH LINUX  /  INSTALLER                                      GUIDED SETUP", id="banner")
+        with Horizontal(id="nav"):
+            for index, (key, label) in enumerate(self.NAVIGATION, start=1):
+                classes = "active" if key == self.active_page else ""
+                yield Button(f"{index:02d}  {label}", id=f"nav-{key}", classes=classes)
+        with Vertical(id="main"):
+            yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
                 with ScrollableContainer(id="page-overview", classes="page"):
                     yield Static("Hardware Overview", classes="page-title")
                     yield Static(self._hardware_text(), id="hardware")
@@ -351,18 +335,12 @@ class InstallerApp(App):
         self.query_one("#install-view").display = False
         self._refresh_summary()
 
-    def on_list_view_selected(self, event: ListView.Selected) -> None:
-        item_id = event.item.id or ""
-        page = item_id.removeprefix("nav-")
-        if page in dict(self.NAVIGATION):
-            self.show_page(page)
-
     def show_page(self, page: str) -> None:
         if page not in dict(self.NAVIGATION):
             return
         self.active_page = page
-        nav = self.query_one("#nav", ListView)
-        nav.index = [key for key, _ in self.NAVIGATION].index(page)
+        for key, _ in self.NAVIGATION:
+            self.query_one(f"#nav-{key}", Button).set_class(key == page, "active")
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == page
         page_index = [key for key, _ in self.NAVIGATION].index(page) + 1
@@ -390,12 +368,12 @@ class InstallerApp(App):
         elif page == "summary":
             self.query_one("#save", Button).focus()
         else:
-            self.query_one("#nav", ListView).focus()
+            self.query_one(f"#nav-{page}", Button).focus()
 
     def action_go_back(self) -> None:
         if self.install_active:
             return
-        nav = self.query_one("#nav", ListView)
+        nav = self.query_one("#nav")
         if self.focused is not nav:
             nav.focus()
             return
@@ -603,6 +581,12 @@ class InstallerApp(App):
         table.focus()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
+        button_id = event.button.id or ""
+        if button_id.startswith("nav-"):
+            page = button_id.removeprefix("nav-")
+            if page in dict(self.NAVIGATION):
+                self.show_page(page)
+            return
         if event.button.id == "quit":
             if self.install_running:
                 self.notify("Installation is running. Use the log to monitor its progress.", severity="warning")
