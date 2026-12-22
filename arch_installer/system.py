@@ -13,7 +13,7 @@ from .runner import run
 
 BASE_PACKAGES = [
     "base", "sudo", "networkmanager", "wpa_supplicant", "man-db",
-    "man-pages", "texinfo", "nano", "zram-generator", "cryptsetup",
+    "man-pages", "texinfo", "nano", "zram-generator",
 ]
 KERNEL_PACKAGES = {
     "linux-zen": ["linux-zen", "linux-zen-headers"],
@@ -100,6 +100,7 @@ def _pacstrap_stages(
         KERNEL_PACKAGES[plan.kernel]
         + _firmware_packages(hw)
         + _microcode(hw)
+        + (["cryptsetup"] if plan.encryption_enabled else [])
         + _gpu_packages(
             hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
         )
@@ -285,7 +286,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     required = [
         "pacman", "pacstrap", "genfstab", "arch-chroot", "sfdisk", "wipefs",
         "blockdev", "udevadm", "mount", "findmnt", "blkid", "bootctl",
-        "systemctl", "cryptsetup",
+        "systemctl",
     ]
     missing = [name for name in required if shutil.which(name) is None]
     if missing:
@@ -336,8 +337,12 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         formatter_packages.append("e2fsprogs")
     if plan.filesystem == "btrfs" and shutil.which("mkfs.btrfs") is None:
         formatter_packages.append("btrfs-progs")
+    if plan.encryption_enabled and shutil.which("cryptsetup") is None:
+        formatter_packages.append("cryptsetup")
     if formatter_packages:
-        run(["pacman", "-S", "--needed", "--noconfirm", *formatter_packages])
+        run(["pacman", "-S", "--needed", "--noconfirm", *list(dict.fromkeys(formatter_packages))])
+    if plan.encryption_enabled and shutil.which("cryptsetup") is None:
+        raise RuntimeError("cryptsetup could not be installed in the live environment; disks were not touched.")
     formatters = ["mkfs.fat", "mkfs.ext4"]
     if plan.filesystem == "btrfs":
         formatters.append("mkfs.btrfs")
@@ -349,6 +354,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     critical.extend(KERNEL_PACKAGES[plan.kernel])
     critical.extend(_firmware_packages(hw))
     critical.extend(_microcode(hw))
+    if plan.encryption_enabled:
+        critical.append("cryptsetup")
     legacy_nvidia = "nvidia-legacy-driver" in plan.components
     critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
     if plan.profile != "Minimal/CLI":
@@ -597,7 +604,6 @@ def install_target(
             f"sources=[{sources}]\n"
             "xkb-options=['grp:win_space_toggle']\n",
         )
-        _configure_desktop_appearance(target, root)
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--shell", "/bin/bash", "--groups", "wheel", plan.username])
@@ -622,6 +628,9 @@ def install_target(
         ))
         if progress_callback:
             progress_callback(88, "Selected AUR package stage completed.")
+
+    if desktop:
+        _configure_desktop_appearance(target, root)
 
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
     critical_services = ["NetworkManager.service", "systemd-timesyncd.service"]
