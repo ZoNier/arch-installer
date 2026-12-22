@@ -175,3 +175,19 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
             assert "Assign disks and configure encryption" in header
 
     asyncio.run(exercise())
+
+
+def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            items = list(app.query("#nav ListItem"))
+            assert len(items) == 6
+            assert "02   Profile" in str(items[1].render())
+            assert "03   Storage" in str(items[2].render())
+            assert not app.query("Footer")
+            assert app.query_one("#key-help")
+
+    asyncio.run(exercise())
