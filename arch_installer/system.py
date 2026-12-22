@@ -22,7 +22,7 @@ DESKTOP_PACKAGES = [
     "gnome", "gdm", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
     "plymouth",
     "ntfs-3g", "ntfsprogs", "xfsprogs", "btrfs-progs",
-    "f2fs-tools", "udftools", "dosfstools", "exfatprogs",
+    "f2fs-tools", "udftools", "dosfstools", "exfatprogs", "vulkan-tools",
 ]
 
 
@@ -163,6 +163,8 @@ def _gpu_packages(hw: dict, kernel: str = "linux", *, legacy_nvidia: bool = Fals
         packages.extend(["mesa", "vulkan-radeon"])
     if "intel" in lower:
         packages.extend(["mesa", "vulkan-intel"])
+    if "virtio" in lower:
+        packages.extend(["mesa", "vulkan-virtio"])
     return list(dict.fromkeys(packages))
 def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
