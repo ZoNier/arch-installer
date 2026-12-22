@@ -12,7 +12,7 @@ PROFILES = (
     "AMD Desktop", "Intel Desktop", "AMD_CPU-NVIDIA_GPU",
     "Intel_CPU-NVIDIA_GPU", "Laptop", "VM", "Minimal/CLI",
 )
-KERNELS = ("linux", "linux-lts", "linux-zen")
+KERNELS = ("linux-zen",)
 FILESYSTEMS = ("ext4", "btrfs")
 
 
