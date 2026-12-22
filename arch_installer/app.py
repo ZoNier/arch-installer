@@ -161,7 +161,7 @@ class InstallerApp(App):
                     )
                     yield Static("↑ ↓ Navigate   ENTER Open", id="sidebar-hint")
                 with Vertical(id="main"):
-                    yield Static("01 / 06   HARDWARE OVERVIEW\\nReview detected system components", id="workspace-header")
+                    yield Static("01 / 06   HARDWARE OVERVIEW\nReview detected system components", id="workspace-header")
                     with ScrollableContainer(id="page-overview", classes="page"):
                         yield Static("Hardware Overview", classes="page-title")
                         yield Static(self._hardware_text(), id="hardware")
@@ -370,6 +370,8 @@ class InstallerApp(App):
         nav.index = [key for key, _ in self.NAVIGATION].index(page)
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == page
+        for key, _ in self.NAVIGATION:
+            self.query_one(f"#nav-{key}", ListItem).set_class(key == page, "active")
         page_index = [key for key, _ in self.NAVIGATION].index(page) + 1
         page_label = dict(self.NAVIGATION)[page].upper()
         descriptions = {
