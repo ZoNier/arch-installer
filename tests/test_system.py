@@ -373,3 +373,38 @@ def test_luks_initramfs_configures_sd_encrypt_and_home_crypttab(tmp_path, monkey
     assert "crypthome UUID=22222222-2222-2222-2222-222222222222 none luks,x-initrd.attach" in crypttab
     assert root_uuid == "11111111-1111-1111-1111-111111111111"
     assert calls == [["arch-chroot", "/mnt", "mkinitcpio", "-P"]]
+
+
+
+def test_aur_helper_build_is_noninteractive_and_installed_by_root(tmp_path, monkeypatch):
+    import arch_installer.system as system
+
+    (tmp_path / "etc/sudoers.d").mkdir(parents=True)
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append((args, kwargs))
+        if args[-1].endswith("/build_helper.py"):
+            package_dir = tmp_path / "tmp/arch-installer-aur/yay"
+            package_dir.mkdir(parents=True, exist_ok=True)
+            (package_dir / "yay-13.0.0-1-x86_64.pkg.tar.zst").write_bytes(b"package")
+        return __import__("subprocess").CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(system, "run", fake_run)
+    warnings = system._install_aur_packages(
+        str(tmp_path), "installer", "yay", ["sublime-text-4"]
+    )
+    assert warnings == []
+    build_script = (tmp_path / "tmp/arch-installer-aur/build_helper.py").read_text()
+    assert "makepkg" in build_script
+    assert "'-s', '--noconfirm'" in build_script
+    assert "'-si'" not in build_script
+    assert any(
+        args[:4] == ["arch-chroot", str(tmp_path), "pacman", "-U"]
+        for args, _ in calls
+    )
+    assert any(
+        "yay" in args and "sublime-text-4" in args
+        for args, _ in calls
+    )
+    assert not (tmp_path / "etc/sudoers.d/99-arch-installer-aur").exists()
