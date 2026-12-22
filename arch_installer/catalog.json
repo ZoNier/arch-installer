@@ -742,24 +742,6 @@
       "services": []
     },
     {
-      "id": "plymouth",
-      "name": "Boot splash",
-      "description": "Boot splash framework; additional initramfs configuration is required.",
-      "category": "Boot",
-      "packages": [
-        "plymouth"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
-    },
-    {
       "id": "node-exporter",
       "name": "Prometheus Node Exporter",
       "description": "Host metrics exporter; does not open firewall ports.",
