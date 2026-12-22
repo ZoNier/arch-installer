@@ -96,6 +96,10 @@ def test_install_action_switches_to_progress_and_cannot_start_twice(monkeypatch)
             assert app.install_running
             assert not app.query_one("#workspace").display
             assert app.query_one("#install-view").display
+            assert app.query_one("#install-view").parent.id == "window"
+            assert app.query_one("#titlebar").display
+            assert not app.query_one("#workspace-key-help").display
+            assert not app.query_one("#global-key-help").display
             assert app.query_one("#install").disabled
             assert app.query_one("#install-log", RichLog)
             app.on_button_pressed(event)
@@ -200,7 +204,8 @@ def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypa
             assert app.query_one("#sidebar")
             assert app.query_one("#titlebar")
             assert not app.query("Footer")
-            assert app.query_one("#key-help")
+            assert app.query_one("#workspace-key-help")
+            assert app.query_one("#global-key-help")
 
     asyncio.run(exercise())
 
