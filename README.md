@@ -16,7 +16,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 ## Current workflow
 
-- Keyboard-driven six-step wizard with a persistent Developer/Modern visual system: graphite surfaces, blue/cyan accents, numbered navigation, contextual step header and high-contrast status colors. One content screen is shown at a time; arrow-key navigation, Space to toggle checkbox options, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
+- Keyboard-driven six-step wizard with a persistent Modern minimal TUI: graphite surfaces, restrained accent colors, clear control focus and compact navigation. One content screen is shown at a time; arrow-key navigation, Space to toggle checkbox options, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
