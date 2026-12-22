@@ -45,84 +45,80 @@ class InstallerApp(App):
     )
 
     CSS = """
-    $surface: #111923;
-    $surface-raised: #182331;
-    $border: #2b4055;
-    $text: #e8f0f8;
-    $muted: #91a4b8;
-    $blue: #55b8ff;
-    $cyan: #48d8d0;
-    $green: #62d6a5;
+    $bg: #0b1118;
+    $panel: #111b27;
+    $panel-raised: #172433;
+    $line: #293b4d;
+    $text: #e6edf5;
+    $muted: #8fa2b5;
+    $accent: #56b8f5;
+    $accent-soft: #19384d;
+    $teal: #43c9bd;
 
-    Screen { background: #0b1118; color: $text; padding: 0 1; }
-    Header { background: #101a26; color: $text; dock: top; }
-    Footer { background: #101a26; color: $muted; }
-    #banner { height: 3; padding: 1 2; background: #101a26; color: $blue; text-style: bold; border-bottom: solid $border; }
-    #workspace { height: 1fr; margin: 1 0; }
-    #sidebar { width: 29; min-width: 25; background: #111b27; border: round $border; padding: 1; }
-    #brand-title { height: 2; padding: 0 1; color: $blue; text-style: bold; }
-    #brand-subtitle { height: 2; padding: 0 1; color: $muted; }
-    #sidebar-title { height: 2; color: $cyan; text-style: bold; padding: 1 1 0 1; }
-    #nav { height: 1fr; background: #111b27; border: none; padding: 0; }
-    #nav > ListItem { height: 3; padding: 1; margin: 0 0 1 0; color: #bdcad8; background: #152231; }
-    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; }
-    #nav > ListItem.--selected { background: #183b3a; color: #a9f4e8; }
-    #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $border; }
-    #main { width: 1fr; margin-left: 1; border: round $border; background: $surface; padding: 1 2; }
-    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }
+    Screen { background: $bg; color: $text; }
+    Header { background: #101a25; color: $text; }
+    Footer { background: #101a25; color: $muted; }
+    #banner { height: 2; padding: 0 2; background: #101a25; color: $accent; text-style: bold; }
+    #workspace { height: 1fr; margin: 1 1 0 1; }
+    #sidebar { width: 26; min-width: 22; background: $panel; border: round $line; padding: 1; }
+    #brand-title { height: 1; padding: 0 1; color: $accent; text-style: bold; }
+    #brand-subtitle { height: 1; padding: 0 1; color: $muted; }
+    #sidebar-title { height: 2; padding: 1 1 0 1; color: $muted; text-style: bold; }
+    #nav { height: 1fr; background: $panel; border: none; padding: 0; }
+    #nav > ListItem { height: 3; margin: 0 0 1 0; padding: 1; color: #b7c5d3; background: #152230; }
+    #nav > ListItem.--highlight { color: #ffffff; background: $accent-soft; text-style: bold; }
+    #nav:focus > ListItem.--highlight { color: #ffffff; background: #245779; }
+    #nav > ListItem.--selected { color: #b8f1e9; background: #173a39; }
+    #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $line; }
+    #main { width: 1fr; margin-left: 1; padding: 1 2; background: $panel; border: round $line; }
+    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $line; }
     ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
-    #workspace-title { color: $blue; text-style: bold; height: 1; }
-    #workspace-subtitle { color: $muted; height: 1; }
     .page { height: 1fr; }
-    .page-title { color: $blue; text-style: bold; padding-bottom: 1; }
+    .page-title { height: 2; color: $text; text-style: bold; }
     .hint { color: $muted; padding-bottom: 1; }
-    .section-title { color: $cyan; text-style: bold; padding-top: 1; }
+    .section-title { color: $teal; text-style: bold; padding-top: 1; }
     .field-row { height: auto; margin-bottom: 1; }
     .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
-    #hardware, #summary { padding: 1 2; border: round $border; background: $surface-raised; height: auto; }
-    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }
+    #hardware, #summary { height: auto; padding: 1 2; background: $panel-raised; border: round $line; }
+    #disks { height: 1fr; min-height: 8; background: $panel-raised; border: round $line; }
+    #disks:focus { border: round $accent; }
+    #disks > .datatable--header { color: $teal; background: #1d3040; text-style: bold; }
+    #disks > .datatable--cursor { color: #ffffff; background: #245779; text-style: bold; }
+    #disks > .datatable--hover { background: #1b3041; }
     #disk-role-actions { height: 3; margin-bottom: 1; }
     #disk-role-actions Button { margin-right: 1; min-width: 14; }
-    #disk-selection-status { height: 2; padding-top: 1; }
-    #install-warning { color: #ffdca0; background: #302719; border: round #8b6837; padding: 1; height: auto; }
-    #progress { margin: 1 0; height: 1; }
-    #install-view { height: 1fr; border: round $border; background: $surface; padding: 1 2; }
-    #install-title { color: $cyan; text-style: bold; padding-bottom: 1; }
-    #install-status { height: auto; color: $text; padding-bottom: 1; }
-    #install-percent { color: $green; text-style: bold; height: 1; }
-    #install-log { height: 1fr; border: round $border; background: #080d13; padding: 0 1; }
+    #disk-selection-status { height: 2; padding-top: 1; color: $muted; }
+    #install-warning { height: auto; padding: 1; color: #ffdca0; background: #302719; border: round #80643b; }
+    #progress { height: 1; margin: 1 0; }
+    #install-view { height: 1fr; padding: 1 2; background: $panel; border: round $line; }
+    #install-title { padding-bottom: 1; color: $teal; text-style: bold; }
+    #install-status { height: auto; padding-bottom: 1; color: $text; }
+    #install-percent { height: 1; color: $teal; text-style: bold; }
+    #install-log { height: 1fr; padding: 0 1; background: #080d13; border: round $line; }
     #install-result { height: auto; padding-top: 1; }
-    #focus-status { height: 1; color: #a9f4e8; background: #132b35; padding: 0 1; text-style: bold; }
-    #key-help { height: 1; color: #bdcad8; padding-left: 1; background: #101a26; }
+    #key-help { height: 1; padding-left: 2; color: $muted; }
     #summary-actions { height: auto; margin-top: 1; }
     #summary-actions Button { margin-right: 1; }
-    Button { background: #234b68; color: #f5fbff; border: round #376b8d; min-height: 3; }
-    Button:hover { background: #2b6388; }
-    Button:focus { background: #176e78; color: #ffffff; border: round $cyan; text-style: bold; }
-    Button.-error:focus { background: #b33d49; color: #ffffff; border: round #ffd0d0; text-style: bold; }
-    Button.-primary { background: #176e78; }
-    Button.-error { background: #8b303b; border: round #b34d58; }
-    Select, Input { background: #101a26; border: round $border; color: $text; min-height: 3; }
-    Select:focus, Input:focus { background: #1b2d3e; color: #ffffff; border: round $blue; text-style: bold; }
-    DataTable:focus { border: round $blue; }
-    ListView:focus { border: round $cyan; }
-    ListView:focus > ListItem.--highlight { background: #285579; color: #ffffff; text-style: bold; }
-    SelectOverlay { background: $surface-raised; border: round $border; }
-    SelectOverlay > OptionList { background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
-    OptionList > .option-list--option { color: $text; background: $surface-raised; }
-    OptionList > .option-list--option-highlighted { color: #ffffff; background: #234b68; text-style: bold; }
-    Checkbox { width: 1fr; height: 3; padding: 1 1; margin: 0 0 1 0; color: $text; background: #152231; border: round $border; }
-    Checkbox:hover { background: #1d3042; border: round #52718b; }
-    Checkbox:focus { background: #285579; color: #ffffff; border: round $cyan; text-style: bold; }
-    Checkbox.-on { background: #173a38; color: #c6fff0; border: round #347d78; }
-    Checkbox.-on:focus { background: #176e78; color: #ffffff; border: round #a9f4e8; text-style: bold; }
-    Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }
-    Input:focus { border: round $cyan; }
-    DataTable:focus > .datatable--cursor { background: #176e78; color: #ffffff; text-style: bold; }
+    Button { min-height: 3; color: $text; background: #1b3549; border: round #31536c; }
+    Button:hover { color: #ffffff; background: #244b67; }
+    Button:focus { color: #ffffff; background: #245779; border: round $accent; text-style: bold; }
+    Button.-primary { color: #ffffff; background: #176e78; }
+    Button.-error { color: #ffffff; background: #842f3a; border: round #a94753; }
+    Button.-error:focus { background: #a83a48; border: round #ffd0d0; }
+    Select, Input { min-height: 3; color: $text; background: #0f1923; border: round $line; }
+    Select:focus, Input:focus { color: #ffffff; background: #14283a; border: round $accent; }
+    SelectOverlay { color: $text; background: $panel-raised; border: round $accent; }
+    SelectOverlay > OptionList { color: $text; background: $panel-raised; border: none; scrollbar-size-vertical: 0; }
+    OptionList > .option-list--option { color: $text; background: $panel-raised; }
+    OptionList > .option-list--option-highlighted { color: #ffffff; background: #245779; text-style: bold; }
+    Checkbox { width: 1fr; height: 3; margin: 0 0 1 0; padding: 1 1; color: $text; background: transparent; border: round transparent; }
+    Checkbox:hover { background: #142433; }
+    Checkbox:focus { color: #ffffff; background: #142d40; border: round $accent; text-style: bold; }
+    Checkbox.-on { color: #b9eee6; }
+    Checkbox.-on:focus { color: #ffffff; background: #164044; border: round $teal; text-style: bold; }
+    Input:focus { border: round $accent; }
+    ListView:focus { border: round $accent; }
     .muted { color: $muted; }
-    DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
-    DataTable > .datatable--cursor { background: #234b68; color: white; }
-    DataTable > .datatable--hover { background: #1d3042; }
     """
 
     def __init__(self):
@@ -321,31 +317,10 @@ class InstallerApp(App):
             yield Static("0%", id="install-percent")
             yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
             yield Static("", id="install-result")
-        yield Static("FOCUS  •  Use Tab / Shift+Tab to move between controls", id="focus-status")
         yield Static(
             "TAB / SHIFT+TAB  Move focus    SPACE  Toggle    ENTER  Select    ESC  Back    F10  Exit",
             id="key-help",
         )
-
-    def on_descendant_focus(self, event) -> None:
-        """Expose the currently focused control and its semantic state."""
-        widget = event.widget
-        if widget is None:
-            return
-        widget_id = widget.id or widget.__class__.__name__
-        label = widget_id.replace("component-", "").replace("-", " ").replace("_", " ").upper()
-        state = ""
-        if isinstance(widget, Checkbox):
-            state = "  •  ENABLED" if widget.value else "  •  DISABLED"
-        elif isinstance(widget, Select):
-            state = f"  •  {widget.value}"
-        elif isinstance(widget, Input):
-            state = "  •  INPUT"
-        elif isinstance(widget, Button):
-            state = "  •  ACTION"
-        elif isinstance(widget, DataTable):
-            state = "  •  DRIVE LIST"
-        self.query_one("#focus-status", Static).update(f"FOCUS  •  {label}{state}")
 
     def on_key(self, event) -> None:
         if event.key not in {"up", "down", "left", "right"}:
