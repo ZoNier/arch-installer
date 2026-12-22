@@ -12,7 +12,8 @@
         "unzip",
         "git",
         "htop",
-        "rsync"
+        "rsync",
+        "nano"
       ],
       "source": "official",
       "default": true,
@@ -413,14 +414,22 @@
         "gnome-disk-utility"
       ],
       "source": "official",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "conflicts": [],
       "repositories": [
         "core",
         "extra"
       ],
-      "services": []
+      "services": [],
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ]
     },
     {
       "id": "gnome-tweaks",
@@ -449,14 +458,22 @@
         "adw-gtk-theme"
       ],
       "source": "official",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "conflicts": [],
       "repositories": [
         "core",
         "extra"
       ],
-      "services": []
+      "services": [],
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ]
     },
     {
       "id": "gnome-browser-connector",
@@ -771,14 +788,22 @@
         "gnome-connections"
       ],
       "source": "official",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "conflicts": [],
       "repositories": [
         "core",
         "extra"
       ],
-      "services": []
+      "services": [],
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ]
     },
     {
       "id": "telnet",
@@ -795,6 +820,81 @@
       "repositories": [
         "core",
         "extra"
+      ],
+      "services": []
+    },
+    {
+      "id": "papirus-icons",
+      "name": "Papirus Icon Theme",
+      "description": "Papirus and Papirus-Dark icon themes.",
+      "category": "GNOME / Themes",
+      "packages": [
+        "papirus-icon-theme"
+      ],
+      "source": "official",
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ],
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "extra"
+      ],
+      "services": []
+    },
+    {
+      "id": "qogir-cursor",
+      "name": "Qogir Cursor Theme",
+      "description": "Qogir cursor theme from AUR.",
+      "category": "GNOME / Themes",
+      "packages": [
+        "qogir-cursor-theme"
+      ],
+      "source": "aur",
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ],
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "aur"
+      ],
+      "services": []
+    },
+    {
+      "id": "sublime-text",
+      "name": "Sublime Text 4",
+      "description": "Stable Sublime Text 4 editor (AUR).",
+      "category": "Applications / Development",
+      "packages": [
+        "sublime-text-4"
+      ],
+      "source": "aur",
+      "profiles": [
+        "AMD Desktop",
+        "Intel Desktop",
+        "AMD_CPU-NVIDIA_GPU",
+        "Intel_CPU-NVIDIA_GPU",
+        "Laptop",
+        "VM"
+      ],
+      "default": true,
+      "dependencies": [],
+      "conflicts": [],
+      "repositories": [
+        "aur"
       ],
       "services": []
     }
