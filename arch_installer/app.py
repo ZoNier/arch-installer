@@ -17,7 +17,7 @@ from textual.widgets import (
 )
 
 from .hardware import inventory, suggest_profile
-from .models import InstallPlan, DiskSelection, PROFILES, KERNELS, FILESYSTEMS
+from .models import InstallPlan, DiskSelection, PROFILES, FILESYSTEMS
 from .planner import load_catalog, default_components, resolve_packages
 from .storage import StorageTarget, preflight, partition_and_mount
 from .system import install_target, prepare_live_environment
@@ -290,13 +290,23 @@ class InstallerApp(App):
 
                 with ScrollableContainer(id="page-system", classes="page"):
                     yield Static("System Settings", classes="page-title")
-                    yield Static("Set the computer name, user account, kernel and filesystem.", classes="hint")
+                    yield Static("Set the computer name, user account, encryption and filesystem.", classes="hint")
                     with Horizontal(classes="field-row"):
                         yield Input("archlinux", placeholder="Hostname", id="hostname")
                         yield Input("user", placeholder="Username", id="username")
                     with Horizontal(classes="field-row"):
-                        yield Select([(kernel, kernel) for kernel in KERNELS], value="linux", id="kernel")
+                        yield Static("Kernel: linux-zen", id="kernel-info")
                         yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
+                    yield Static("Disk encryption", classes="section-title")
+                    yield Checkbox("Enable LUKS2 encryption for root and separate /home", value=True, id="encryption-enabled")
+                    yield Input(placeholder="LUKS2 passphrase (minimum 8 characters)", password=True, id="luks-passphrase")
+                    yield Input(placeholder="Confirm LUKS2 passphrase", password=True, id="luks-passphrase-confirm")
+                    yield Static(
+                        "If a separate Home disk is selected, it will also be encrypted. "
+                        "Without a separate Home disk, /home is protected by root encryption. "
+                        "The encryption passphrase is never saved or logged.",
+                        classes="hint",
+                    )
                     yield Static("AUR helper", classes="section-title")
                     yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
                     yield Static("User password", classes="section-title")
@@ -375,10 +385,32 @@ class InstallerApp(App):
             yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
             yield Static("", id="install-result")
         yield Static(
-            "↑ / ↓  Navigate menu or focused control     ENTER  Select     SPACE  Toggle     ESC  Back     F10  Exit",
+            "↑ / ↓ / ← / →  Navigate options     ENTER  Select     SPACE  Toggle     ESC  Back     F10  Exit",
             id="key-help",
         )
         yield Footer()
+
+    def on_key(self, event) -> None:
+        if event.key not in {"up", "down", "left", "right"}:
+            return
+        if not isinstance(self.focused, Checkbox):
+            return
+        if self.active_page not in {"components", "system"}:
+            return
+        options = [
+            widget for widget in self.query(f"#page-{self.active_page} Checkbox")
+            if not widget.disabled
+        ]
+        if len(options) < 2:
+            return
+        try:
+            index = options.index(self.focused)
+        except ValueError:
+            return
+        delta = -1 if event.key in {"up", "left"} else 1
+        options[(index + delta) % len(options)].focus()
+        event.prevent_default()
+        event.stop()
 
     def on_mount(self) -> None:
         for key, _ in self.NAVIGATION:
@@ -480,8 +512,9 @@ class InstallerApp(App):
     def _refresh_summary(self) -> None:
         try:
             profile = str(self.query_one("#profile", Select).value)
-            kernel = str(self.query_one("#kernel", Select).value)
+            kernel = "linux-zen"
             filesystem = str(self.query_one("#filesystem", Select).value)
+            encryption_enabled = self.query_one("#encryption-enabled", Checkbox).value
             helper = str(self.query_one("#aur-helper", Select).value)
         except Exception:
             return
@@ -498,6 +531,7 @@ class InstallerApp(App):
             "INSTALLATION SUMMARY",
             f"Profile: {profile}",
             f"Kernel: {kernel}    Filesystem: {filesystem}",
+            f"Encryption: {'LUKS2 enabled' if encryption_enabled else 'Disabled'}",
             "Partition layout: GPT, 1 GiB EFI FAT32 mounted at /boot; root uses remaining space.",
             "",
             "Selected disks:",
@@ -513,6 +547,9 @@ class InstallerApp(App):
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox.id == "vm-enabled":
             self.query_one("#vm-frontend", Select).disabled = not event.value
+        elif event.checkbox.id == "encryption-enabled":
+            self.query_one("#luks-passphrase", Input).disabled = not event.value
+            self.query_one("#luks-passphrase-confirm", Input).disabled = not event.value
         self._refresh_summary()
 
     def _hardware_text(self) -> str:
@@ -663,8 +700,9 @@ class InstallerApp(App):
             disks=list(self.disk_choices),
             hostname=self.query_one("#hostname", Input).value.strip(),
             username=self.query_one("#username", Input).value.strip(),
-            kernel=str(self.query_one("#kernel", Select).value),
+            kernel="linux-zen",
             filesystem=str(self.query_one("#filesystem", Select).value),
+            encryption_enabled=self.query_one("#encryption-enabled", Checkbox).value,
             components=components,
             packages=packages,
             aur_helper=str(self.query_one("#aur-helper", Select).value),
@@ -699,6 +737,27 @@ class InstallerApp(App):
                 self.notify("Password must not contain line breaks or NUL characters.", severity="error")
                 return
 
+            luks_passphrase = None
+            if plan.encryption_enabled:
+                luks_input = self.query_one("#luks-passphrase", Input)
+                confirm_input = self.query_one("#luks-passphrase-confirm", Input)
+                luks_passphrase = luks_input.value
+                luks_confirmation = confirm_input.value
+                luks_input.value = ""
+                confirm_input.value = ""
+                if len(luks_passphrase) < 8:
+                    self._finish_install_view(False, "Installation was not started: LUKS2 passphrase is too short.")
+                    self.notify("Use a LUKS2 passphrase with at least 8 characters.", title="Invalid LUKS2 passphrase", severity="error")
+                    return
+                if luks_passphrase != luks_confirmation:
+                    self._finish_install_view(False, "Installation was not started: LUKS2 passphrases do not match.")
+                    self.notify("LUKS2 passphrases do not match.", title="Passphrase mismatch", severity="error")
+                    return
+                if any(char in luks_passphrase for char in ("\\n", "\\r", "\\0")):
+                    self._finish_install_view(False, "Installation was not started: invalid LUKS2 passphrase format.")
+                    self.notify("LUKS2 passphrase must not contain line breaks or NUL characters.", severity="error")
+                    return
+
             targets = [
                 StorageTarget(d.device, d.stable_id, d.role, d.data_name)
                 for d in plan.disks
@@ -724,7 +783,9 @@ class InstallerApp(App):
             logging.info("Stage 3/4: partition and mount selected disks")
             await asyncio.to_thread(
                 partition_and_mount, targets, filesystem=plan.filesystem,
-                confirmed=True, min_system_bytes=minimum_disk
+                confirmed=True, min_system_bytes=minimum_disk,
+                encryption_enabled=plan.encryption_enabled,
+                luks_passphrase=luks_passphrase,
             )
 
             self._set_install_progress(35, "Installing the base system and selected packages…")
