@@ -490,3 +490,25 @@ def test_plain_boot_options_do_not_enable_quiet_mode():
     options = _boot_options("root-fs")
     assert "quiet" not in options
     assert "splash" not in options
+
+
+
+def test_desktop_profiles_include_vulkan_diagnostics_but_cli_does_not():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import DESKTOP_PACKAGES, _pacstrap_stages
+
+    assert "vulkan-tools" in DESKTOP_PACKAGES
+    plan = InstallPlan(
+        profile="Minimal/CLI",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+    )
+    stages = _pacstrap_stages(plan, {"cpu_vendor": "Unknown", "gpus": []}, [], [])
+    installed = {package for _, packages in stages for package in packages}
+    assert "vulkan-tools" not in installed
+
+
+def test_virtio_gpu_gets_virtio_vulkan_driver():
+    from arch_installer.system import _gpu_packages
+
+    packages = _gpu_packages({"gpus": ["Red Hat, Inc. Virtio GPU"]})
+    assert packages == ["mesa", "vulkan-virtio"]
