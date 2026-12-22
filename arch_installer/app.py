@@ -93,17 +93,17 @@ class InstallerApp(App):
     #summary-actions Button { margin-right: 1; }
     Button { background: #234b68; color: #f5fbff; border: round #376b8d; }
     Button:hover { background: #2b6388; }
-    Button:focus { border: round $cyan; }
+    Button:focus { background: #176e78; color: #ffffff; border: round $cyan; text-style: bold; }
     Button.-primary { background: #176e78; }
     Button.-error { background: #8b303b; border: round #b34d58; }
     Select, Input { background: #101a26; border: round $border; color: $text; }
-    Select:focus, Input:focus, DataTable:focus { border: round $blue; }
+    Select:focus, Input:focus { background: #1b2d3e; color: #ffffff; border: round $blue; text-style: bold; }\n    DataTable:focus { border: round $blue; }\n    ListView:focus { border: round $cyan; }\n    ListView:focus > ListItem.--highlight { background: #285579; color: #ffffff; text-style: bold; }
     SelectOverlay { background: $surface-raised; border: round $border; }
     SelectOverlay > OptionList { background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
     OptionList > .option-list--option { color: $text; background: $surface-raised; }
     OptionList > .option-list--option-highlighted { color: #ffffff; background: #234b68; text-style: bold; }
     Checkbox { color: $text; border: none; padding: 0 1; height: 1; }
-    Checkbox:focus { border: none; background: #1d3042; color: #ffffff; }
+    Checkbox:focus { border: none; background: #285579; color: #ffffff; text-style: bold; }\n    Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }\n    Input:focus { border: round $cyan; }\n    DataTable:focus > .datatable--cursor { background: #176e78; color: #ffffff; text-style: bold; }
     .muted { color: $muted; }
     DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
     DataTable > .datatable--cursor { background: #234b68; color: white; }
