@@ -69,7 +69,8 @@ class InstallerApp(App):
     #nav > ListItem.--selected { background: #183b3a; color: #a9f4e8; }
     #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $border; }
     #main { width: 1fr; margin-left: 1; border: round $border; background: $surface; padding: 1 2; }
-    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }\n    ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
+    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }
+    ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
     #workspace-title { color: $blue; text-style: bold; height: 1; }
     #workspace-subtitle { color: $muted; height: 1; }
     .page { height: 1fr; }
@@ -79,7 +80,10 @@ class InstallerApp(App):
     .field-row { height: auto; margin-bottom: 1; }
     .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
     #hardware, #summary { padding: 1 2; border: round $border; background: $surface-raised; height: auto; }
-    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }\n    #disk-role-actions { height: 3; margin-bottom: 1; }\n    #disk-role-actions Button { margin-right: 1; min-width: 14; }\n    #disk-selection-status { height: 2; padding-top: 1; }
+    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }
+    #disk-role-actions { height: 3; margin-bottom: 1; }
+    #disk-role-actions Button { margin-right: 1; min-width: 14; }
+    #disk-selection-status { height: 2; padding-top: 1; }
     #install-warning { color: #ffdca0; background: #302719; border: round #8b6837; padding: 1; height: auto; }
     #progress { margin: 1 0; height: 1; }
     #install-view { height: 1fr; border: round $border; background: $surface; padding: 1 2; }
@@ -99,7 +103,10 @@ class InstallerApp(App):
     Button.-primary { background: #176e78; }
     Button.-error { background: #8b303b; border: round #b34d58; }
     Select, Input { background: #101a26; border: round $border; color: $text; min-height: 3; }
-    Select:focus, Input:focus { background: #1b2d3e; color: #ffffff; border: round $blue; text-style: bold; }\n    DataTable:focus { border: round $blue; }\n    ListView:focus { border: round $cyan; }\n    ListView:focus > ListItem.--highlight { background: #285579; color: #ffffff; text-style: bold; }
+    Select:focus, Input:focus { background: #1b2d3e; color: #ffffff; border: round $blue; text-style: bold; }
+    DataTable:focus { border: round $blue; }
+    ListView:focus { border: round $cyan; }
+    ListView:focus > ListItem.--highlight { background: #285579; color: #ffffff; text-style: bold; }
     SelectOverlay { background: $surface-raised; border: round $border; }
     SelectOverlay > OptionList { background: $surface-raised; border: none; scrollbar-size-vertical: 0; }
     OptionList > .option-list--option { color: $text; background: $surface-raised; }
@@ -108,7 +115,10 @@ class InstallerApp(App):
     Checkbox:hover { background: #1d3042; border: round #52718b; }
     Checkbox:focus { background: #285579; color: #ffffff; border: round $cyan; text-style: bold; }
     Checkbox.-on { background: #173a38; color: #c6fff0; border: round #347d78; }
-    Checkbox.-on:focus { background: #176e78; color: #ffffff; border: round #a9f4e8; text-style: bold; }\n    Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }\n    Input:focus { border: round $cyan; }\n    DataTable:focus > .datatable--cursor { background: #176e78; color: #ffffff; text-style: bold; }
+    Checkbox.-on:focus { background: #176e78; color: #ffffff; border: round #a9f4e8; text-style: bold; }
+    Checkbox:focus > .checkbox--label { color: #ffffff; text-style: bold; }
+    Input:focus { border: round $cyan; }
+    DataTable:focus > .datatable--cursor { background: #176e78; color: #ffffff; text-style: bold; }
     .muted { color: $muted; }
     DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
     DataTable > .datatable--cursor { background: #234b68; color: white; }
