@@ -179,7 +179,7 @@ def test_luks_format_and_open_use_stdin_for_passphrase(monkeypatch):
     assert result == "/dev/mapper/cryptroot"
     assert len(calls) == 2
     assert calls[0][0][:4] == ["cryptsetup", "luksFormat", "--type", "luks2"]
-    assert calls[0][1]["input_text"] == "correct horse battery\\n"
+    assert calls[0][1]["input_text"] == "correct horse battery\n"
     assert calls[1][0] == ["cryptsetup", "open", "--key-file", "-", "/dev/sda2", "cryptroot"]
     assert calls[1][1]["input_text"] == "correct horse battery\\n"
     assert all("correct horse battery" not in " ".join(args) for args, _ in calls)
@@ -199,5 +199,5 @@ def test_partition_and_mount_requires_luks_passphrase_before_preflight(monkeypat
             filesystem="ext4",
             confirmed=True,
             encryption_enabled=True,
-            luks_passphrase="bad\\npassphrase",
+            luks_passphrase="bad\npassphrase",
         )
