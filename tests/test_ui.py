@@ -171,8 +171,8 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            assert "ARCH LINUX" in str(app.query_one("#banner").render())
-            assert app.query_one("#nav-overview").label == "01  Overview"
+            assert "ARCH LINUX INSTALLER" in str(app.query_one("#brand").render())
+            assert app.query_one("#nav-overview", ListItem)
             app.show_page("storage")
             header = str(app.query_one("#workspace-header").render())
             assert "03 / 06   DISK CONFIGURATION" in header
@@ -187,10 +187,12 @@ def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypa
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            items = list(app.query("#nav Button"))
+            items = list(app.query("#nav ListItem"))
             assert len(items) == 6
             assert items[1].id == "nav-profile"
             assert items[2].id == "nav-storage"
+            assert app.query_one("#sidebar")
+            assert app.query_one("#titlebar")
             assert not app.query("Footer")
             assert app.query_one("#key-help")
 
@@ -263,7 +265,7 @@ def test_focus_is_shown_on_the_control_without_global_focus_banner(monkeypatch):
             assert "Checkbox.-on:focus {" in css
             assert "Select:focus" in css
             assert "Input:focus" in css
-            assert "Button:focus" in css
+            assert "ListView:focus" in css
             assert "#disks:focus" in css
             assert "#disks > .datatable--cursor" in css
 
