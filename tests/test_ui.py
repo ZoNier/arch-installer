@@ -146,7 +146,8 @@ def test_user_password_confirmation_is_required_and_must_match(monkeypatch):
             app.query_one("#password").value = "first-password"
             app.query_one("#password-confirm").value = "different-password"
             saved = []
-            app.save_plan = lambda: saved.append(True)
+            app.save_plan = lambda: (saved.append(True) or object())
+            app.run_worker = lambda *args, **kwargs: None
             event = SimpleNamespace(button=SimpleNamespace(id="install"))
             app.on_button_pressed(event)
             assert not app.install_running
