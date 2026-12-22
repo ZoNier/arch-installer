@@ -30,8 +30,9 @@ class InstallPlan:
     disks: list[DiskSelection]
     hostname: str = "archlinux"
     username: str = "user"
-    kernel: str = "linux"
+    kernel: str = "linux-zen"
     filesystem: str = "ext4"
+    encryption_enabled: bool = True
     timezone: str = "Europe/Kyiv"
     locales: list[str] = field(default_factory=lambda: ["en_US.UTF-8", "uk_UA.UTF-8"])
     keymaps: list[str] = field(default_factory=lambda: ["us", "ua"])
