@@ -501,6 +501,27 @@ def _configure_zram(target: Path) -> None:
         "compression-algorithm = zstd\n",
     )
 
+def _boot_options(
+    root_uuid: str,
+    *,
+    root_luks_uuid: str | None = None,
+    nvidia_driver_active: bool = False,
+    plymouth_enabled: bool = False,
+) -> str:
+    if root_luks_uuid:
+        options = (
+            f"rd.luks.name={root_luks_uuid}=cryptroot "
+            "root=/dev/mapper/cryptroot rw"
+        )
+    else:
+        options = f"root=UUID={root_uuid} rw"
+    if nvidia_driver_active:
+        options += " nvidia_drm.modeset=1"
+    if plymouth_enabled:
+        options += " quiet splash"
+    return options
+
+
 def install_target(
     plan: InstallPlan,
     hw: dict,
@@ -726,12 +747,12 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + (
-            f"options rd.luks.name={root_luks_uuid}=cryptroot root=/dev/mapper/cryptroot rw"
-            if root_luks_uuid else f"options root=UUID={root_uuid} rw"
-        )
-        + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
-        + (" quiet splash" if desktop else "") + "\n",
+        + "options " + _boot_options(
+            root_uuid,
+            root_luks_uuid=root_luks_uuid,
+            nvidia_driver_active=nvidia_driver_active,
+            plymouth_enabled=desktop,
+        ) + "\n",
     )
     if progress_callback:
         progress_callback(99, "Final checks completed.")
