@@ -433,7 +433,60 @@ def test_boot_options_use_sd_encrypt_uuid_without_uuid_prefix():
     )
     assert encrypted == (
         "rd.luks.name=11111111-2222-3333-4444-555555555555=cryptroot "
-        "root=/dev/mapper/cryptroot rw nvidia_drm.modeset=1 quiet splash"
+        "root=/dev/mapper/cryptroot rw nvidia_drm.modeset=1 quiet splash "
+        "loglevel=3 systemd.show_status=false rd.systemd.show_status=false "
+        "udev.log_level=3 rd.udev.log_level=3 vt.global_cursor_default=0"
     )
     assert "rd.luks.name=UUID=" not in encrypted
     assert _boot_options("filesystem-uuid") == "root=UUID=filesystem-uuid rw"
+
+
+
+def test_modemmanager_fcc_unlock_links_available_vendor_scripts(tmp_path):
+    from arch_installer.system import _configure_modemmanager_fcc_unlock
+
+    source = tmp_path / "usr/share/ModemManager/fcc-unlock.available.d"
+    source.mkdir(parents=True)
+    (source / "example").write_text("#!/bin/sh\nexit 0\n")
+    destination = tmp_path / "etc/ModemManager/fcc-unlock.d"
+
+    assert _configure_modemmanager_fcc_unlock(tmp_path) == []
+    link = destination / "example"
+    assert link.is_symlink()
+    assert str(link.readlink()) == "/usr/share/ModemManager/fcc-unlock.available.d/example"
+
+
+def test_modemmanager_fcc_unlock_preserves_existing_links_and_reports_missing_scripts(tmp_path):
+    from arch_installer.system import _configure_modemmanager_fcc_unlock
+
+    source = tmp_path / "usr/share/ModemManager/fcc-unlock.available.d"
+    source.mkdir(parents=True)
+    destination = tmp_path / "etc/ModemManager/fcc-unlock.d"
+    destination.mkdir(parents=True)
+    existing = destination / "already-there"
+    existing.symlink_to("/custom/unlock-script")
+
+    warnings = _configure_modemmanager_fcc_unlock(tmp_path)
+    assert warnings
+    assert str(existing.readlink()) == "/custom/unlock-script"
+
+
+def test_plymouth_boot_options_suppress_kernel_and_systemd_status():
+    from arch_installer.system import _boot_options
+
+    options = _boot_options("root-fs", plymouth_enabled=True)
+    assert "quiet splash" in options
+    assert "loglevel=3" in options
+    assert "systemd.show_status=false" in options
+    assert "rd.systemd.show_status=false" in options
+    assert "udev.log_level=3" in options
+    assert "rd.udev.log_level=3" in options
+    assert "vt.global_cursor_default=0" in options
+
+
+def test_plain_boot_options_do_not_enable_quiet_mode():
+    from arch_installer.system import _boot_options
+
+    options = _boot_options("root-fs")
+    assert "quiet" not in options
+    assert "splash" not in options
