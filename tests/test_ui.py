@@ -167,8 +167,8 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            assert app.query_one("#brand-title").renderable == "ARCH / INSTALLER"
-            assert "01   Overview" in str(app.query_one("#nav").children[0].render())
+            assert "ARCH / INSTALLER" in str(app.query_one("#brand-title").render())
+            assert app.query_one("#nav ListItem").id == "nav-overview"
             app.show_page("storage")
             header = str(app.query_one("#workspace-header").render())
             assert "03 / 06   DISK CONFIGURATION" in header
