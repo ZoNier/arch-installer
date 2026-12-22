@@ -446,6 +446,38 @@ def _configure_luks_initramfs(root: str, target: Path, *, separate_home: bool) -
     return root_uuid
 
 
+def _configure_modemmanager_fcc_unlock(target: Path) -> list[str]:
+    """Link ModemManager's packaged FCC unlock scripts into its activation directory."""
+    source_dir = target / "usr/share/ModemManager/fcc-unlock.available.d"
+    destination_dir = target / "etc/ModemManager/fcc-unlock.d"
+    if not source_dir.is_dir():
+        return [
+            "ModemManager was selected, but its FCC unlock script directory is missing; "
+            "automatic modem unlock may not be available."
+        ]
+
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    warnings: list[str] = []
+    scripts = sorted(path for path in source_dir.iterdir() if path.is_file())
+    for source in scripts:
+        destination = destination_dir / source.name
+        if destination.exists() or destination.is_symlink():
+            continue
+        try:
+            destination.symlink_to(
+                Path("/usr/share/ModemManager/fcc-unlock.available.d") / source.name
+            )
+        except OSError as exc:
+            warnings.append(
+                f"Could not enable ModemManager FCC unlock script {source.name}: {exc}"
+            )
+    if not scripts:
+        warnings.append(
+            "ModemManager FCC unlock directory is empty; no vendor unlock scripts were linked."
+        )
+    return warnings
+
+
 def _configure_desktop_appearance(target: Path, root: str) -> None:
     """Set system-wide GNOME defaults for the first login of every user."""
     icons = target / "usr/share/icons"
@@ -518,7 +550,12 @@ def _boot_options(
     if nvidia_driver_active:
         options += " nvidia_drm.modeset=1"
     if plymouth_enabled:
-        options += " quiet splash"
+        options += (
+            " quiet splash loglevel=3"
+            " systemd.show_status=false rd.systemd.show_status=false"
+            " udev.log_level=3 rd.udev.log_level=3"
+            " vt.global_cursor_default=0"
+        )
     return options
 
 
@@ -670,6 +707,9 @@ def install_target(
             root, target, separate_home=separate_home
         )
 
+    if "modemmanager" in plan.components:
+        warnings.extend(_configure_modemmanager_fcc_unlock(target))
+
     optional_services = _selected_services(plan)
     for service in optional_services:
         unit_paths = [
@@ -738,7 +778,7 @@ def install_target(
     root_uuid = run(["blkid", "-s", "UUID", "-o", "value", str(_root_device_from_fstab(fstab, root))]).stdout.strip()
     if not root_uuid:
         raise RuntimeError("Could not determine root filesystem UUID for systemd-boot.")
-    _write(target, "/boot/loader/loader.conf", "default arch.conf\ntimeout 3\nconsole-mode max\neditor no\n")
+    _write(target, "/boot/loader/loader.conf", "default arch.conf\ntimeout 0\nconsole-mode max\neditor no\n")
     _write(
         target,
         "/boot/loader/entries/arch.conf",
