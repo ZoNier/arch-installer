@@ -287,26 +287,37 @@ class InstallerApp(App):
                         "Role order: System → Home (optional) → Data. Unselected disks remain untouched.",
                         classes="hint",
                     )
+                    yield Static("Advanced storage options", classes="section-title")
+                    yield Checkbox(
+                        "Enable LUKS2 encryption for root and separate /home",
+                        value=True,
+                        id="encryption-enabled",
+                    )
+                    yield Input(
+                        placeholder="LUKS2 passphrase (minimum 8 characters)",
+                        password=True,
+                        id="luks-passphrase",
+                    )
+                    yield Input(
+                        placeholder="Confirm LUKS2 passphrase",
+                        password=True,
+                        id="luks-passphrase-confirm",
+                    )
+                    yield Static(
+                        "Encryption protects data at rest. A separate Home disk is encrypted too; "
+                        "otherwise /home is protected by root encryption. The passphrase is never saved or logged.",
+                        classes="hint",
+                    )
 
                 with ScrollableContainer(id="page-system", classes="page"):
                     yield Static("System Settings", classes="page-title")
-                    yield Static("Set the computer name, user account, encryption and filesystem.", classes="hint")
+                    yield Static("Set the computer name, user account and filesystem.", classes="hint")
                     with Horizontal(classes="field-row"):
                         yield Input("archlinux", placeholder="Hostname", id="hostname")
                         yield Input("user", placeholder="Username", id="username")
                     with Horizontal(classes="field-row"):
                         yield Static("Kernel: linux-zen", id="kernel-info")
                         yield Select([(fs, fs) for fs in FILESYSTEMS], value="ext4", id="filesystem")
-                    yield Static("Disk encryption", classes="section-title")
-                    yield Checkbox("Enable LUKS2 encryption for root and separate /home", value=True, id="encryption-enabled")
-                    yield Input(placeholder="LUKS2 passphrase (minimum 8 characters)", password=True, id="luks-passphrase")
-                    yield Input(placeholder="Confirm LUKS2 passphrase", password=True, id="luks-passphrase-confirm")
-                    yield Static(
-                        "If a separate Home disk is selected, it will also be encrypted. "
-                        "Without a separate Home disk, /home is protected by root encryption. "
-                        "The encryption passphrase is never saved or logged.",
-                        classes="hint",
-                    )
                     yield Static("AUR helper", classes="section-title")
                     yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
                     yield Static("User password", classes="section-title")
@@ -365,7 +376,7 @@ class InstallerApp(App):
                 with ScrollableContainer(id="page-summary", classes="page"):
                     yield Static("Review & Install", classes="page-title")
                     yield Static("Review the complete installation plan before starting.", classes="hint")
-                    yield Static("Preparing summary…", id="summary")
+                    yield Static("Preparing summary…", id="summary", markup=False)
                     yield Static(
                         "WARNING: All data on selected disks will be permanently destroyed. "
                         "Only disks listed in this plan will be modified.",

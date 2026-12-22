@@ -97,3 +97,37 @@ def test_install_action_switches_to_progress_and_cannot_start_twice(monkeypatch)
             assert len(calls) == 1
 
     asyncio.run(exercise())
+
+
+
+def test_storage_advanced_options_are_below_disk_table_and_luks_is_not_on_system_page(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            storage = app.query_one("#page-storage")
+            system = app.query_one("#page-system")
+            assert storage.query_one("#disks", DataTable)
+            assert storage.query_one("#encryption-enabled", Checkbox)
+            assert storage.query_one("#luks-passphrase")
+            assert storage.query_one("#luks-passphrase-confirm")
+            assert not system.query("#encryption-enabled")
+
+    asyncio.run(exercise())
+
+
+def test_summary_treats_device_identifiers_as_plain_text(monkeypatch):
+    from arch_installer.models import DiskSelection
+
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            app.disk_choices = [DiskSelection("/dev/vda", "32212254720|virtio", "system")]
+            app._refresh_summary()
+            summary = app.query_one("#summary")
+            assert "/dev/vda [32212254720|virtio]" in str(summary.render())
+
+    asyncio.run(exercise())
