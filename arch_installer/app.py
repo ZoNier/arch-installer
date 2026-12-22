@@ -581,16 +581,6 @@ class InstallerApp(App):
         table.focus()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        button_id = event.button.id or ""
-        if button_id.startswith("nav-"):
-            self.show_page(button_id.removeprefix("nav-"))
-            return
-        button_id = event.button.id or ""
-        if button_id.startswith("nav-"):
-            page = button_id.removeprefix("nav-")
-            if page in dict(self.NAVIGATION):
-                self.show_page(page)
-            return
         if event.button.id == "quit":
             if self.install_running:
                 self.notify("Installation is running. Use the log to monitor its progress.", severity="warning")
