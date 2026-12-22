@@ -16,7 +16,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 ## Current workflow
 
-- Keyboard-driven six-step wizard with a persistent navigation sidebar, one content screen at a time, English-only interface, arrow-key navigation, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
+- Keyboard-driven six-step wizard with a persistent navigation sidebar, one content screen at a time, English-only interface, arrow-key navigation, Space to toggle checkbox options, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
@@ -52,5 +52,5 @@ Keyboard settings are written directly into the target system configuration; the
 - UEFI/GPT only; legacy BIOS is not supported. Secure Boot must be disabled because signed boot-chain enrollment is not implemented.
 - No RAID, LVM or custom partition layouts. LUKS2 is supported for the root volume and optional separate home volume; separate data disks remain unencrypted.
 - The installer currently uses the `linux-zen` kernel. NVIDIA Turing-and-newer GPUs use the current open kernel-module driver by default. The optional AUR 580xx component supports Volta/Pascal/Maxwell and can be selected as an alternative on supported Turing/Ampere/Ada GPUs. Kepler and Blackwell are not supported by this component; older/unknown GPUs use Nouveau/Mesa by default.
-- AUR packages are opt-in and execute their PKGBUILD build logic as the target user. Review AUR package sources before selecting them.
-- A complete install has not yet been validated in a real UEFI virtual machine or on physical hardware. Do not treat CI unit tests as proof of a successful end-to-end installation.
+- Selected AUR packages (including the default Sublime Text and Qogir cursor components on desktop profiles) execute their PKGBUILD build logic as the target user. Review AUR package sources before installing.
+- A successful non-encrypted installation has been verified on physical laptop hardware. The new LUKS2 installation path still requires a complete UEFI VM/physical test, including a reboot and separate-home unlock. CI unit tests are not proof of end-to-end encrypted boot.
