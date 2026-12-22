@@ -13,15 +13,16 @@ from .runner import run
 
 BASE_PACKAGES = [
     "base", "sudo", "networkmanager", "wpa_supplicant", "man-db",
-    "man-pages", "texinfo", "vim", "zram-generator",
+    "man-pages", "texinfo", "nano", "zram-generator",
 ]
 KERNEL_PACKAGES = {
-    "linux": ["linux", "linux-headers"],
-    "linux-lts": ["linux-lts", "linux-lts-headers"],
     "linux-zen": ["linux-zen", "linux-zen-headers"],
 }
 DESKTOP_PACKAGES = [
     "gnome", "gdm", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
+    "plymouth",
+    "ntfs-3g", "ntfsprogs", "xfsprogs", "btrfs-progs",
+    "f2fs-tools", "udftools", "dosfstools", "exfatprogs",
 ]
 
 
@@ -99,6 +100,7 @@ def _pacstrap_stages(
         KERNEL_PACKAGES[plan.kernel]
         + _firmware_packages(hw)
         + _microcode(hw)
+        + (["cryptsetup"] if plan.encryption_enabled else [])
         + _gpu_packages(
             hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
         )
@@ -113,7 +115,7 @@ def _pacstrap_stages(
             hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
         ))
     if aur_packages:
-        applications.extend(["base-devel", "git"])
+        applications.extend(["base-devel", "git", "python"])
     if applications:
         stages.append(("Selected applications and tools", list(dict.fromkeys(applications))))
     return [(name, list(dict.fromkeys(pkgs))) for name, pkgs in stages if pkgs]
@@ -335,8 +337,12 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         formatter_packages.append("e2fsprogs")
     if plan.filesystem == "btrfs" and shutil.which("mkfs.btrfs") is None:
         formatter_packages.append("btrfs-progs")
+    if plan.encryption_enabled and shutil.which("cryptsetup") is None:
+        formatter_packages.append("cryptsetup")
     if formatter_packages:
-        run(["pacman", "-S", "--needed", "--noconfirm", *formatter_packages])
+        run(["pacman", "-S", "--needed", "--noconfirm", *list(dict.fromkeys(formatter_packages))])
+    if plan.encryption_enabled and shutil.which("cryptsetup") is None:
+        raise RuntimeError("cryptsetup could not be installed in the live environment; disks were not touched.")
     formatters = ["mkfs.fat", "mkfs.ext4"]
     if plan.filesystem == "btrfs":
         formatters.append("mkfs.btrfs")
@@ -348,6 +354,8 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     critical.extend(KERNEL_PACKAGES[plan.kernel])
     critical.extend(_firmware_packages(hw))
     critical.extend(_microcode(hw))
+    if plan.encryption_enabled:
+        critical.append("cryptsetup")
     legacy_nvidia = "nvidia-legacy-driver" in plan.components
     critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
     if plan.profile != "Minimal/CLI":
@@ -358,7 +366,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
         ))
     if aur_packages:
-        critical.append("git")
+        critical.extend(["git", "python"])
         if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
             raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
     critical = list(dict.fromkeys(critical))
@@ -391,6 +399,84 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
 
 
 
+def _crypt_backing_device(mapper_name: str) -> str:
+    result = run(["cryptsetup", "status", mapper_name])
+    match = re.search(r"(?m)^\s*device:\s*(\S+)\s*$", result.stdout)
+    if not match:
+        raise RuntimeError(f"Could not determine the backing device for {mapper_name}.")
+    return match.group(1)
+
+
+def _luks_uuid(mapper_name: str) -> str:
+    device = _crypt_backing_device(mapper_name)
+    result = run(["cryptsetup", "luksUUID", device])
+    value = result.stdout.strip()
+    if not re.fullmatch(r"[0-9a-fA-F-]{32,36}", value):
+        raise RuntimeError(f"Could not determine a valid LUKS UUID for {mapper_name}.")
+    return value
+
+
+def _configure_luks_initramfs(root: str, target: Path, *, separate_home: bool) -> str:
+    config = target / "etc/mkinitcpio.conf"
+    if not config.is_file():
+        raise RuntimeError("LUKS2 is enabled but /etc/mkinitcpio.conf is missing.")
+    text = config.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^HOOKS=\(([^)]*)\)\s*$", text)
+    if not match:
+        raise RuntimeError("Could not safely locate the HOOKS array for LUKS2.")
+    hooks = match.group(1).split()
+    if "systemd" not in hooks:
+        raise RuntimeError("LUKS2 setup requires the systemd mkinitcpio hook.")
+    if "sd-encrypt" not in hooks:
+        insert_at = hooks.index("block") + 1 if "block" in hooks else hooks.index("systemd") + 1
+        hooks.insert(insert_at, "sd-encrypt")
+    replacement = "HOOKS=(" + " ".join(hooks) + ")"
+    text = text[:match.start()] + replacement + text[match.end():]
+    config.write_text(text, encoding="utf-8")
+
+    root_uuid = _luks_uuid("cryptroot")
+    crypttab_lines = []
+    if separate_home:
+        home_uuid = _luks_uuid("crypthome")
+        crypttab_lines.append(
+            f"crypthome UUID={home_uuid} none luks,x-initrd.attach\n"
+        )
+    _write(target, "/etc/crypttab", "".join(crypttab_lines))
+    run(["arch-chroot", root, "mkinitcpio", "-P"], stream_output=True)
+    return root_uuid
+
+
+def _configure_desktop_appearance(target: Path, root: str) -> None:
+    """Set system-wide GNOME defaults for the first login of every user."""
+    icons = target / "usr/share/icons"
+    themes = target / "usr/share/themes"
+    icon_theme = "Papirus-Dark" if (icons / "Papirus-Dark").is_dir() else "Adwaita"
+    cursor_theme = "Adwaita"
+    for candidate in sorted(icons.iterdir()) if icons.is_dir() else []:
+        if candidate.is_dir() and "qogir" in candidate.name.lower() and (candidate / "cursors").is_dir():
+            cursor_theme = candidate.name
+            break
+    gtk_theme = "adw-gtk3-dark" if (themes / "adw-gtk3-dark").is_dir() else "Adwaita"
+    _write(
+        target,
+        "/etc/dconf/db/local.d/00-appearance",
+        "[org/gnome/desktop/interface]\n"
+        "color-scheme='prefer-dark'\n"
+        f"gtk-theme='{gtk_theme}'\n"
+        f"icon-theme='{icon_theme}'\n"
+        f"cursor-theme='{cursor_theme}'\n",
+    )
+    _write(
+        target,
+        "/etc/gtk-3.0/settings.ini",
+        "[Settings]\n"
+        f"gtk-theme-name={gtk_theme}\n"
+        f"gtk-icon-theme-name={icon_theme}\n"
+        "gtk-application-prefer-dark-theme=1\n",
+    )
+    run(["arch-chroot", root, "dconf", "update"])
+
+
 def _configure_keyboard(target: Path, plan: InstallPlan) -> None:
     """Write console and X11 keyboard settings without host-side localectl."""
     _write(target, "/etc/vconsole.conf", f"KEYMAP={plan.default_keymap}\n")
@@ -414,6 +500,27 @@ def _configure_zram(target: Path) -> None:
         "zram-size = min(ram / 2, 8192)\n"
         "compression-algorithm = zstd\n",
     )
+
+def _boot_options(
+    root_uuid: str,
+    *,
+    root_luks_uuid: str | None = None,
+    nvidia_driver_active: bool = False,
+    plymouth_enabled: bool = False,
+) -> str:
+    if root_luks_uuid:
+        options = (
+            f"rd.luks.name={root_luks_uuid}=cryptroot "
+            "root=/dev/mapper/cryptroot rw"
+        )
+    else:
+        options = f"root=UUID={root_uuid} rw"
+    if nvidia_driver_active:
+        options += " nvidia_drm.modeset=1"
+    if plymouth_enabled:
+        options += " quiet splash"
+    return options
+
 
 def install_target(
     plan: InstallPlan,
@@ -518,7 +625,6 @@ def install_target(
             f"sources=[{sources}]\n"
             "xkb-options=['grp:win_space_toggle']\n",
         )
-        run(["arch-chroot", root, "dconf", "update"])
     run(["arch-chroot", root, "ln", "-sf", f"/usr/share/zoneinfo/{plan.timezone}", "/etc/localtime"])
     run(["arch-chroot", root, "hwclock", "--systohc", "--utc"])
     run(["arch-chroot", root, "useradd", "--create-home", "--shell", "/bin/bash", "--groups", "wheel", plan.username])
@@ -544,6 +650,9 @@ def install_target(
         if progress_callback:
             progress_callback(88, "Selected AUR package stage completed.")
 
+    if desktop:
+        _configure_desktop_appearance(target, root)
+
     # systemd --root writes enablement symlinks without trying to contact the live systemd.
     critical_services = ["NetworkManager.service", "systemd-timesyncd.service"]
     if desktop:
@@ -553,6 +662,13 @@ def install_target(
 
     if progress_callback:
         progress_callback(90, "Core services configured.")
+
+    root_luks_uuid = None
+    if plan.encryption_enabled:
+        separate_home = any(disk.role == "home" for disk in plan.disks)
+        root_luks_uuid = _configure_luks_initramfs(
+            root, target, separate_home=separate_home
+        )
 
     optional_services = _selected_services(plan)
     for service in optional_services:
@@ -598,7 +714,7 @@ def install_target(
                 "using the kernel's fallback graphics driver."
             )
 
-    if "plymouth" in installed_optional:
+    if desktop:
         _configure_plymouth(root, target)
 
     if progress_callback:
@@ -631,9 +747,12 @@ def install_target(
         + ("initrd /" + ("amd-ucode.img" if hw.get("cpu_vendor") == "AMD" else "intel-ucode.img") + "\n"
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
-        + f"options root=UUID={root_uuid} rw"
-        + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
-        + (" quiet splash" if "plymouth" in installed_optional else "") + "\n",
+        + "options " + _boot_options(
+            root_uuid,
+            root_luks_uuid=root_luks_uuid,
+            nvidia_driver_active=nvidia_driver_active,
+            plymouth_enabled=desktop,
+        ) + "\n",
     )
     if progress_callback:
         progress_callback(99, "Final checks completed.")
@@ -694,13 +813,14 @@ def _configure_plymouth(root: str, target: Path) -> None:
 
 
 def _install_aur_packages(root: str, username: str, helper: str, packages: list[str]) -> list[str]:
-    """Build AUR helper as the target user, then install only explicitly selected AUR packages."""
+    """Build and install an AUR helper without relying on an interactive TTY."""
     warnings: list[str] = []
     target = Path(root)
     sudoers = target / "etc/sudoers.d/99-arch-installer-aur"
     build_parent = "/tmp/arch-installer-aur"
     build_dir = f"{build_parent}/{helper}"
     sudoers.write_text(
+        f"Defaults:{username} !authenticate\n"
         f"{username} ALL=(root) NOPASSWD: /usr/bin/pacman\n",
         encoding="utf-8",
     )
@@ -712,17 +832,35 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             "arch-chroot", root, "runuser", "-u", username, "--", "git", "clone",
             "--depth", "1", f"https://aur.archlinux.org/{helper}.git", build_dir,
         ], stream_output=True)
+
+        # makepkg builds as the unprivileged target user. -s may use the
+        # temporary pacman-only sudoers rule to install declared dependencies.
         build_script = target / build_parent.lstrip("/") / "build_helper.py"
         build_script.write_text(
             "import os\n"
             f"os.chdir({build_dir!r})\n"
-            "os.execvp('makepkg', ['makepkg', '-si', '--noconfirm'])\n",
+            "os.execvp('makepkg', ['makepkg', '-s', '--noconfirm'])\n",
             encoding="utf-8",
         )
         run([
             "arch-chroot", root, "runuser", "-u", username, "--",
             "python", f"{build_parent}/build_helper.py",
         ], stream_output=True)
+
+        # Install the built helper package as root; makepkg -si is deliberately
+        # avoided because its sudo/TTY handoff is unreliable inside arch-chroot.
+        package_dir = target / build_dir.lstrip("/")
+        archives = sorted(
+            path for path in package_dir.glob(f"{helper}-*.pkg.tar.*")
+            if "-debug-" not in path.name
+        )
+        if len(archives) != 1:
+            raise RuntimeError(
+                f"Expected exactly one built {helper} package, found {len(archives)}."
+            )
+        run(["arch-chroot", root, "pacman", "-U", "--noconfirm",
+             f"{build_dir}/{archives[0].name}"], stream_output=True)
+
         for package in packages:
             result = run(
                 ["arch-chroot", root, "runuser", "-u", username, "--",
@@ -731,7 +869,7 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             )
             if result.returncode:
                 warnings.append(
-                    f"AUR package installation failed for {package}: {(result.stderr or '').strip()}"
+                    f"AUR package installation failed for {package}: {(result.stderr or result.stdout or '').strip()}"
                 )
     except Exception as exc:
         warnings.append(f"AUR helper/package setup failed; selected AUR packages were skipped: {exc}")
@@ -740,7 +878,6 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
         run(["arch-chroot", root, "rm", "-rf", build_parent], check=False)
         run(["arch-chroot", root, "visudo", "--check"], check=False)
     return warnings
-
 
 def _root_device_from_fstab(fstab: str, root: str) -> str:
     """Resolve the source mounted at target / from generated fstab."""

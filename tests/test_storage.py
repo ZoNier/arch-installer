@@ -166,3 +166,38 @@ def test_partitioning_stops_before_wipe_when_preflight_has_blockers(monkeypatch)
     with pytest.raises(RuntimeError, match="disk is mounted"):
         storage.partition_and_mount([target], filesystem="ext4", confirmed=True)
     assert calls == []
+
+
+
+def test_luks_format_and_open_use_stdin_for_passphrase(monkeypatch):
+    import arch_installer.storage as storage
+
+    calls = []
+    monkeypatch.setattr(storage, "run", lambda args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(storage.Path, "exists", lambda self: True)
+    result = storage._format_and_open_luks("/dev/sda2", "cryptroot", "correct horse battery")
+    assert result == "/dev/mapper/cryptroot"
+    assert len(calls) == 2
+    assert calls[0][0][:4] == ["cryptsetup", "luksFormat", "--type", "luks2"]
+    assert calls[0][1]["input_text"] == "correct horse battery\n"
+    assert calls[1][0] == ["cryptsetup", "open", "--key-file", "-", "/dev/sda2", "cryptroot"]
+    assert calls[1][1]["input_text"] == "correct horse battery\n"
+    assert all("correct horse battery" not in " ".join(args) for args, _ in calls)
+
+
+def test_partition_and_mount_requires_luks_passphrase_before_preflight(monkeypatch):
+    import arch_installer.storage as storage
+
+    monkeypatch.setattr(
+        storage, "preflight",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("preflight should not run")),
+    )
+    targets = [storage.StorageTarget("/dev/sda", "disk-1", "system")]
+    with pytest.raises(ValueError, match="passphrase"):
+        storage.partition_and_mount(
+            targets,
+            filesystem="ext4",
+            confirmed=True,
+            encryption_enabled=True,
+            luks_passphrase="bad\npassphrase",
+        )

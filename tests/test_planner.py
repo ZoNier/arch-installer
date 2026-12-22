@@ -27,3 +27,20 @@ def test_data_mount_name_is_validated():
         DiskSelection("/dev/sdb", "wwn-b", "data", "../etc"),
     ])
     assert any("mount name" in e for e in plan.validate())
+
+
+
+def test_desktop_defaults_include_user_themes_and_sublime_text():
+    selected = set(default_components("Laptop"))
+    assert {
+        "papirus-icons", "qogir-cursor", "sublime-text",
+        "adw-gtk-theme", "gnome-connections", "gnome-disk-utility",
+    }.issubset(selected)
+
+
+def test_minimal_profile_excludes_desktop_appearance_and_app_defaults():
+    selected = set(default_components("Minimal/CLI"))
+    assert "papirus-icons" not in selected
+    assert "qogir-cursor" not in selected
+    assert "sublime-text" not in selected
+    assert "gnome-connections" not in selected

@@ -12,7 +12,7 @@ PROFILES = (
     "AMD Desktop", "Intel Desktop", "AMD_CPU-NVIDIA_GPU",
     "Intel_CPU-NVIDIA_GPU", "Laptop", "VM", "Minimal/CLI",
 )
-KERNELS = ("linux", "linux-lts", "linux-zen")
+KERNELS = ("linux-zen",)
 FILESYSTEMS = ("ext4", "btrfs")
 
 
@@ -30,8 +30,9 @@ class InstallPlan:
     disks: list[DiskSelection]
     hostname: str = "archlinux"
     username: str = "user"
-    kernel: str = "linux"
+    kernel: str = "linux-zen"
     filesystem: str = "ext4"
+    encryption_enabled: bool = True
     timezone: str = "Europe/Kyiv"
     locales: list[str] = field(default_factory=lambda: ["en_US.UTF-8", "uk_UA.UTF-8"])
     keymaps: list[str] = field(default_factory=lambda: ["us", "ua"])
