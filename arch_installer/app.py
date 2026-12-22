@@ -45,176 +45,64 @@ class InstallerApp(App):
     )
 
     CSS = """
-    Screen {
-        background: #10151d;
-        color: #e6edf3;
-        padding: 0 1;
-    }
-    Header {
-        background: #182332;
-        color: #e6edf3;
-    }
-    Footer {
-        background: #182332;
-        color: #aab8c5;
-    }
-    #banner {
-        height: 3;
-        padding: 1 2;
-        background: #182332;
-        color: #e6edf3;
-        text-style: bold;
-        border-bottom: solid #33465b;
-    }
-    #workspace {
-        height: 1fr;
-        margin: 1 0;
-    }
-    #sidebar {
-        width: 30;
-        min-width: 28;
-        background: #151e29;
-        border: round #33465b;
-        padding: 1;
-    }
-    #sidebar-title {
-        height: 2;
-        color: #8fb9e8;
-        text-style: bold;
-        padding: 0 1;
-    }
-    #nav {
-        height: 1fr;
-        background: #151e29;
-        border: none;
-    }
-    #nav > ListItem {
-        padding: 1;
-        color: #c7d2de;
-    }
-    #nav > ListItem.--highlight {
-        background: #263d55;
-        color: #ffffff;
-        text-style: bold;
-    }
-    #nav > ListItem.--selected {
-        background: #244b43;
-        color: #b7f0d2;
-    }
-    #main {
-        width: 1fr;
-        margin-left: 1;
-        border: round #33465b;
-        background: #131b25;
-        padding: 1 2;
-    }
-    .page {
-        height: 1fr;
-    }
-    .page-title {
-        color: #8fb9e8;
-        text-style: bold;
-        padding-bottom: 1;
-    }
-    .hint {
-        color: #aab8c5;
-        padding-bottom: 1;
-    }
-    .section-title {
-        color: #b7c9dc;
-        text-style: bold;
-        padding-top: 1;
-    }
-    .field-row {
-        height: auto;
-        margin-bottom: 1;
-    }
-    .field-row Input, .field-row Select {
-        width: 1fr;
-        margin-right: 1;
-    }
-    #hardware, #summary {
-        padding: 1;
-        border: round #33465b;
-        background: #182332;
-        height: auto;
-    }
-    #disks {
-        height: 1fr;
-        min-height: 8;
-    }
-    #install-warning {
-        color: #ffd18a;
-        background: #302719;
-        border: round #8c6735;
-        padding: 1;
-        height: auto;
-    }
-    #progress {
-        margin: 1 0;
-        height: 1;
-    }
-    #install-view {
-        height: 1fr;
-        border: round #33465b;
-        background: #131b25;
-        padding: 1 2;
-    }
-    #install-title {
-        color: #8fb9e8;
-        text-style: bold;
-        padding-bottom: 1;
-    }
-    #install-status {
-        height: auto;
-        color: #e6edf3;
-        padding-bottom: 1;
-    }
-    #install-percent {
-        color: #b7f0d2;
-        text-style: bold;
-        height: 1;
-    }
-    #install-log {
-        height: 1fr;
-        border: round #33465b;
-        background: #0c1118;
-        padding: 0 1;
-    }
-    #install-result {
-        height: auto;
-        padding-top: 1;
-    }
-    #key-help {
-        height: 1;
-    }
-    #summary-actions {
-        height: auto;
-        margin-top: 1;
-    }
-    #summary-actions Button {
-        margin-right: 1;
-    }
-    Button {
-        background: #263d55;
-        color: #ffffff;
-        border: none;
-    }
-    Button:focus {
-        border: tall #8fb9e8;
-    }
-    Button.-primary {
-        background: #285d78;
-    }
-    Button.-error {
-        background: #8b3434;
-    }
-    Select:focus, Input:focus, Checkbox:focus, DataTable:focus {
-        border: tall #8fb9e8;
-    }
-    .muted {
-        color: #aab8c5;
-    }
+    $surface: #111923;
+    $surface-raised: #182331;
+    $border: #2b4055;
+    $text: #e8f0f8;
+    $muted: #91a4b8;
+    $blue: #55b8ff;
+    $cyan: #48d8d0;
+    $green: #62d6a5;
+
+    Screen { background: #0b1118; color: $text; padding: 0 1; }
+    Header { background: #101a26; color: $text; dock: top; }
+    Footer { background: #101a26; color: $muted; }
+    #banner { height: 3; padding: 1 2; background: #101a26; color: $blue; text-style: bold; border-bottom: solid $border; }
+    #workspace { height: 1fr; margin: 1 0; }
+    #sidebar { width: 27; min-width: 23; background: #111b27; border: round $border; padding: 1; }
+    #brand-title { height: 2; padding: 0 1; color: $blue; text-style: bold; }
+    #brand-subtitle { height: 2; padding: 0 1; color: $muted; }
+    #sidebar-title { height: 2; color: $cyan; text-style: bold; padding: 1 1 0 1; }
+    #nav { height: 1fr; background: #111b27; border: none; padding: 0; }
+    #nav > ListItem { padding: 1; margin: 0 0 1 0; color: #bdcad8; background: #152231; }
+    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; border-left: tall $blue; }
+    #nav > ListItem.--selected { background: #183b3a; color: #a9f4e8; }
+    #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $border; }
+    #main { width: 1fr; margin-left: 1; border: round $border; background: $surface; padding: 1 2; }
+    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }
+    #workspace-title { color: $blue; text-style: bold; height: 1; }
+    #workspace-subtitle { color: $muted; height: 1; }
+    .page { height: 1fr; }
+    .page-title { color: $blue; text-style: bold; padding-bottom: 1; }
+    .hint { color: $muted; padding-bottom: 1; }
+    .section-title { color: $cyan; text-style: bold; padding-top: 1; }
+    .field-row { height: auto; margin-bottom: 1; }
+    .field-row Input, .field-row Select { width: 1fr; margin-right: 1; }
+    #hardware, #summary { padding: 1 2; border: round $border; background: $surface-raised; height: auto; }
+    #disks { height: 1fr; min-height: 8; border: round $border; background: $surface-raised; }
+    #install-warning { color: #ffdca0; background: #302719; border: round #8b6837; padding: 1; height: auto; }
+    #progress { margin: 1 0; height: 1; }
+    #install-view { height: 1fr; border: round $border; background: $surface; padding: 1 2; }
+    #install-title { color: $cyan; text-style: bold; padding-bottom: 1; }
+    #install-status { height: auto; color: $text; padding-bottom: 1; }
+    #install-percent { color: $green; text-style: bold; height: 1; }
+    #install-log { height: 1fr; border: round $border; background: #080d13; padding: 0 1; }
+    #install-result { height: auto; padding-top: 1; }
+    #key-help { height: 1; color: $muted; padding-left: 1; }
+    #summary-actions { height: auto; margin-top: 1; }
+    #summary-actions Button { margin-right: 1; }
+    Button { background: #234b68; color: #f5fbff; border: round #376b8d; }
+    Button:hover { background: #2b6388; }
+    Button:focus { border: tall $cyan; }
+    Button.-primary { background: #176e78; }
+    Button.-error { background: #8b303b; border: round #b34d58; }
+    Select, Input { background: #101a26; border: round $border; color: $text; }
+    Select:focus, Input:focus, Checkbox:focus, DataTable:focus { border: tall $blue; }
+    Checkbox { color: $text; }
+    .muted { color: $muted; }
+    DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
+    DataTable > .datatable--cursor { background: #234b68; color: white; }
+    DataTable > .datatable--hover { background: #1d3042; }
     """
 
     def __init__(self):
@@ -235,15 +123,19 @@ class InstallerApp(App):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static("ARCH LINUX INSTALLER   /   SIMPLE KEYBOARD-DRIVEN SETUP", id="banner")
+        yield Static("ARCH // INSTALLER                                      DEVELOPER EDITION  •  UEFI / x86_64", id="banner")
         with Horizontal(id="workspace"):
             with Vertical(id="sidebar"):
-                yield Static("INSTALLATION STEPS", id="sidebar-title")
+                yield Static("ARCH / INSTALLER", id="brand-title")
+                yield Static("SYSTEM SETUP WORKSPACE", id="brand-subtitle")
+                yield Static("CONFIGURATION", id="sidebar-title")
                 yield ListView(
-                    *[ListItem(Label(label), id=f"nav-{key}") for key, label in self.NAVIGATION],
+                    *[ListItem(Label(f"{index:02d}   {label}"), id=f"nav-{key}") for index, (key, label) in enumerate(self.NAVIGATION, start=1)],
                     id="nav",
                 )
+                yield Static("DETECTED HARDWARE\nScanning complete", id="sidebar-meta")
             with Vertical(id="main"):
+                yield Static("01 / 06   HARDWARE OVERVIEW\nReview detected system components", id="workspace-header")
                 with ScrollableContainer(id="page-overview", classes="page"):
                     yield Static("Hardware Overview", classes="page-title")
                     yield Static(self._hardware_text(), id="hardware")
@@ -397,7 +289,7 @@ class InstallerApp(App):
             yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
             yield Static("", id="install-result")
         yield Static(
-            "↑ / ↓ / ← / →  Navigate options     ENTER  Select     SPACE  Toggle     ESC  Back     F10  Exit",
+            "↑ ↓ Navigate    ENTER Select    SPACE Toggle    ESC Back    F10 Exit",
             id="key-help",
         )
         yield Footer()
@@ -445,6 +337,19 @@ class InstallerApp(App):
         nav.index = [key for key, _ in self.NAVIGATION].index(page)
         for key, _ in self.NAVIGATION:
             self.query_one(f"#page-{key}").display = key == page
+        page_index = [key for key, _ in self.NAVIGATION].index(page) + 1
+        page_label = dict(self.NAVIGATION)[page].upper()
+        descriptions = {
+            "overview": "Review detected hardware and platform capabilities",
+            "profile": "Choose the installation target and package baseline",
+            "storage": "Assign disks and configure encryption",
+            "system": "Configure identity, filesystem and credentials",
+            "components": "Select optional software and services",
+            "summary": "Validate the plan before destructive operations",
+        }
+        self.query_one("#workspace-header", Static).update(
+            f"{page_index:02d} / 06   {page_label}\n{descriptions[page]}"
+        )
         self._refresh_summary()
         if page == "storage":
             self.query_one("#disks", DataTable).focus()
