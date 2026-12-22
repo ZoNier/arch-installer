@@ -323,17 +323,17 @@ class InstallerApp(App):
                             yield Button("ERASE SELECTED DISKS & INSTALL", id="install", variant="error")
 
 
-                    yield Static("↑↓ Navigate   ENTER Select   SPACE Toggle   ESC Back   F10 Exit", id="key-help")
-        with Vertical(id="install-view"):
-            yield Static("INSTALLATION IN PROGRESS", id="install-title")
-            yield Static("Preparing installation…", id="install-status")
-            yield ProgressBar(total=100, show_eta=False, id="install-progress")
-            yield Static("0%", id="install-percent")
-            yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
-            yield Static("", id="install-result")
+                    yield Static("↑↓ Navigate   ENTER Select   SPACE Toggle   ESC Back   F10 Exit", id="workspace-key-help")
+            with Vertical(id="install-view"):
+                yield Static("INSTALLATION IN PROGRESS", id="install-title")
+                yield Static("Preparing installation…", id="install-status")
+                yield ProgressBar(total=100, show_eta=False, id="install-progress")
+                yield Static("0%", id="install-percent")
+                yield RichLog(id="install-log", wrap=True, highlight=False, markup=False)
+                yield Static("", id="install-result")
         yield Static(
             "TAB / SHIFT+TAB  Move focus    SPACE  Toggle    ENTER  Select    ESC  Back    F10  Exit",
-            id="key-help",
+            id="global-key-help",
         )
 
     def on_key(self, event) -> None:
@@ -657,7 +657,8 @@ class InstallerApp(App):
 
     def _show_install_view(self) -> None:
         self.query_one("#workspace").display = False
-        self.query_one("#key-help").display = False
+        self.query_one("#workspace-key-help").display = False
+        self.query_one("#global-key-help").display = False
         self.query_one("#install-view").display = True
         self.query_one("#install-progress", ProgressBar).update(progress=0)
         self.query_one("#install-percent", Static).update("0%")
