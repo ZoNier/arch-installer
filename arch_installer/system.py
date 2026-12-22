@@ -727,7 +727,7 @@ def install_target(
            if hw.get("cpu_vendor") in {"AMD", "Intel"} else "")
         + "initrd /initramfs-" + plan.kernel + ".img\n"
         + (
-            f"options rd.luks.name=UUID={root_luks_uuid}=cryptroot root=/dev/mapper/cryptroot rw"
+            f"options rd.luks.name={root_luks_uuid}=cryptroot root=/dev/mapper/cryptroot rw"
             if root_luks_uuid else f"options root=UUID={root_uuid} rw"
         )
         + (" nvidia_drm.modeset=1" if nvidia_driver_active else "")
