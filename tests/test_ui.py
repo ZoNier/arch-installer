@@ -264,9 +264,12 @@ def test_focus_is_shown_on_the_control_without_global_focus_banner(monkeypatch):
             assert "Checkbox:focus {" in css
             assert "Checkbox.-on:focus {" in css
             assert "Checkbox > .checkbox--label" in css
+            assert "Checkbox > .checkbox--button" in css
+            assert "Checkbox.-on:focus > .checkbox--button" in css
             assert "Checkbox:focus > .checkbox--label" in css
             assert "Checkbox.-on:focus > .checkbox--label" in css
-            assert "Select:focus" in css
+            assert "Select:focus {" in css
+            assert "SelectOverlay { color: $text; background: $surface-raised; border: none; }" in css
             assert "Input:focus" in css
             assert "ListView:focus" not in css
             assert "#disks:focus" in css
