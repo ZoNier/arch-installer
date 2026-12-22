@@ -408,3 +408,21 @@ def test_aur_helper_build_is_noninteractive_and_installed_by_root(tmp_path, monk
         for args, _ in calls
     )
     assert not (tmp_path / "etc/sudoers.d/99-arch-installer-aur").exists()
+
+
+
+def test_boot_options_use_sd_encrypt_uuid_without_uuid_prefix():
+    from arch_installer.system import _boot_options
+
+    encrypted = _boot_options(
+        "filesystem-uuid",
+        root_luks_uuid="11111111-2222-3333-4444-555555555555",
+        nvidia_driver_active=True,
+        plymouth_enabled=True,
+    )
+    assert encrypted == (
+        "rd.luks.name=11111111-2222-3333-4444-555555555555=cryptroot "
+        "root=/dev/mapper/cryptroot rw nvidia_drm.modeset=1 quiet splash"
+    )
+    assert "rd.luks.name=UUID=" not in encrypted
+    assert _boot_options("filesystem-uuid") == "root=UUID=filesystem-uuid rw"
