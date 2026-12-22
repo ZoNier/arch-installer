@@ -267,3 +267,44 @@ def test_keyboard_focus_has_visible_states_for_all_interactive_controls(monkeypa
             assert "text-style: bold" in css
 
     asyncio.run(exercise())
+
+
+
+def test_stylesheet_has_real_rule_boundaries_and_full_width_focus_states(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            css = app.CSS
+            assert r"\\n" not in css
+            assert "Checkbox { width: 1fr;" in css
+            assert "Checkbox:focus {" in css
+            assert "Checkbox.-on:focus {" in css
+            assert "Select:focus" in css
+            assert "Button:focus" in css
+            assert "DataTable:focus" in css
+            assert "ListView:focus" in css
+
+    asyncio.run(exercise())
+
+
+def test_focus_status_identifies_current_control_and_checkbox_state(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            checkbox = app.query_one("#vm-enabled", Checkbox)
+            checkbox.value = True
+            app.on_descendant_focus(SimpleNamespace(widget=checkbox))
+            status = str(app.query_one("#focus-status").render())
+            assert "VM ENABLED" in status
+
+            profile = app.query_one("#profile", Select)
+            app.on_descendant_focus(SimpleNamespace(widget=profile))
+            status = str(app.query_one("#focus-status").render())
+            assert "PROFILE" in status
+            assert str(profile.value) in status
+
+    asyncio.run(exercise())
