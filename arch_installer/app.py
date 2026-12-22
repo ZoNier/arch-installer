@@ -65,11 +65,11 @@ class InstallerApp(App):
     #sidebar-title { height: 2; color: $cyan; text-style: bold; padding: 1 1 0 1; }
     #nav { height: 1fr; background: #111b27; border: none; padding: 0; }
     #nav > ListItem { height: 3; padding: 1; margin: 0 0 1 0; color: #bdcad8; background: #152231; }
-    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; border-left: tall $blue; }
+    #nav > ListItem.--highlight { background: #213b52; color: #ffffff; text-style: bold; }
     #nav > ListItem.--selected { background: #183b3a; color: #a9f4e8; }
     #sidebar-meta { height: auto; padding: 1; color: $muted; border-top: solid $border; }
     #main { width: 1fr; margin-left: 1; border: round $border; background: $surface; padding: 1 2; }
-    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }\n    ScrollableContainer { scrollbar-size-vertical: 1; scrollbar-background: #101a26; scrollbar-color: #36536b; scrollbar-color-hover: #55b8ff; scrollbar-color-active: #55b8ff; }
+    #workspace-header { height: 3; margin-bottom: 1; padding: 0 1; border-bottom: solid $border; }\n    ScrollableContainer { scrollbar-size-vertical: 0; scrollbar-size-horizontal: 0; }
     #workspace-title { color: $blue; text-style: bold; height: 1; }
     #workspace-subtitle { color: $muted; height: 1; }
     .page { height: 1fr; }
@@ -97,8 +97,9 @@ class InstallerApp(App):
     Button.-primary { background: #176e78; }
     Button.-error { background: #8b303b; border: round #b34d58; }
     Select, Input { background: #101a26; border: round $border; color: $text; }
-    Select:focus, Input:focus, Checkbox:focus, DataTable:focus { border: tall $blue; }
-    Checkbox { color: $text; }
+    Select:focus, Input:focus, DataTable:focus { border: round $blue; }
+    Checkbox { color: $text; border: none; padding: 0 1; height: 1; }
+    Checkbox:focus { border: none; background: #1d3042; color: #ffffff; }
     .muted { color: $muted; }
     DataTable > .datatable--header { background: #21364b; color: $cyan; text-style: bold; }
     DataTable > .datatable--cursor { background: #234b68; color: white; }
@@ -292,7 +293,6 @@ class InstallerApp(App):
             "↑ ↓ Navigate    ENTER Select    SPACE Toggle    ESC Back    F10 Exit",
             id="key-help",
         )
-        yield Footer()
 
     def on_key(self, event) -> None:
         if event.key not in {"up", "down", "left", "right"}:
