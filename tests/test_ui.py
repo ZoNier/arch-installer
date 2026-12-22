@@ -84,6 +84,7 @@ def test_install_action_switches_to_progress_and_cannot_start_twice(monkeypatch)
         async with app.run_test(size=(140, 50)):
             calls = []
             app.query_one("#password").value = "test-password"
+            app.query_one("#password-confirm").value = "test-password"
             app.save_plan = lambda: object()
             app.run_worker = lambda *args, **kwargs: calls.append((args, kwargs))
             event = SimpleNamespace(button=SimpleNamespace(id="install"))
@@ -129,5 +130,32 @@ def test_summary_treats_device_identifiers_as_plain_text(monkeypatch):
             app._refresh_summary()
             summary = app.query_one("#summary")
             assert "/dev/vda [32212254720|virtio]" in str(summary.render())
+
+    asyncio.run(exercise())
+
+
+
+def test_user_password_confirmation_is_required_and_must_match(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            assert app.query_one("#password")
+            assert app.query_one("#password-confirm")
+            app.query_one("#password").value = "first-password"
+            app.query_one("#password-confirm").value = "different-password"
+            saved = []
+            app.save_plan = lambda: (saved.append(True) or object())
+            app.run_worker = lambda *args, **kwargs: None
+            event = SimpleNamespace(button=SimpleNamespace(id="install"))
+            app.on_button_pressed(event)
+            assert not app.install_running
+            assert not saved
+
+            app.query_one("#password-confirm").value = "first-password"
+            app.on_button_pressed(event)
+            assert app.install_running
+            assert saved == [True]
 
     asyncio.run(exercise())

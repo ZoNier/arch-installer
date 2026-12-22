@@ -322,6 +322,7 @@ class InstallerApp(App):
                     yield Select([("paru", "paru"), ("yay", "yay")], value="paru", id="aur-helper")
                     yield Static("User password", classes="section-title")
                     yield Input(placeholder="Enter password for the new user", password=True, id="password")
+                    yield Input(placeholder="Confirm user password", password=True, id="password-confirm")
                     yield Static(
                         "The target system will use Europe/Kyiv, en_US.UTF-8 and uk_UA.UTF-8. "
                         "The password is never written to the installation plan or log.",
@@ -647,9 +648,15 @@ class InstallerApp(App):
             if self.install_running:
                 self.notify("An installation has already been started in this session.", title="Please wait", severity="warning")
                 return
-            if not self.query_one("#password", Input).value:
+            password = self.query_one("#password", Input).value
+            password_confirmation = self.query_one("#password-confirm", Input).value
+            if not password:
                 self.notify("Enter a password for the new user before starting.", title="Missing password", severity="error")
                 self.query_one("#password", Input).focus()
+                return
+            if password != password_confirmation:
+                self.notify("User passwords do not match.", title="Password mismatch", severity="error")
+                self.query_one("#password-confirm", Input).focus()
                 return
             if self.save_plan() is None:
                 return
@@ -737,11 +744,18 @@ class InstallerApp(App):
                 return
 
             password_input = self.query_one("#password", Input)
+            password_confirm_input = self.query_one("#password-confirm", Input)
             password = password_input.value
+            password_confirmation = password_confirm_input.value
             password_input.value = ""
+            password_confirm_input.value = ""
             if not password:
                 self._finish_install_view(False, "Installation was not started: user password is missing.")
                 self.notify("Enter a password for the new user.", title="Missing password", severity="error")
+                return
+            if password != password_confirmation:
+                self._finish_install_view(False, "Installation was not started: user passwords do not match.")
+                self.notify("User passwords do not match.", title="Password mismatch", severity="error")
                 return
             if any(char in password for char in ("\n", "\r", "\0")):
                 self._finish_install_view(False, "Installation was not started: invalid password format.")
