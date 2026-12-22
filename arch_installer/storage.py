@@ -229,8 +229,11 @@ def partition_and_mount(
         raise PermissionError("Explicit erase confirmation is required.")
     if filesystem not in {"ext4", "btrfs"}:
         raise ValueError("Filesystem must be ext4 or btrfs.")
-    if encryption_enabled and not luks_passphrase:
-        raise ValueError("LUKS2 is enabled but no passphrase was provided.")
+    if encryption_enabled and (
+        not luks_passphrase
+        or any(char in luks_passphrase for char in ("\\n", "\\r", "\\0"))
+    ):
+        raise ValueError("A valid LUKS2 passphrase is required before disk partitioning.")
     if not encryption_enabled and luks_passphrase is not None:
         raise ValueError("A LUKS passphrase was provided while encryption is disabled.")
     blockers = preflight(targets, min_system_bytes=min_system_bytes)
