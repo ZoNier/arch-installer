@@ -272,3 +272,104 @@ def test_intel_firmware_is_selected_from_detected_intel_devices_not_cpu_alone():
     assert "linux-firmware-intel" in packages
     assert "linux-firmware-amdgpu" not in packages
     assert "linux-firmware-nvidia" not in packages
+
+
+
+def test_linux_zen_is_the_only_supported_kernel():
+    from arch_installer.models import KERNELS, InstallPlan, DiskSelection
+    from arch_installer.system import KERNEL_PACKAGES
+
+    assert KERNELS == ("linux-zen",)
+    assert set(KERNEL_PACKAGES) == {"linux-zen"}
+    plan = InstallPlan(
+        profile="Intel Desktop",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+    )
+    assert plan.kernel == "linux-zen"
+    assert not plan.validate()
+
+
+def test_desktop_packages_include_filesystem_tools_and_plymouth():
+    from arch_installer.system import DESKTOP_PACKAGES
+
+    expected = {
+        "plymouth", "gnome-disk-utility", "ntfs-3g", "ntfsprogs",
+        "xfsprogs", "btrfs-progs", "f2fs-tools", "udftools",
+        "dosfstools", "exfatprogs",
+    }
+    assert expected.issubset(set(DESKTOP_PACKAGES))
+
+
+def test_minimal_profile_does_not_get_desktop_filesystem_tools_or_plymouth():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _pacstrap_stages
+
+    plan = InstallPlan(
+        profile="Minimal/CLI",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+    )
+    stages = _pacstrap_stages(plan, {"cpu_vendor": "Unknown", "gpus": []}, [], [])
+    installed = {package for _, packages in stages for package in packages}
+    assert "plymouth" not in installed
+    assert "ntfs-3g" not in installed
+    assert "gnome-disk-utility" not in installed
+
+
+def test_encryption_adds_cryptsetup_to_kernel_stage():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _pacstrap_stages
+
+    plan = InstallPlan(
+        profile="Laptop",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+        encryption_enabled=True,
+    )
+    stages = _pacstrap_stages(plan, {"cpu_vendor": "Intel", "gpus": []}, [], [])
+    kernel_stage = dict(stages)["Kernel, firmware and hardware drivers"]
+    assert "cryptsetup" in kernel_stage
+
+
+def test_appearance_defaults_select_installed_themes(tmp_path, monkeypatch):
+    import arch_installer.system as system
+
+    icons = tmp_path / "usr/share/icons"
+    themes = tmp_path / "usr/share/themes"
+    (icons / "Papirus-Dark").mkdir(parents=True)
+    (icons / "Qogir").mkdir()
+    (icons / "Qogir/cursors").mkdir()
+    (themes / "adw-gtk3-dark").mkdir(parents=True)
+    calls = []
+    monkeypatch.setattr(system, "run", lambda args, **kwargs: calls.append(args))
+    system._configure_desktop_appearance(tmp_path, "/mnt")
+
+    dconf = (tmp_path / "etc/dconf/db/local.d/00-appearance").read_text()
+    gtk = (tmp_path / "etc/gtk-3.0/settings.ini").read_text()
+    assert "color-scheme='prefer-dark'" in dconf
+    assert "gtk-theme='adw-gtk3-dark'" in dconf
+    assert "icon-theme='Papirus-Dark'" in dconf
+    assert "cursor-theme='Qogir'" in dconf
+    assert "gtk-application-prefer-dark-theme=1" in gtk
+    assert calls == [["arch-chroot", "/mnt", "dconf", "update"]]
+
+
+def test_luks_initramfs_configures_sd_encrypt_and_home_crypttab(tmp_path, monkeypatch):
+    import arch_installer.system as system
+
+    config = tmp_path / "etc/mkinitcpio.conf"
+    config.parent.mkdir(parents=True)
+    config.write_text("MODULES=()\nHOOKS=(base systemd autodetect modconf kms keyboard sd-vconsole block filesystems fsck)\n")
+    monkeypatch.setattr(system, "_luks_uuid", lambda mapper: {
+        "cryptroot": "11111111-1111-1111-1111-111111111111",
+        "crypthome": "22222222-2222-2222-2222-222222222222",
+    }[mapper])
+    calls = []
+    monkeypatch.setattr(system, "run", lambda args, **kwargs: calls.append(args))
+    root_uuid = system._configure_luks_initramfs("/mnt", tmp_path, separate_home=True)
+
+    hooks = config.read_text()
+    assert "sd-encrypt" in hooks
+    assert hooks.index("block") < hooks.index("sd-encrypt") < hooks.index("filesystems")
+    crypttab = (tmp_path / "etc/crypttab").read_text()
+    assert "crypthome UUID=22222222-2222-2222-2222-222222222222 none luks,x-initrd.attach" in crypttab
+    assert root_uuid == "11111111-1111-1111-1111-111111111111"
+    assert calls == [["arch-chroot", "/mnt", "mkinitcpio", "-P"]]
