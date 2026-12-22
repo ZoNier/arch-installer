@@ -115,7 +115,7 @@ def _pacstrap_stages(
             hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
         ))
     if aur_packages:
-        applications.extend(["base-devel", "git"])
+        applications.extend(["base-devel", "git", "python"])
     if applications:
         stages.append(("Selected applications and tools", list(dict.fromkeys(applications))))
     return [(name, list(dict.fromkeys(pkgs))) for name, pkgs in stages if pkgs]
@@ -366,7 +366,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
         ))
     if aur_packages:
-        critical.append("git")
+        critical.extend(["git", "python"])
         if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
             raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
     critical = list(dict.fromkeys(critical))
