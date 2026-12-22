@@ -192,6 +192,24 @@ def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
         run(["blockdev", "--rereadpt", disk])
     run(["udevadm", "settle"])
     return _partition_paths(disk)
+def _format_and_open_luks(partition: str, mapper_name: str, passphrase: str) -> str:
+    """Format a partition as LUKS2 and open its mapper without exposing the key in argv."""
+    if not passphrase or any(char in passphrase for char in ("\n", "\r", "\0")):
+        raise ValueError("A valid non-empty LUKS passphrase is required.")
+    run(
+        ["cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode", "--key-file", "-", partition],
+        input_text=passphrase + "\n",
+    )
+    run(
+        ["cryptsetup", "open", "--key-file", "-", partition, mapper_name],
+        input_text=passphrase + "\n",
+    )
+    mapper_path = f"/dev/mapper/{mapper_name}"
+    if not Path(mapper_path).exists():
+        raise RuntimeError(f"LUKS mapper was not created: {mapper_path}")
+    return mapper_path
+
+
 def partition_and_mount(
     targets: list[StorageTarget],
     *,
@@ -199,6 +217,8 @@ def partition_and_mount(
     confirmed: bool = False,
     mount_root: str = "/mnt",
     min_system_bytes: int = 8 * 1024**3,
+    encryption_enabled: bool = False,
+    luks_passphrase: str | None = None,
 ) -> dict[str, str]:
     """Destructively partition selected disks and mount the target layout.
 
@@ -209,6 +229,10 @@ def partition_and_mount(
         raise PermissionError("Explicit erase confirmation is required.")
     if filesystem not in {"ext4", "btrfs"}:
         raise ValueError("Filesystem must be ext4 or btrfs.")
+    if encryption_enabled and not luks_passphrase:
+        raise ValueError("LUKS2 is enabled but no passphrase was provided.")
+    if not encryption_enabled and luks_passphrase is not None:
+        raise ValueError("A LUKS passphrase was provided while encryption is disabled.")
     blockers = preflight(targets, min_system_bytes=min_system_bytes)
     if blockers:
         raise RuntimeError("Storage preflight failed: " + "; ".join(blockers))
@@ -218,26 +242,36 @@ def partition_and_mount(
     if root_part is None:
         raise RuntimeError("System disk partitioning did not create both EFI and root partitions.")
 
+    root_device = (
+        _format_and_open_luks(root_part, "cryptroot", str(luks_passphrase))
+        if encryption_enabled else root_part
+    )
     if filesystem == "ext4":
-        run(["mkfs.ext4", "-F", root_part])
+        run(["mkfs.ext4", "-F", root_device])
     else:
-        run(["mkfs.btrfs", "-f", root_part])
+        run(["mkfs.btrfs", "-f", root_device])
     run(["mkfs.fat", "-F", "32", efi_part])
 
-    run(["mount", root_part, mount_root])
+    run(["mount", root_device, mount_root])
     boot = str(PurePosixPath(mount_root) / "boot")
     run(["mkdir", "-p", boot])
     run(["mount", efi_part, boot])
-    mounts = {"root": root_part, "boot": efi_part}
+    mounts = {"root": root_device, "boot": efi_part}
+    if encryption_enabled:
+        mounts["root_luks"] = root_part
 
     for target in targets:
         if target.role == "system":
             continue
         part, _ = _partition(target.path, system=False)
+        data_device = part
+        if encryption_enabled and target.role == "home":
+            data_device = _format_and_open_luks(part, "crypthome", str(luks_passphrase))
+            mounts["home_luks"] = part
         if filesystem == "ext4":
-            run(["mkfs.ext4", "-F", part])
+            run(["mkfs.ext4", "-F", data_device])
         else:
-            run(["mkfs.btrfs", "-f", part])
+            run(["mkfs.btrfs", "-f", data_device])
         if target.role == "home":
             destination = str(PurePosixPath(mount_root) / "home")
             key = "home"
@@ -245,6 +279,6 @@ def partition_and_mount(
             destination = str(PurePosixPath(mount_root) / "data" / str(target.data_name))
             key = f"data:{target.data_name}"
         run(["mkdir", "-p", destination])
-        run(["mount", part, destination])
+        run(["mount", data_device, destination])
         mounts[key] = part
     return mounts
