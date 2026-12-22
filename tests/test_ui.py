@@ -29,6 +29,7 @@ def test_installer_tui_uses_keyboard_wizard_and_keeps_vm_selection(monkeypatch):
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)) as pilot:
             assert app.query_one("#nav")
+            assert app.query_one("#nav-overview")
             assert app.query_one("#page-overview").display
             assert not app.query_one("#install-view").display
             app.show_page("profile")
@@ -170,8 +171,8 @@ def test_developer_modern_visual_shell_and_step_header(monkeypatch):
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            assert "ARCH / INSTALLER" in str(app.query_one("#brand-title").render())
-            assert app.query_one("#nav ListItem").id == "nav-overview"
+            assert "ARCH LINUX" in str(app.query_one("#banner").render())
+            assert app.query_one("#nav-overview").label == "01  Overview"
             app.show_page("storage")
             header = str(app.query_one("#workspace-header").render())
             assert "03 / 06   DISK CONFIGURATION" in header
@@ -186,10 +187,10 @@ def test_visual_polish_uses_compact_navigation_and_single_keyboard_help(monkeypa
     async def exercise():
         app = app_module.InstallerApp()
         async with app.run_test(size=(140, 50)):
-            items = list(app.query("#nav ListItem"))
+            items = list(app.query("#nav Button"))
             assert len(items) == 6
-            assert items[1].query_one(Label)
-            assert items[2].query_one(Label)
+            assert items[1].id == "nav-profile"
+            assert items[2].id == "nav-storage"
             assert not app.query("Footer")
             assert app.query_one("#key-help")
 
