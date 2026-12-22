@@ -280,5 +280,5 @@ def partition_and_mount(
             key = f"data:{target.data_name}"
         run(["mkdir", "-p", destination])
         run(["mount", data_device, destination])
-        mounts[key] = part
+        mounts[key] = data_device
     return mounts
