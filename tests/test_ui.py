@@ -159,3 +159,19 @@ def test_user_password_confirmation_is_required_and_must_match(monkeypatch):
             assert saved == [True]
 
     asyncio.run(exercise())
+
+
+def test_developer_modern_visual_shell_and_step_header(monkeypatch):
+    monkeypatch.setattr(app_module, "inventory", lambda: _hardware())
+
+    async def exercise():
+        app = app_module.InstallerApp()
+        async with app.run_test(size=(140, 50)):
+            assert app.query_one("#brand-title").renderable == "ARCH / INSTALLER"
+            assert "01   Overview" in str(app.query_one("#nav").children[0].render())
+            app.show_page("storage")
+            header = str(app.query_one("#workspace-header").render())
+            assert "03 / 06   DISK CONFIGURATION" in header
+            assert "Assign disks and configure encryption" in header
+
+    asyncio.run(exercise())
