@@ -193,7 +193,7 @@
       "id": "dbeaver",
       "name": "DBeaver",
       "description": "Database management client.",
-      "category": "Applications / Development & DB",
+      "category": "Applications / Development",
       "packages": [
         "dbeaver"
       ],
