@@ -82,7 +82,7 @@ def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
         return [
             "Legacy/unknown NVIDIA GPU: using the in-kernel Nouveau driver with Mesa. "
-            "For Volta/Pascal/Maxwell cards, or supported Turing/Ampere/Ada systems with issues on nvidia-open, select the optional NVIDIA Legacy Proprietary Driver (580xx) component. Nouveau performance may be limited."
+            "Proprietary legacy driver packages are not included in this installer. Nouveau performance may be limited on older NVIDIA hardware."
         ]
     return []
 
