@@ -10,7 +10,7 @@ from pathlib import Path
 import urwid
 
 from ..hardware import inventory, suggest_profile
-from ..models import DiskSelection, InstallPlan, PROFILES, FILESYSTEMS
+from ..models import DiskSelection, InstallPlan, PROFILES
 from ..planner import load_catalog, default_components, resolve_packages
 from ..storage import StorageTarget, preflight, partition_and_mount
 from ..system import install_target, prepare_live_environment
