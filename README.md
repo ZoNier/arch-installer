@@ -18,7 +18,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 - Keyboard-driven six-step wizard with a persistent Modern minimal TUI: graphite surfaces, restrained accent colors, clear control focus and compact navigation. One content screen is shown at a time; Up/Down navigate lists, Left/Right switch wizard steps (F6/F7 are aliases), Tab changes focus, Space toggles options, Enter selects, Esc goes back and F10 exits. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
 - Hardware inventory and automatic profile suggestion: AMD System, Intel System, AMD System with NVIDIA Graphics, Intel System with NVIDIA Graphics, Laptop, Virtual Machine, Minimal Installation (CLI).
-- Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
+- Guided storage mode currently selects one whole system disk. Separate `/home` and `/data` disk assignment, partition reuse and custom partition sizing are not exposed in the current UI.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
 - ext4 (default) or Btrfs for root and additional disks. LUKS2 encryption is enabled by default for root and an optional separate `/home` disk; the encryption passphrase is requested separately, used only in memory/stdin, and never saved in the installation plan or logs. When `/home` stays on the system disk, it is protected by root encryption.
 - One explicit destructive action: **Erase selected disks and install**. Every disk assigned a role is erased; unselected disks are not modified.
@@ -32,7 +32,7 @@ For manual development or inspection, clone the repository and run `python arch-
 
 Before partitioning, the installer rechecks the selected internal disk path and hardware identity (WWN/serial, or a model/size/transport fingerprint), mounted filesystems, active swap, read-only state, active device-mapper holders and minimum disk capacity. Removable USB media and virtual zram/loop devices are excluded from disk selection. It refuses to continue if any selected device is mounted, in active use or cannot be identified.
 
-The selected system disk must have at least 20 GiB for desktop profiles or 8 GiB for Minimal/CLI and Virtual Machine profiles. The installer creates the standard system partition layout automatically; separate home/data disk assignment is not exposed in the guided interface.
+The selected system disk must have at least 20 GiB for desktop profiles or 8 GiB for Minimal/CLI and Virtual Machine profiles. The installer creates a 1 GiB EFI partition and assigns the remaining space to the root partition. The current guided interface does not support a separate `/home` disk, preserving existing partitions, custom partition layouts or percentage-based sizing.
 
 **All data on selected disks is permanently destroyed.** Back up anything important and verify the role shown beside every disk before pressing the install button.
 
