@@ -65,8 +65,8 @@ class InstallPlan:
             errors.append("Invalid keyboard layout list.")
         if self.default_keymap not in self.keymaps:
             errors.append("Default keymap must be one of the selected layouts.")
-        if self.aur_helper not in {None, "paru", "yay"}:
-            errors.append("AUR helper must be paru, yay, or disabled.")
+        if self.aur_helper not in {None, "yay"}:
+            errors.append("AUR helper must be yay or disabled.")
         if not self.disks or sum(d.role == "system" for d in self.disks) != 1:
             errors.append("Select exactly one system disk.")
         if sum(d.role == "home" for d in self.disks) > 1:
