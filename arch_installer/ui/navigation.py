@@ -10,7 +10,7 @@ PAGES = (
 DESCRIPTIONS = {
     "overview": "Review detected hardware and platform capabilities.",
     "profile": "Choose the installation target and package baseline.",
-    "storage": "Assign system, home and data disks. Unassigned disks are untouched.",
+    "storage": "Choose the internal drive for installation.",
     "system": "Configure hostname, user credentials and filesystem.",
     "components": "Select optional applications and services.",
     "summary": "Review all selected settings before erasing disks.",
