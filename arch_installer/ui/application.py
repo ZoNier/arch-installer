@@ -55,12 +55,18 @@ class InstallerApplication:
         self._build_root()
 
     def _build_root(self):
-        self.header = urwid.Text(("header", "  ARCH LINUX INSTALLER                                      Guided setup"))
+        self.header = urwid.Pile([
+            urwid.Text(("header", "  ARCH LINUX INSTALLER  ·  GUIDED SETUP")),
+            urwid.Text(("header_sub", "  A clean, profile-driven installation experience")),
+        ])
         self.workspace = urwid.WidgetPlaceholder(self._build_page())
-        self.help = urwid.Text(("muted", " ↑↓ Navigate   ←→ Pages   TAB Focus   F6/F7 Steps   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
+        self.help = urwid.Pile([
+            urwid.Text(("muted", "  ↑/↓ Navigate   ←/→ Previous/Next   TAB Focus   SPACE Toggle   ENTER Select")),
+            urwid.Text(("muted", "  F6/F7 Steps   F5 Refresh hardware   ESC Back   F10 Exit")),
+        ])
         self.frame = urwid.Frame(
             body=self.workspace,
-            header=urwid.AttrMap(self.header, "header"),
+            header=urwid.Pile([self.header, urwid.Divider("─")]),
             footer=urwid.Pile([urwid.Divider("─"), self.help]),
         )
         self.loop = urwid.MainLoop(self.frame, palette=PALETTE, unhandled_input=self._unhandled, handle_mouse=False)
@@ -108,19 +114,23 @@ class InstallerApplication:
         index = [item[0] for item in PAGES].index(self.page) + 1
         title = next(label for key, label, _ in PAGES if key == self.page)
         heading = urwid.Pile([
-            urwid.Text(("accent", f"STEP {index:02d} / {len(PAGES):02d}   {title.upper()}")),
-            urwid.Text(("muted", DESCRIPTIONS[self.page])),
+            urwid.Text(("accent", f"  STEP {index:02d} OF {len(PAGES):02d}   /   {title.upper()}")),
+            urwid.Text(("muted", f"  {DESCRIPTIONS[self.page]}")),
             urwid.Divider("─"),
         ])
-        step_labels = [
-            f"[{number}] {label}" if key == self.page else f"{number}. {label}"
-            for number, (key, label, _) in enumerate(PAGES, 1)
-        ]
-        step_line = urwid.Text("   ".join(step_labels))
+        step_labels = []
+        for number, (key, label, _) in enumerate(PAGES, 1):
+            if key == self.page:
+                step_labels.append(("step_active", f"  ● {number}. {label}  "))
+            elif number < index:
+                step_labels.append(("step_done", f"  ✓ {number}  "))
+            else:
+                step_labels.append(("step_pending", f"  ○ {number}  "))
+        step_line = urwid.Text(step_labels)
         return urwid.Frame(
-            body=self._page_content(),
+            body=urwid.Padding(self._page_content(), left=2, right=2),
             header=heading,
-            footer=step_line,
+            footer=urwid.Pile([urwid.Divider("─"), step_line]),
         )
 
     def _page_content(self):
@@ -131,28 +141,32 @@ class InstallerApplication:
 
     def _overview(self):
         rows = [
-            section("DETECTED HARDWARE"),
-            urwid.Text(f"CPU       {self.hw.get('cpu', 'Unknown')} ({self.hw.get('cpu_vendor', 'Unknown')})"),
-            urwid.Text(f"Memory    {self.hw.get('memory_kib', 0) // 1024} MiB"),
-            urwid.Text(f"GPU       {', '.join(self.hw.get('gpus', [])) or 'Not detected'}"),
-            urwid.Text(f"Network   {', '.join(self.hw.get('network', [])) or 'Not detected'}"),
-            urwid.Text(f"UEFI      {'Yes' if self.hw.get('uefi') else 'No'}"),
-            urwid.Text(f"Laptop    {'Yes' if self.hw.get('laptop') else 'No'}"),
-            urwid.Text(f"VM        {'Yes' if self.hw.get('virtual_machine') else 'No'}"),
-            urwid.Divider(), section("STORAGE DEVICES"),
+            section("Detected hardware"),
+            urwid.Text([("muted", "CPU       "), ("component", self.hw.get("cpu", "Unknown")), f"  ({self.hw.get('cpu_vendor', 'Unknown')})"]),
+            urwid.Text([("muted", "Memory    "), ("component", f"{self.hw.get('memory_kib', 0) // 1024} MiB")]),
+            urwid.Text([("muted", "GPU       "), ", ".join(self.hw.get("gpus", [])) or "Not detected"]),
+            urwid.Text([("muted", "Network   "), ", ".join(self.hw.get("network", [])) or "Not detected"]),
+            urwid.Text([("muted", "Platform  "), f"UEFI {'Yes' if self.hw.get('uefi') else 'No'}  ·  Laptop {'Yes' if self.hw.get('laptop') else 'No'}  ·  VM {'Yes' if self.hw.get('virtual_machine') else 'No'}"]),
+            urwid.Divider(),
+            section("Storage devices"),
         ]
         for disk in self.hw.get("disks", []):
-            rows.append(urwid.Text(f"{disk['path']}  {disk.get('model') or 'Unknown'}  {disk.get('size', 0)/1024**3:.1f} GiB"))
+            rows.append(urwid.Text([("component", f"  {disk['path']}"), ("muted", f"  {disk.get('model') or 'Unknown'}  ·  {disk.get('size', 0)/1024**3:.1f} GiB")]))
         if not self.hw.get("disks"):
             rows.append(muted("No physical disks detected."))
-        rows += [urwid.Divider(), section("RECOMMENDED PROFILE"), urwid.Text(self.profile)]
+        rows += [urwid.Divider(), section("Recommended profile"), urwid.Text(("success", f"  ✓  {self.profile}"))]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _profile(self):
         group = []
         buttons = [urwid.RadioButton(group, p, state=p == self.profile, on_state_change=self._profile_changed, user_data=p) for p in PROFILES]
         self.widgets["profile"] = buttons
-        return urwid.ListBox(urwid.SimpleFocusListWalker([section("SELECT INSTALLATION PROFILE"), urwid.Text("The profile controls default packages and hardware configuration."), urwid.Divider(), *buttons]))
+        return urwid.ListBox(urwid.SimpleFocusListWalker([
+            section("Select installation profile"),
+            muted("The selected profile determines the default software and hardware configuration."),
+            urwid.Divider(),
+            *[control(button) for button in buttons],
+        ]))
 
     def _profile_changed(self, button, state, profile):
         if state:
@@ -163,7 +177,11 @@ class InstallerApplication:
             self._refresh()
 
     def _storage(self):
-        rows = [section("AVAILABLE DISKS"), urwid.Text("Select a disk row. Assign role with S / H / D; X clears it."), urwid.Divider()]
+        rows = [
+            section("Available disks"),
+            muted("Select a disk, then assign its purpose with the keyboard shortcuts below."),
+            urwid.Divider(),
+        ]
         self.disk_rows = list(self.hw.get("disks", []))
         for i, disk in enumerate(self.disk_rows):
             selection = next((x for x in self.disk_choices if x.device == disk["path"]), None)
@@ -173,12 +191,18 @@ class InstallerApplication:
             rows.append(urwid.AttrMap(button, "button", "button_focus"))
         if not self.disk_rows:
             rows.append(muted("No disks detected."))
-        rows += [urwid.Divider(), section("DISK ROLE ACTIONS"), urwid.Text("S System   H Separate /home   D Data   X Clear role"), urwid.Divider(), section("LUKS2 ENCRYPTION")]
+        rows += [
+            urwid.Divider(),
+            section("Disk role actions"),
+            urwid.Text([("step_active", "  S  SYSTEM"), ("muted", "     "), ("step_active", "H  HOME"), ("muted", "     "), ("step_active", "D  DATA"), ("muted", "     "), ("danger", "X  CLEAR")]),
+            urwid.Divider(),
+            section("LUKS2 encryption"),
+        ]
         self.widgets["encryption"] = urwid.CheckBox("Encrypt root and separate /home using LUKS2", state=self._encrypt)
-        rows += [self.widgets["encryption"], urwid.Text("Passphrase (minimum 8 characters):")]
+        rows += [control(self.widgets["encryption"]), muted("Encrypt the system disk and the separate /home disk, if selected."), urwid.Text("Passphrase (minimum 8 characters):")]
         self.widgets["luks"] = urwid.Edit("  ", edit_text=self.form["luks"], mask="*")
         self.widgets["luks_confirm"] = urwid.Edit("  ", edit_text=self.form["luks_confirm"], mask="*")
-        rows += [self.widgets["luks"], urwid.Text("Confirm passphrase:"), self.widgets["luks_confirm"], muted("Passphrases remain in memory and are never saved or logged.")]
+        rows += [control(self.widgets["luks"]), urwid.Text("Confirm passphrase:"), control(self.widgets["luks_confirm"]), muted("Passphrases remain in memory and are never saved or logged.")]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _select_disk(self, button, index):
@@ -210,45 +234,48 @@ class InstallerApplication:
         self._refresh()
 
     def _system(self):
-        rows = [section("SYSTEM IDENTITY"), urwid.Text("Hostname:")]
+        rows = [section("System identity"), urwid.Text("Hostname:")]
         self.widgets["hostname"] = urwid.Edit("  ", edit_text=self.form["hostname"])
         self.widgets["username"] = urwid.Edit("  ", edit_text=self.form["username"])
-        rows += [self.widgets["hostname"], urwid.Text("Username:"), self.widgets["username"], urwid.Divider(), section("FILESYSTEM")]
+        rows += [control(self.widgets["hostname"]), urwid.Text("Username:"), control(self.widgets["username"]), urwid.Divider(), section("Filesystem")]
         filesystem_group = []
         self.widgets["filesystem"] = urwid.RadioButton(filesystem_group, "ext4", state=self.form["filesystem"] == "ext4")
         self.widgets["btrfs"] = urwid.RadioButton(filesystem_group, "btrfs", state=self.form["filesystem"] == "btrfs")
-        rows += [self.widgets["filesystem"], self.widgets["btrfs"], urwid.Text("Kernel: linux-zen (fixed)"), urwid.Divider(), section("AUR HELPER")]
+        rows += [control(self.widgets["filesystem"]), control(self.widgets["btrfs"]), muted("Kernel: linux-zen (fixed)"), urwid.Divider(), section("AUR helper")]
         aur_group = []
         self.widgets["aur"] = urwid.RadioButton(aur_group, "paru", state=self.form["aur"] == "paru")
         self.widgets["yay"] = urwid.RadioButton(aur_group, "yay", state=self.form["aur"] == "yay")
         self.widgets["no_aur"] = urwid.RadioButton(aur_group, "Disabled", state=self.form["aur"] == "none")
-        rows += [self.widgets["aur"], self.widgets["yay"], self.widgets["no_aur"], urwid.Divider(), section("USER PASSWORD (REQUIRED)")]
+        rows += [control(self.widgets["aur"]), control(self.widgets["yay"]), control(self.widgets["no_aur"]), urwid.Divider(), section("User password (required)")]
         self.widgets["password"] = urwid.Edit("  ", edit_text=self.form["password"], mask="*")
         self.widgets["password_confirm"] = urwid.Edit("  ", edit_text=self.form["password_confirm"], mask="*")
-        rows += [urwid.Text("Password:"), self.widgets["password"], urwid.Text("Confirm password:"), self.widgets["password_confirm"], muted("Europe/Kyiv · en_US.UTF-8 + uk_UA.UTF-8 · us + ua")]
+        rows += [urwid.Text("Password:"), control(self.widgets["password"]), urwid.Text("Confirm password:"), control(self.widgets["password_confirm"]), muted("Timezone: Europe/Kyiv  ·  Locales: en_US.UTF-8 + uk_UA.UTF-8  ·  Keyboard: us + ua")]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _components(self):
-        rows = [section("OPTIONAL SOFTWARE"), urwid.Text("Space toggles a package. Profile defaults are preselected."), urwid.Divider()]
+        rows = [section("Optional software"), muted("Use SPACE to toggle a component. Profile defaults are preselected."), urwid.Divider()]
         categories = list(dict.fromkeys(self.catalog.get("categories", []) + [x.get("category", "Other") for x in self.catalog["components"]]))
         for category in categories:
             rows.append(section(category))
             if category == "Virtualization":
                 self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled)
-                rows.append(self.widgets["vm_enabled"])
+                rows.append(control(self.widgets["vm_enabled"]))
                 group = []
                 for key, label in (("vm-boxes", "GNOME Boxes (recommended)"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
                     name = {"vm-boxes":"vm_frontend","vm-manager":"vm_manager","vm-cockpit":"vm_cockpit"}[key]
                     self.widgets[name] = urwid.RadioButton(group, label, state=self.vm_frontend == key, user_data=key)
-                    rows.append(self.widgets[name])
+                    rows.append(control(self.widgets[name]))
                 continue
             for item in self.catalog["components"]:
                 if item.get("category", "Other") != category:
                     continue
                 cid = item["id"]
-                check = urwid.CheckBox(f"{item['name']} — {item.get('description', cid)}", state=self.component_values.get(cid, False))
+                check = urwid.CheckBox(
+                    [("component", item["name"]), ("muted", f"  —  {item.get('description', cid)}")],
+                    state=self.component_values.get(cid, False),
+                )
                 self.component_widgets[cid] = check
-                rows.append(check)
+                rows.append(control(check))
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _selected_components(self):
@@ -272,12 +299,21 @@ class InstallerApplication:
 
     def _summary(self):
         _, errors = resolve_packages(self._selected_components(), self.catalog)
-        rows = [section("INSTALLATION SUMMARY"), urwid.Text(self._summary_text()), urwid.Divider(),
-                urwid.AttrMap(urwid.Text("WARNING: ALL DATA ON SELECTED DISKS WILL BE PERMANENTLY DESTROYED."), "danger"),
-                urwid.Divider()]
+        rows = [
+            section("Installation summary"),
+            muted("Review these settings carefully before starting the installation."),
+            urwid.Divider(),
+            urwid.Text(self._summary_text()),
+            urwid.Divider(),
+            urwid.AttrMap(
+                urwid.Text("  ⚠  ALL DATA ON SELECTED DISKS WILL BE PERMANENTLY DESTROYED."),
+                "danger",
+            ),
+            urwid.Divider(),
+        ]
         self.widgets["save"] = urwid.Button("Save installation plan", self._save_plan)
         self.widgets["install"] = urwid.Button("ERASE SELECTED DISKS AND INSTALL", self._start_install)
-        rows += [self.widgets["save"], urwid.AttrMap(self.widgets["install"], "danger", "selected_focus")]
+        rows += [urwid.AttrMap(self.widgets["save"], "button", "button_focus"), urwid.AttrMap(self.widgets["install"], "danger", "selected_focus")]
         if errors:
             rows.append(urwid.Text("\n".join(errors)))
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
