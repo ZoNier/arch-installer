@@ -13,7 +13,12 @@ from .system_config import (
     _configure_modemmanager_fcc_unlock, _configure_zram,
 )
 from .runner import run
-from .boot import (\n    _boot_options, _configure_luks_initramfs, _configure_nvidia_initramfs,\n    _configure_plymouth, _crypt_backing_device, _luks_uuid,\n    _root_device_from_fstab,\n)\nfrom .drivers import (
+from .boot import (
+    _boot_options, _configure_luks_initramfs, _configure_nvidia_initramfs,
+    _configure_plymouth, _crypt_backing_device, _luks_uuid,
+    _root_device_from_fstab,
+)
+from .drivers import (
     _firmware_packages, _gpu_packages, _gpu_warnings, _microcode,
     _nvidia_supported_model, _steam_32bit_packages,
 )
