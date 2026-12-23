@@ -1,6 +1,6 @@
 # Arch Linux Installer
 
-Python/Textual installer for the official Arch Linux ISO on **x86_64 + UEFI**.
+Python/Urwid installer for the official Arch Linux ISO on **x86_64 + UEFI**.
 
 ## Run from the official ISO
 
@@ -10,13 +10,13 @@ The easiest way is to download and run the bootstrap script in one command:
 curl -fsSL https://raw.githubusercontent.com/ZoNier/arch-installer/main/run.sh | bash
 ```
 
-Run it as root from the official Arch Linux ISO booted in UEFI mode. The script checks the environment, installs missing dependencies (`git`, `python`, `python-textual`, `pciutils`) from the official Arch repositories, clones this repository into a temporary directory, and starts the installer. The temporary checkout is removed when the installer exits. No global `pip` installation is used.
+Run it as root from the official Arch Linux ISO booted in UEFI mode. The script checks the environment, installs missing dependencies (`git`, `python`, `python-urwid`, `pciutils`) from the official Arch repositories, clones this repository into a temporary directory, and starts the installer. The temporary checkout is removed when the installer exits. No global `pip` installation is used.
 
 For manual development or inspection, clone the repository and run `python arch-installer.py` from its directory.
 
 ## Current workflow
 
-- Keyboard-driven six-step wizard with a persistent Modern minimal TUI: graphite surfaces, restrained accent colors, clear control focus and compact navigation. One content screen is shown at a time; arrow-key navigation, Space to toggle checkbox options, Enter to select, Esc to go back and F10 to exit. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
+- Keyboard-driven six-step wizard with a persistent Modern minimal TUI: graphite surfaces, restrained accent colors, clear control focus and compact navigation. One content screen is shown at a time; Up/Down navigate lists, Tab changes focus, F6/F7 switch wizard steps, Space toggles options, Enter selects, Esc goes back and F10 exits. No tabs or hidden navigation paths. Starting installation switches to a dedicated progress screen with a live application log, phase-based percentage indicator and a single-run guard; the configuration menu is hidden while installation is active.
 - Hardware inventory and automatic profile suggestion: AMD Desktop, Intel Desktop, hybrid AMD/Intel + NVIDIA, Laptop, VM, Minimal/CLI.
 - Select one system disk and optionally one separate `/home` disk plus additional `/data/<name>` disks.
 - GPT layout: 1 GiB EFI System Partition mounted at `/boot`; remaining system-disk space becomes root.
@@ -45,7 +45,7 @@ pip install -e '.[test]'
 pytest -q
 ```
 
-Keyboard settings are written directly into the target system configuration; the installer does not call `localectl --root`, which is not supported by the live ISO's localectl. GitHub Actions runs Python compilation and the test suite on pushes and pull requests. The component selector supports Space to toggle a checkbox and arrow keys to move between checkbox options.
+Keyboard settings are written directly into the target system configuration; the installer does not call `localectl --root`, which is not supported by the live ISO's localectl. GitHub Actions runs Python compilation and the test suite on pushes and pull requests. The component selector uses native Urwid focus navigation and Space to toggle checkboxes.
 
 ## Current limitations
 
