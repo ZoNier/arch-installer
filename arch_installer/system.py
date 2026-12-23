@@ -8,7 +8,11 @@ from collections.abc import Callable
 
 from .models import InstallPlan
 from .system_utils import _write, _mounts_below, _secure_boot_enabled
-from .system_config import (\n    _configure_desktop_appearance, _configure_keyboard,\n    _configure_modemmanager_fcc_unlock, _configure_zram,\n)\nfrom .runner import run
+from .system_config import (
+    _configure_desktop_appearance, _configure_keyboard,
+    _configure_modemmanager_fcc_unlock, _configure_zram,
+)
+from .runner import run
 from .drivers import (
     _firmware_packages, _gpu_packages, _gpu_warnings, _microcode,
     _nvidia_supported_model, _steam_32bit_packages,
