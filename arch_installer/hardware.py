@@ -43,7 +43,7 @@ def inventory() -> dict[str, Any]:
             "serial": item.get("serial"),
             "wwn": item.get("wwn"),
             "transport": item.get("tran"),
-            "removable": bool(item.get("rm")) or item.get("tran") == "usb",
+            "removable": str(item.get("rm", "0")).strip().lower() in {"1", "true", "yes"} or item.get("tran") == "usb",
             "stable_id": stable,
             "partitions": item.get("children") or [],
             "mountpoints": item.get("mountpoints") or [],
