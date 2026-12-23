@@ -98,33 +98,77 @@ class ScreenMixin:
             self._refresh()
 
     def _storage(self):
-        rows = [section("INSTALLATION DISK"),
-                urwid.Text("Choose one internal drive. Required partitions will be created automatically."),
-                urwid.Divider()]
         self.disk_rows = [disk for disk in self.hw.get("disks", []) if not disk.get("removable")]
-        group = []
-        selected_path = next((item.device for item in self.disk_choices if item.role == "system"), None)
+        system_path = next((item.device for item in self.disk_choices if item.role == "system"), None)
+        home_path = next((item.device for item in self.disk_choices if item.role == "home"), None)
+        rows = [
+            section("SYSTEM DISK"),
+            urwid.Text("Choose the disk for the operating system. Its partition table will be recreated."),
+            urwid.Divider(),
+        ]
+        system_group = []
         for disk in self.disk_rows:
             label = f"{disk.get('model') or 'Internal drive'}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {disk['path']}"
-            rows.append(urwid.RadioButton(group, label, state=disk["path"] == selected_path,
-                                          on_state_change=self._system_disk_changed, user_data=disk))
+            rows.append(urwid.RadioButton(
+                system_group, label, state=disk["path"] == system_path,
+                on_state_change=self._system_disk_changed, user_data=disk,
+            ))
+
+        rows += [
+            urwid.Divider(), section("OPTIONAL SEPARATE /HOME"),
+            urwid.Text("Select another internal disk to create and format a dedicated /home filesystem."),
+        ]
+        home_group = []
+        rows.append(urwid.RadioButton(
+            home_group, "Keep /home on the system disk",
+            state=home_path is None, on_state_change=self._home_disk_changed,
+            user_data=None,
+        ))
+        for disk in self.disk_rows:
+            if disk["path"] == system_path:
+                continue
+            label = f"{disk.get('model') or 'Internal drive'}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {disk['path']}"
+            rows.append(urwid.RadioButton(
+                home_group, label, state=disk["path"] == home_path,
+                on_state_change=self._home_disk_changed, user_data=disk,
+            ))
+        rows.append(muted("The selected /home disk will be fully repartitioned and formatted. Existing data will be lost."))
+
         removable = [disk for disk in self.hw.get("disks", []) if disk.get("removable")]
         if removable:
             rows += [urwid.Divider(), section("REMOVABLE MEDIA")]
             rows.extend(muted(f"{disk.get('model') or 'USB drive'} · {disk.get('size', 0)/1024**3:.1f} GB · Not selectable")
                         for disk in removable)
-        if not self.disk_rows: rows.append(muted("No suitable internal drives detected."))
+        if not self.disk_rows:
+            rows.append(muted("No suitable internal drives detected."))
         rows += [urwid.Divider(), section("DISK ENCRYPTION")]
-        self.widgets["encryption"] = urwid.CheckBox("Encrypt the system drive using LUKS2", state=self._encrypt)
+        self.widgets["encryption"] = urwid.CheckBox(
+            "Encrypt the system and separate /home disks using LUKS2", state=self._encrypt
+        )
         rows += [self.widgets["encryption"], urwid.Text("Passphrase (minimum 8 characters):")]
         self.widgets["luks"] = urwid.Edit("  ", edit_text=self.form["luks"], mask="*")
         self.widgets["luks_confirm"] = urwid.Edit("  ", edit_text=self.form["luks_confirm"], mask="*")
-        rows += [self.widgets["luks"], urwid.Text("Confirm passphrase:"), self.widgets["luks_confirm"], muted("Passphrases remain in memory and are never saved or logged.")]
+        rows += [self.widgets["luks"], urwid.Text("Confirm passphrase:"), self.widgets["luks_confirm"],
+                 muted("Passphrases remain in memory and are never saved or logged.")]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _system_disk_changed(self, button, state, disk):
         if state:
+            home = next((item for item in self.disk_choices if item.role == "home"), None)
             self.disk_choices = [DiskSelection(disk["path"], disk["stable_id"], "system")]
+            if home and home.device != disk["path"]:
+                self.disk_choices.append(home)
+            elif home:
+                self._refresh()
+
+    def _home_disk_changed(self, button, state, disk):
+        if not state:
+            return
+        system = next((item for item in self.disk_choices if item.role == "system"), None)
+        selections = [system] if system else []
+        if disk is not None and system and disk["path"] != system.device:
+            selections.append(DiskSelection(disk["path"], disk["stable_id"], "home"))
+        self.disk_choices = selections
 
     def _system(self):
         rows = [section("SYSTEM IDENTITY"), urwid.Text("Hostname:")]
