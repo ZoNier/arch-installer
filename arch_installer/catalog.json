@@ -8,20 +8,17 @@
   },
   "source_defaults": {
     "official": {
-      "source": "official",
       "repositories": [
         "core",
         "extra"
       ]
     },
     "aur": {
-      "source": "aur",
       "repositories": [
         "aur"
       ]
     },
     "multilib": {
-      "source": "multilib",
       "repositories": [
         "multilib"
       ]
@@ -60,6 +57,7 @@
         "rsync",
         "nano"
       ],
+      "source": "official",
       "default": true
     },
     {
@@ -89,7 +87,8 @@
         "python-pyserial",
         "python-requests",
         "python-pysocks"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "fonts-base",
@@ -102,6 +101,7 @@
         "ttf-liberation",
         "ttf-dejavu"
       ],
+      "source": "official",
       "default": true
     },
     {
@@ -111,7 +111,8 @@
       "category": "Fonts / Coverage",
       "packages": [
         "noto-fonts-cjk"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "fonts-ui",
@@ -127,7 +128,8 @@
         "ttf-croscore",
         "ttf-bitstream-vera",
         "gnu-free-fonts"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "fonts-mono",
@@ -136,7 +138,8 @@
       "category": "Fonts / Monospace",
       "packages": [
         "ttf-input"
-      ]
+      ],
+      "source": "aur"
     },
     {
       "id": "fonts-nerd",
@@ -149,7 +152,8 @@
         "ttf-noto-nerd",
         "ttf-ubuntu-nerd",
         "ttf-ubuntu-mono-nerd"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "fonts-input-nerd",
@@ -158,7 +162,8 @@
       "category": "Fonts / Nerd Fonts",
       "packages": [
         "ttf-input-nerd"
-      ]
+      ],
+      "source": "aur"
     },
     {
       "id": "firefox",
@@ -168,6 +173,7 @@
       "packages": [
         "firefox"
       ],
+      "source": "official",
       "default": true,
       "profile_set": "desktop"
     },
@@ -178,7 +184,8 @@
       "category": "Applications / Communication",
       "packages": [
         "telegram-desktop"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "discord",
@@ -187,7 +194,8 @@
       "category": "Applications / Communication",
       "packages": [
         "discord"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "dbeaver",
@@ -196,7 +204,8 @@
       "category": "Applications / Development & DB",
       "packages": [
         "dbeaver"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "ghex",
@@ -205,7 +214,8 @@
       "category": "Applications / Development",
       "packages": [
         "ghex"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "geary",
@@ -214,7 +224,8 @@
       "category": "Applications / Communication",
       "packages": [
         "geary"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "gparted",
@@ -223,7 +234,8 @@
       "category": "Applications / Disks",
       "packages": [
         "gparted"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "steam",
@@ -232,7 +244,8 @@
       "category": "Applications / Games",
       "packages": [
         "steam"
-      ]
+      ],
+      "source": "multilib"
     },
     {
       "id": "shotwell",
@@ -241,7 +254,8 @@
       "category": "Applications / Multimedia",
       "packages": [
         "shotwell"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "mpv",
@@ -250,7 +264,8 @@
       "category": "Applications / Multimedia",
       "packages": [
         "mpv"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "amberol",
@@ -259,7 +274,8 @@
       "category": "Applications / Multimedia",
       "packages": [
         "amberol"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "qbittorrent",
@@ -268,7 +284,8 @@
       "category": "Applications / Torrents",
       "packages": [
         "qbittorrent"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "gnome-disk-utility",
@@ -278,6 +295,7 @@
       "packages": [
         "gnome-disk-utility"
       ],
+      "source": "official",
       "default": true,
       "profile_set": "desktop_vm"
     },
@@ -288,7 +306,8 @@
       "category": "GNOME / Customization",
       "packages": [
         "gnome-tweaks"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "adw-gtk-theme",
@@ -298,6 +317,7 @@
       "packages": [
         "adw-gtk-theme"
       ],
+      "source": "official",
       "default": true,
       "profile_set": "desktop_vm"
     },
@@ -308,7 +328,8 @@
       "category": "GNOME / Extensions",
       "packages": [
         "gnome-browser-connector"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "gnome-media",
@@ -323,7 +344,8 @@
         "gst-plugins-bad",
         "gst-plugins-ugly",
         "gst-libav"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "nvidia-legacy-driver",
@@ -333,7 +355,8 @@
       "packages": [
         "nvidia-580xx-dkms",
         "nvidia-580xx-utils"
-      ]
+      ],
+      "source": "aur"
     },
     {
       "id": "bluetooth",
@@ -347,7 +370,8 @@
       ],
       "services": [
         "bluetooth.service"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "printing",
@@ -360,7 +384,8 @@
       ],
       "services": [
         "cups.service"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "office",
@@ -370,7 +395,8 @@
       "packages": [
         "libreoffice-fresh",
         "libreoffice-fresh-uk"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "vm-boxes",
@@ -387,6 +413,7 @@
       "services": [
         "libvirtd.service"
       ],
+      "source": "official",
       "conflicts": [
         "vm-manager",
         "vm-cockpit"
@@ -409,6 +436,7 @@
       "services": [
         "libvirtd.service"
       ],
+      "source": "official",
       "conflicts": [
         "vm-boxes",
         "vm-cockpit"
@@ -431,6 +459,7 @@
         "cockpit.socket",
         "libvirtd.service"
       ],
+      "source": "official",
       "conflicts": [
         "vm-boxes",
         "vm-manager"
@@ -447,7 +476,8 @@
       ],
       "services": [
         "ModemManager.service"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "ssh-server",
@@ -459,7 +489,8 @@
       ],
       "services": [
         "sshd.service"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "wireguard",
@@ -468,7 +499,8 @@
       "category": "Network",
       "packages": [
         "wireguard-tools"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "node-exporter",
@@ -480,7 +512,8 @@
       ],
       "services": [
         "prometheus-node-exporter.service"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "gnome-connections",
@@ -490,6 +523,7 @@
       "packages": [
         "gnome-connections"
       ],
+      "source": "official",
       "default": true,
       "profile_set": "desktop_vm"
     },
@@ -500,7 +534,8 @@
       "category": "Network",
       "packages": [
         "inetutils"
-      ]
+      ],
+      "source": "official"
     },
     {
       "id": "papirus-icons",
@@ -510,6 +545,7 @@
       "packages": [
         "papirus-icon-theme"
       ],
+      "source": "official",
       "default": true,
       "repositories": [
         "extra"
@@ -524,6 +560,7 @@
       "packages": [
         "qogir-cursor-theme"
       ],
+      "source": "aur",
       "default": true,
       "profile_set": "desktop_vm"
     },
@@ -535,6 +572,7 @@
       "packages": [
         "sublime-text-4"
       ],
+      "source": "aur",
       "default": true,
       "profile_set": "desktop_vm"
     }
