@@ -147,7 +147,8 @@ class InstallerApplication:
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _profile(self):
-        buttons = [urwid.RadioButton([], p, state=p == self.profile, on_state_change=self._profile_changed, user_data=p) for p in PROFILES]
+        group = []
+        buttons = [urwid.RadioButton(group, p, state=p == self.profile, on_state_change=self._profile_changed, user_data=p) for p in PROFILES]
         self.widgets["profile"] = buttons
         return urwid.ListBox(urwid.SimpleFocusListWalker([section("SELECT INSTALLATION PROFILE"), urwid.Text("The profile controls default packages and hardware configuration."), urwid.Divider(), *buttons]))
 
@@ -211,12 +212,14 @@ class InstallerApplication:
         self.widgets["hostname"] = urwid.Edit("  ", edit_text=self.form["hostname"])
         self.widgets["username"] = urwid.Edit("  ", edit_text=self.form["username"])
         rows += [self.widgets["hostname"], urwid.Text("Username:"), self.widgets["username"], urwid.Divider(), section("FILESYSTEM")]
-        self.widgets["filesystem"] = urwid.RadioButton([], "ext4", state=self.form["filesystem"] == "ext4")
-        self.widgets["btrfs"] = urwid.RadioButton([self.widgets["filesystem"]], "btrfs", state=self.form["filesystem"] == "btrfs")
+        filesystem_group = []
+        self.widgets["filesystem"] = urwid.RadioButton(filesystem_group, "ext4", state=self.form["filesystem"] == "ext4")
+        self.widgets["btrfs"] = urwid.RadioButton(filesystem_group, "btrfs", state=self.form["filesystem"] == "btrfs")
         rows += [self.widgets["filesystem"], self.widgets["btrfs"], urwid.Text("Kernel: linux-zen (fixed)"), urwid.Divider(), section("AUR HELPER")]
-        self.widgets["aur"] = urwid.RadioButton([], "paru", state=self.form["aur"] == "paru")
-        self.widgets["yay"] = urwid.RadioButton([self.widgets["aur"]], "yay", state=self.form["aur"] == "yay")
-        self.widgets["no_aur"] = urwid.RadioButton([self.widgets["aur"]], "Disabled", state=self.form["aur"] == "none")
+        aur_group = []
+        self.widgets["aur"] = urwid.RadioButton(aur_group, "paru", state=self.form["aur"] == "paru")
+        self.widgets["yay"] = urwid.RadioButton(aur_group, "yay", state=self.form["aur"] == "yay")
+        self.widgets["no_aur"] = urwid.RadioButton(aur_group, "Disabled", state=self.form["aur"] == "none")
         rows += [self.widgets["aur"], self.widgets["yay"], self.widgets["no_aur"], urwid.Divider(), section("USER PASSWORD (REQUIRED)")]
         self.widgets["password"] = urwid.Edit("  ", edit_text=self.form["password"], mask="*")
         self.widgets["password_confirm"] = urwid.Edit("  ", edit_text=self.form["password_confirm"], mask="*")
