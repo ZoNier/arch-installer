@@ -61,7 +61,7 @@ def _pacstrap_stages(
         + _microcode(hw)
         + (["cryptsetup"] if plan.encryption_enabled else [])
         + _gpu_packages(
-            hw, plan.kernel, legacy_nvidia="nvidia-legacy-driver" in plan.components
+            hw, plan.kernel, legacy_nvidia=False
         )
     )
     stages.append(("Kernel, firmware and hardware drivers", list(dict.fromkeys(system_packages))))
@@ -71,7 +71,7 @@ def _pacstrap_stages(
     applications = list(optional_packages)
     if "steam" in plan.packages:
         applications.extend(_steam_32bit_packages(
-            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
+            hw, legacy_nvidia=False
         ))
     if aur_packages:
         applications.extend(["base-devel", "git", "python"])
@@ -129,7 +129,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         _enable_multilib()
     run(["pacman", "-Sy", "--noconfirm"])
     aur_packages = _selected_aur_packages(plan)
-    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
+    if aur_packages and plan.aur_helper != "yay":
         raise RuntimeError("An AUR component is selected but no supported AUR helper is configured.")
 
     formatter_packages = []
@@ -158,7 +158,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     critical.extend(_microcode(hw))
     if plan.encryption_enabled:
         critical.append("cryptsetup")
-    legacy_nvidia = "nvidia-legacy-driver" in plan.components
+    legacy_nvidia = False
     critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
     if plan.profile != "Minimal/CLI":
         critical.extend(DESKTOP_PACKAGES)
@@ -372,16 +372,12 @@ def install_target(
     nvidia_driver_package = None
     nvidia_driver_active = False
     if "nvidia" in gpu_text.lower():
-        if "nvidia-legacy-driver" in plan.components:
-            nvidia_driver_package = "nvidia-580xx-dkms"
-        elif _nvidia_supported_model(gpu_text):
+        if _nvidia_supported_model(gpu_text):
             nvidia_driver_package = {
                 "linux": "nvidia-open",
                 "linux-lts": "nvidia-open-lts",
                 "linux-zen": "nvidia-open-dkms",
             }[plan.kernel]
-        elif "nvidia-legacy-driver" in plan.components:
-            nvidia_driver_package = "nvidia-580xx-dkms"
     if nvidia_driver_package:
         installed = run(
             ["pacman", f"--root={root}", "-Q", nvidia_driver_package],
