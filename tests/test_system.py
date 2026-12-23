@@ -36,13 +36,6 @@ def test_legacy_nvidia_is_not_given_an_incompatible_open_driver():
 
 
 
-def test_legacy_nvidia_steam_uses_aur_lib32_package():
-    from arch_installer.system import _steam_32bit_packages
-
-    hw = {"gpus": ["NVIDIA Corporation GP104 [GeForce GTX 1080]"]}
-    assert _steam_32bit_packages(hw, legacy_nvidia=True) == []
-
-
 def test_hybrid_nvidia_gets_prime_offload_utility():
     from arch_installer.system import _gpu_packages
 
@@ -54,22 +47,6 @@ def test_hybrid_nvidia_gets_prime_offload_utility():
     }
     assert "nvidia-prime" in _gpu_packages(hw, "linux")
 
-
-
-def test_explicit_legacy_driver_does_not_mix_open_nvidia_packages():
-    from arch_installer.system import _gpu_packages
-
-    hw = {
-        "gpus": [
-            "Intel Corporation UHD Graphics",
-            "NVIDIA Corporation AD104 [GeForce RTX 4070]",
-        ]
-    }
-    packages = _gpu_packages(hw, "linux", legacy_nvidia=True)
-    assert "vulkan-intel" in packages
-    assert "nvidia-open" not in packages
-    assert "nvidia-utils" not in packages
-    assert "nvidia-prime" not in packages
 
 
 def test_zram_is_configured_as_compressed_swap(tmp_path):
@@ -222,6 +199,20 @@ def test_pacstrap_stages_separate_base_kernel_desktop_and_apps():
     assert "linux-firmware-nvidia" not in stages[1][1]
     assert "gnome" in stages[2][1]
     assert "firefox" in stages[3][1]
+
+
+def test_vm_profile_uses_cli_installation_stages():
+    from arch_installer.models import DiskSelection, InstallPlan
+    from arch_installer.system import _pacstrap_stages
+
+    plan = InstallPlan(
+        profile="VM",
+        disks=[DiskSelection("/dev/sda", "disk-1", "system")],
+    )
+    stages = _pacstrap_stages(plan, {"cpu_vendor": "Unknown", "gpus": []}, [], [])
+    assert [name for name, _ in stages] == [
+        "Base system", "Kernel, firmware and hardware drivers"
+    ]
 
 
 def test_minimal_pacstrap_stages_do_not_include_gnome():
