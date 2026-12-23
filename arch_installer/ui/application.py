@@ -342,7 +342,8 @@ class InstallerApplication:
         header = urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            urwid.Columns([self.progress_bar, self.percent_text], dividechars=1),
+            self.progress_bar,
+            self.percent_text,
             urwid.Divider(),
             section("INSTALLATION LOG"),
         ])
