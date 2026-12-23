@@ -29,7 +29,7 @@ def inventory() -> dict[str, Any]:
 
     disks = []
     for item in disks_raw.get("blockdevices", []):
-        if item.get("type") != "disk":
+        if item.get("type") != "disk" or str(item.get("name", "")).startswith(("zram", "loop", "ram")):
             continue
         path = item.get("path") or f"/dev/{item['name']}"
         stable = item.get("wwn") or item.get("serial") or (
@@ -43,6 +43,7 @@ def inventory() -> dict[str, Any]:
             "serial": item.get("serial"),
             "wwn": item.get("wwn"),
             "transport": item.get("tran"),
+            "removable": bool(item.get("rm")) or item.get("tran") == "usb",
             "stable_id": stable,
             "partitions": item.get("children") or [],
             "mountpoints": item.get("mountpoints") or [],
@@ -71,10 +72,8 @@ def inventory() -> dict[str, Any]:
         _read(["cat", "/sys/class/dmi/id/sys_vendor"]),
         _read(["cat", "/sys/class/dmi/id/product_name"]),
     ]).lower()
-    virtual = any(
-        marker in cpuinfo.lower() or marker in dmi_identity
-        for marker in ("hypervisor", "kvm", "vmware", "virtualbox", "qemu", "xen", "bochs", "parallels")
-    )
+    virtualization = _read(["systemd-detect-virt", "--vm"]).strip().lower()
+    virtual = virtualization not in {"", "none", "chroot"}
 
     return {
         "architecture": platform.machine(),
@@ -97,10 +96,10 @@ def suggest_profile(hw: dict[str, Any]) -> str:
     gpu = " ".join(hw.get("gpus", [])).lower()
     nvidia = "nvidia" in gpu
     vendor = hw.get("cpu_vendor")
-    if hw.get("virtual_machine"):
-        return "VM"
     if hw.get("laptop"):
         return "Laptop"
+    if hw.get("virtual_machine"):
+        return "VM"
     if nvidia and vendor == "AMD":
         return "AMD_CPU-NVIDIA_GPU"
     if nvidia and vendor == "Intel":
