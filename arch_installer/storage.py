@@ -52,7 +52,7 @@ def _holders(node: dict) -> list[str]:
 def _device_tree() -> list[dict]:
     raw = run([
         "lsblk", "--json", "--bytes", "-o",
-        "NAME,PATH,TYPE,SIZE,MODEL,TRAN,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN,RO",
+        "NAME,PATH,TYPE,SIZE,MODEL,TRAN,WWN,SERIAL,MOUNTPOINTS,PKNAME,PARTN,PARTTYPE,RO",
     ]).stdout
     return json.loads(raw).get("blockdevices", [])
 
@@ -156,15 +156,32 @@ def preflight(targets: list[StorageTarget], *, min_system_bytes: int = 8 * 1024*
     return errors
 
 
-def _partition_paths(disk: str) -> tuple[str, str | None]:
-    """Return first and optional second partition paths from fresh lsblk data."""
+def _partition_paths(disk: str, *, system: bool) -> tuple[str, str | None]:
+    """Discover and validate the exact GPT partitions created on a disk."""
+    efi_type = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+    linux_type = "0fc63daf-8483-4772-8e79-3d69d8477de4"
     for node in _device_tree():
-        if node.get("path") == disk and node.get("type") == "disk":
-            children = sorted(node.get("children") or [], key=lambda x: int(x.get("partn") or 0))
-            paths = [child.get("path") for child in children if child.get("path")]
-            if paths:
-                return paths[0], paths[1] if len(paths) > 1 else None
-    raise RuntimeError(f"Could not discover partitions created on {disk}.")
+        if node.get("path") != disk or node.get("type") != "disk":
+            continue
+        children = {
+            int(child.get("partn") or 0): child
+            for child in (node.get("children") or [])
+            if child.get("partn") is not None
+        }
+        first = children.get(1)
+        second = children.get(2)
+        if not first or not first.get("path"):
+            break
+        if (first.get("parttype") or "").lower() != (efi_type if system else linux_type):
+            raise RuntimeError(f"Unexpected partition type on {disk} partition 1.")
+        if not system:
+            return first["path"], None
+        if not second or not second.get("path"):
+            raise RuntimeError(f"Could not discover root partition created on {disk}.")
+        if (second.get("parttype") or "").lower() != linux_type:
+            raise RuntimeError(f"Unexpected partition type on {disk} partition 2.")
+        return first["path"], second["path"]
+    raise RuntimeError(f"Could not discover the expected partition layout created on {disk}.")
 
 
 def build_partition_script(*, system: bool) -> str:
@@ -191,7 +208,7 @@ def _partition(disk: str, *, system: bool) -> tuple[str, str | None]:
     else:
         run(["blockdev", "--rereadpt", disk])
     run(["udevadm", "settle"])
-    return _partition_paths(disk)
+    return _partition_paths(disk, system=system)
 def _format_and_open_luks(partition: str, mapper_name: str, passphrase: str) -> str:
     """Format a partition as LUKS2 and open its mapper without exposing the key in argv."""
     if not passphrase or any(char in passphrase for char in ("\n", "\r", "\0")):
