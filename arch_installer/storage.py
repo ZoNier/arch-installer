@@ -196,13 +196,16 @@ def _format_and_open_luks(partition: str, mapper_name: str, passphrase: str) -> 
     """Format a partition as LUKS2 and open its mapper without exposing the key in argv."""
     if not passphrase or any(char in passphrase for char in ("\n", "\r", "\0")):
         raise ValueError("A valid non-empty LUKS passphrase is required.")
+    # With --key-file -, stdin is consumed as raw key bytes. Do not append
+    # a newline: it would become part of the LUKS key and make the normal
+    # interactive boot prompt reject the user's actual passphrase.
     run(
         ["cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode", "--key-file", "-", partition],
-        input_text=passphrase + "\n",
+        input_text=passphrase,
     )
     run(
         ["cryptsetup", "open", "--key-file", "-", partition, mapper_name],
-        input_text=passphrase + "\n",
+        input_text=passphrase,
     )
     mapper_path = f"/dev/mapper/{mapper_name}"
     if not Path(mapper_path).exists():
