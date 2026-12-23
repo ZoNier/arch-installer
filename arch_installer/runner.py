@@ -14,7 +14,8 @@ class CommandError(RuntimeError):
 
 def _stop_process(process: subprocess.Popen) -> None:
     """Reap a child process even when streaming or stdin handling fails."""
-    if process.poll() is None:
+    poll = getattr(process, "poll", None)
+    if callable(poll) and poll() is None:
         process.terminate()
         try:
             process.wait(timeout=3)
