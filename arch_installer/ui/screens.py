@@ -116,9 +116,9 @@ class ScreenMixin:
 
         available_home_disks = [
             disk for disk in self.disk_rows
-            if disk["path"] != system_path
+            if system_path and disk["path"] != system_path
         ]
-        if available_home_disks:
+        if len(self.disk_rows) > 1 and system_path and available_home_disks:
             rows += [
                 urwid.Divider(), section("OPTIONAL SEPARATE /HOME"),
                 urwid.Text("Select another internal disk to create and format a dedicated /home filesystem."),
