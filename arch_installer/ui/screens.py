@@ -55,7 +55,7 @@ class ScreenMixin:
             section("SYSTEM"),
             urwid.Text(f"Processor       {self.hw.get('cpu', 'Unknown')}"),
             urwid.Text(f"Graphics        {', '.join(gpu_names) or 'Not detected'}"),
-            urwid.Text(f"Memory          {self.hw.get('memory_kib', 0) // 1024**2} GB"),
+            urwid.Text(f"Memory          {self.hw.get('memory_kib', 0) // 1024**2} GiB"),
             urwid.Text(f"Platform        {platform_name}"),
             urwid.Text(f"Firmware        {'UEFI' if self.hw.get('uefi') else 'Legacy BIOS'}"),
             urwid.Divider(), section("NETWORK"),
@@ -65,7 +65,7 @@ class ScreenMixin:
         rows += [urwid.Divider(), section("STORAGE")]
         for disk in self.hw.get("disks", []):
             kind = "Removable USB" if disk.get("removable") else (disk.get("transport") or "Internal").upper()
-            rows.append(urwid.Text(f"{disk.get('model') or disk['path']}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {kind}"))
+            rows.append(urwid.Text(f"{disk.get('model') or disk['path']}  ·  {disk.get('size', 0)/1024**3:.1f} GiB  ·  {kind}"))
         if not self.hw.get("disks"): rows.append(muted("No storage devices detected."))
         rows += [urwid.Divider(), section("RECOMMENDED PROFILE"), urwid.Text(self.profile),
                  muted("You can review or change this recommendation in the next step.")]
@@ -75,8 +75,8 @@ class ScreenMixin:
         group = []
         labels = {
             "AMD Desktop": "AMD System", "Intel Desktop": "Intel System",
-            "AMD_CPU-NVIDIA_GPU": "AMD + NVIDIA Graphics",
-            "Intel_CPU-NVIDIA_GPU": "Intel + NVIDIA Graphics",
+            "AMD_CPU-NVIDIA_GPU": "AMD System with NVIDIA Graphics",
+            "Intel_CPU-NVIDIA_GPU": "Intel System with NVIDIA Graphics",
             "Laptop": "Laptop", "VM": "Virtual Machine",
             "Minimal/CLI": "Minimal Installation (CLI)",
         }
