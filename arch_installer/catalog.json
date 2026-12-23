@@ -31,14 +31,6 @@
       "AMD_CPU-NVIDIA_GPU",
       "Intel_CPU-NVIDIA_GPU",
       "Laptop"
-    ],
-    "desktop_vm": [
-      "AMD Desktop",
-      "Intel Desktop",
-      "AMD_CPU-NVIDIA_GPU",
-      "Intel_CPU-NVIDIA_GPU",
-      "Laptop",
-      "VM"
     ]
   },
   "components": [
@@ -94,7 +86,7 @@
       "id": "fonts-base",
       "name": "Base fonts",
       "description": "Noto, emoji and common compatibility fonts.",
-      "category": "Fonts / Base",
+      "category": "Fonts",
       "packages": [
         "noto-fonts",
         "noto-fonts-emoji",
@@ -108,7 +100,7 @@
       "id": "fonts-cjk",
       "name": "CJK language fonts",
       "description": "Chinese, Japanese and Korean glyph coverage.",
-      "category": "Fonts / Coverage",
+      "category": "Fonts",
       "packages": [
         "noto-fonts-cjk"
       ],
@@ -118,7 +110,7 @@
       "id": "fonts-ui",
       "name": "UI and text fonts",
       "description": "Additional UI and document typefaces.",
-      "category": "Fonts / UI",
+      "category": "Fonts",
       "packages": [
         "noto-fonts-extra",
         "ttf-ubuntu-font-family",
@@ -135,7 +127,7 @@
       "id": "fonts-mono",
       "name": "Monospaced fonts",
       "description": "Programming and terminal typefaces.",
-      "category": "Fonts / Monospace",
+      "category": "Fonts",
       "packages": [
         "ttf-input"
       ],
@@ -145,7 +137,7 @@
       "id": "fonts-nerd",
       "name": "Nerd Fonts",
       "description": "Patched fonts with programming and terminal icons.",
-      "category": "Fonts / Nerd Fonts",
+      "category": "Fonts",
       "packages": [
         "ttf-liberation-mono-nerd",
         "ttf-dejavu-nerd",
@@ -159,7 +151,7 @@
       "id": "fonts-input-nerd",
       "name": "Input Nerd Font",
       "description": "Input Mono patched with Nerd Font symbols (AUR).",
-      "category": "Fonts / Nerd Fonts",
+      "category": "Fonts",
       "packages": [
         "ttf-input-nerd"
       ],
@@ -297,7 +289,7 @@
       ],
       "source": "official",
       "default": true,
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     },
     {
       "id": "gnome-tweaks",
@@ -313,13 +305,13 @@
       "id": "adw-gtk-theme",
       "name": "Adw GTK Theme",
       "description": "Adwaita-inspired GTK theme.",
-      "category": "GNOME / GTK & Shell Themes",
+      "category": "GNOME / Appearance",
       "packages": [
         "adw-gtk-theme"
       ],
       "source": "official",
       "default": true,
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     },
     {
       "id": "gnome-browser-connector",
@@ -346,17 +338,6 @@
         "gst-libav"
       ],
       "source": "official"
-    },
-    {
-      "id": "nvidia-legacy-driver",
-      "name": "NVIDIA Legacy Proprietary Driver (580xx)",
-      "description": "Proprietary 580xx AUR driver for Volta/Pascal/Maxwell and as an alternative on supported Turing/Ampere/Ada GPUs. Not for Kepler or Blackwell.",
-      "category": "Hardware / GPU Drivers",
-      "packages": [
-        "nvidia-580xx-dkms",
-        "nvidia-580xx-utils"
-      ],
-      "source": "aur"
     },
     {
       "id": "bluetooth",
@@ -525,7 +506,7 @@
       ],
       "source": "official",
       "default": true,
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     },
     {
       "id": "telnet",
@@ -541,7 +522,7 @@
       "id": "papirus-icons",
       "name": "Papirus Icon Theme",
       "description": "Papirus and Papirus-Dark icon themes.",
-      "category": "GNOME / Themes",
+      "category": "GNOME / Appearance",
       "packages": [
         "papirus-icon-theme"
       ],
@@ -550,19 +531,19 @@
       "repositories": [
         "extra"
       ],
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     },
     {
       "id": "qogir-cursor",
       "name": "Qogir Cursor Theme",
       "description": "Qogir cursor theme from AUR.",
-      "category": "GNOME / Themes",
+      "category": "GNOME / Appearance",
       "packages": [
         "qogir-cursor-theme"
       ],
       "source": "aur",
       "default": true,
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     },
     {
       "id": "sublime-text",
@@ -574,7 +555,7 @@
       ],
       "source": "aur",
       "default": true,
-      "profile_set": "desktop_vm"
+      "profile_set": "desktop"
     }
   ]
 }
