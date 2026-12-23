@@ -24,7 +24,7 @@ def test_only_explicitly_selected_aur_components_resolve_to_aur(monkeypatch):
         profile="Intel Desktop",
         disks=[DiskSelection("/dev/sda", "id-a", "system")],
         components=["fonts-mono", "fonts-base"],
-        aur_helper="paru",
+        aur_helper="yay",
     )
     assert _selected_aur_packages(plan) == ["ttf-input"]
 
