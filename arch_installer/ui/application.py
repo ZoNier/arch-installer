@@ -59,10 +59,10 @@ class InstallerApplication:
         self.workspace = urwid.WidgetPlaceholder(self._build_page())
         self.help = urwid.Text(("muted", " ↑↓ Navigate   ←→ Pages   TAB Focus   F6/F7 Steps   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
         self.frame = urwid.Frame(urwid.Pile([
-            (2, urwid.AttrMap(self.header, "header")),
-            ("weight", self.workspace),
-            (1, urwid.Divider("─")),
-            (1, self.help),
+            (urwid.AttrMap(self.header, "header"), ("given", 2)),
+            (self.workspace, ("weight", 1)),
+            (urwid.Divider("─"), ("given", 1)),
+            (self.help, ("given", 1)),
         ]))
         self.loop = urwid.MainLoop(self.frame, palette=PALETTE, unhandled_input=self._unhandled, handle_mouse=False)
 
@@ -119,7 +119,10 @@ class InstallerApplication:
             urwid.Divider("─"),
         ])
         columns = urwid.Columns([("weight", 2, sidebar), ("weight", 5, urwid.Padding(self._page_content(), left=2, right=1))], dividechars=1)
-        return urwid.Pile([("pack", heading), ("weight", urwid.Filler(columns, valign="top"))])
+        return urwid.Pile([
+            (heading, ("pack",)),
+            (urwid.Filler(columns, valign="top"), ("weight", 1)),
+        ])
 
     def _page_content(self):
         return {
@@ -337,10 +340,13 @@ class InstallerApplication:
         self.log_box = urwid.ListBox(self.log_walker)
         self.result = urwid.Text("")
         return urwid.LineBox(urwid.Pile([
-            section("INSTALLATION IN PROGRESS"), self.status,
+            section("INSTALLATION IN PROGRESS"),
+            self.status,
             urwid.Columns([("weight", 1, self.progress_bar), (7, self.percent_text)]),
-            urwid.Divider(), section("INSTALLATION LOG"),
-            ("weight", self.log_box), self.result,
+            urwid.Divider(),
+            section("INSTALLATION LOG"),
+            (self.log_box, ("weight", 1)),
+            self.result,
         ]), title=" ARCH LINUX INSTALLER ")
 
     def _installation_worker(self, plan):
