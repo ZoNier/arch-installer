@@ -58,12 +58,11 @@ class InstallerApplication:
         self.header = urwid.Text(("header", "  ARCH LINUX INSTALLER                                      Guided setup"))
         self.workspace = urwid.WidgetPlaceholder(self._build_page())
         self.help = urwid.Text(("muted", " ↑↓ Navigate   ←→ Pages   TAB Focus   F6/F7 Steps   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
-        self.frame = urwid.Frame(urwid.Pile([
-            (urwid.AttrMap(self.header, "header"), urwid.Pile.options("given", 2)),
-            (self.workspace, urwid.Pile.options("weight", 1)),
-            (urwid.Divider("─"), urwid.Pile.options("given", 1)),
-            (self.help, urwid.Pile.options("given", 1)),
-        ]))
+        self.frame = urwid.Frame(
+            body=self.workspace,
+            header=urwid.AttrMap(self.header, "header"),
+            footer=urwid.Pile([urwid.Divider("─"), self.help]),
+        )
         self.loop = urwid.MainLoop(self.frame, palette=PALETTE, unhandled_input=self._unhandled, handle_mouse=False)
 
     def run(self):
@@ -118,14 +117,11 @@ class InstallerApplication:
             urwid.Text(("muted", DESCRIPTIONS[self.page])),
             urwid.Divider("─"),
         ])
-        columns = urwid.Columns([
-            (sidebar, urwid.Columns.options("weight", 2)),
-            (urwid.Padding(self._page_content(), left=2, right=1), urwid.Columns.options("weight", 5)),
-        ], dividechars=1)
-        return urwid.Pile([
-            heading,
-            (urwid.Filler(columns, valign="top"), urwid.Pile.options("weight", 1)),
-        ])
+        columns = urwid.Columns(
+            [sidebar, urwid.Padding(self._page_content(), left=2, right=1)],
+            dividechars=1,
+        )
+        return urwid.Pile([heading, urwid.Filler(columns, valign="top")])
 
     def _page_content(self):
         return {
@@ -342,16 +338,17 @@ class InstallerApplication:
         self.log_walker = urwid.SimpleFocusListWalker([urwid.Text("Installation started.")])
         self.log_box = urwid.ListBox(self.log_walker)
         self.result = urwid.Text("")
+        progress_row = urwid.Columns(
+            [self.progress_bar, self.percent_text],
+            dividechars=1,
+        )
         return urwid.LineBox(urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            urwid.Columns([
-                (self.progress_bar, urwid.Columns.options("weight", 1)),
-                (self.percent_text, urwid.Columns.options("given", 7)),
-            ]),
+            progress_row,
             urwid.Divider(),
             section("INSTALLATION LOG"),
-            (self.log_box, urwid.Pile.options("weight", 1)),
+            urwid.Filler(self.log_box, valign="top"),
             self.result,
         ]), title=" ARCH LINUX INSTALLER ")
 
