@@ -60,9 +60,7 @@ def _pacstrap_stages(
         + _firmware_packages(hw)
         + _microcode(hw)
         + (["cryptsetup"] if plan.encryption_enabled else [])
-        + _gpu_packages(
-            hw, plan.kernel, legacy_nvidia=False
-        )
+        + _gpu_packages(hw, plan.kernel)
     )
     stages.append(("Kernel, firmware and hardware drivers", list(dict.fromkeys(system_packages))))
     if plan.profile != "Minimal/CLI":
@@ -70,9 +68,7 @@ def _pacstrap_stages(
 
     applications = list(optional_packages)
     if "steam" in plan.packages:
-        applications.extend(_steam_32bit_packages(
-            hw, legacy_nvidia=False
-        ))
+        applications.extend(_steam_32bit_packages(hw))
     if aur_packages:
         applications.extend(["base-devel", "git", "python"])
     if applications:
@@ -115,14 +111,6 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
             + ". Unmount them before starting."
         )
     gpu_text = " ".join(hw.get("gpus", []))
-    if "nvidia-legacy-driver" in plan.components:
-        if "nvidia" not in gpu_text.lower():
-            raise RuntimeError("The legacy NVIDIA driver was selected, but no NVIDIA GPU was detected.")
-        if re.search(r"\b(?:GK|GF|GB)\d{2,3}\b|\bRTX\s*50\d{2}\b|\bGTX\s*(?:6\d{2}|7[6-9]\d)\b|kepler|fermi|blackwell", gpu_text, re.I):
-            raise RuntimeError(
-                "The selected 580xx AUR driver does not support this detected GPU generation. "
-                "Use the automatic driver or Nouveau fallback."
-            )
 
     selected_repositories = _selected_repositories(plan)
     if "multilib" in selected_repositories:
@@ -158,15 +146,12 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     critical.extend(_microcode(hw))
     if plan.encryption_enabled:
         critical.append("cryptsetup")
-    legacy_nvidia = False
-    critical.extend(_gpu_packages(hw, plan.kernel, legacy_nvidia=legacy_nvidia))
+    critical.extend(_gpu_packages(hw, plan.kernel))
     if plan.profile != "Minimal/CLI":
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
         critical.append("steam")
-        critical.extend(_steam_32bit_packages(
-            hw, legacy_nvidia="nvidia-legacy-driver" in plan.components
-        ))
+        critical.extend(_steam_32bit_packages(hw))
     if aur_packages:
         critical.extend(["git", "python"])
         if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
@@ -217,7 +202,7 @@ def install_target(
         raise ValueError("A non-empty single-line user password is required.")
 
     aur_packages = _selected_aur_packages(plan)
-    if aur_packages and plan.aur_helper not in {"paru", "yay"}:
+    if aur_packages and plan.aur_helper != "yay":
         raise ValueError("AUR packages are selected but no AUR helper is configured.")
     plan_errors = plan.validate()
     if plan_errors:
