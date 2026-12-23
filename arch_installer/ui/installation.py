@@ -44,7 +44,7 @@ class InstallationMixin:
         root_logger.addHandler(handler)
         try:
             targets = [StorageTarget(d.device, d.stable_id, d.role, d.data_name) for d in plan.disks]
-            minimum = (20 if plan.profile != "Minimal/CLI" else 8) * 1024**3
+            minimum = (20 if plan.profile not in {"Minimal/CLI", "VM"} else 8) * 1024**3
             self.messages.put(("progress", (5, "Checking selected disks, active swap and mount status…")))
             blockers = preflight(targets, min_system_bytes=minimum)
             if blockers:
