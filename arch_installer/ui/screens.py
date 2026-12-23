@@ -32,16 +32,7 @@ class ScreenMixin:
             urwid.Text(("muted", DESCRIPTIONS[self.page])),
             urwid.Divider("─"),
         ])
-        step_labels = [
-            f"[{number}] {label}" if key == self.page else f"{number}. {label}"
-            for number, (key, label, _) in enumerate(PAGES, 1)
-        ]
-        step_line = urwid.Text("   ".join(step_labels))
-        return urwid.Frame(
-            body=self._page_content(),
-            header=heading,
-            footer=step_line,
-        )
+        return urwid.Frame(body=self._page_content(), header=heading)
 
     def _page_content(self):
         return {
@@ -50,29 +41,53 @@ class ScreenMixin:
         }[self.page]()
 
     def _overview(self):
+        gpu_names = [line.split(": ", 1)[-1].split(" [", 1)[0] for line in self.hw.get("gpus", [])]
+        interfaces = []
+        for line in self.hw.get("network", []):
+            fields = line.split()
+            if not fields or fields[0] == "lo":
+                continue
+            name = fields[0]
+            kind = "Wi-Fi" if name.startswith(("wl", "wlan")) else "Mobile broadband" if name.startswith(("ww", "ppp")) else "Ethernet"
+            interfaces.append(f"{kind}: detected")
+        platform_name = "Laptop" if self.hw.get("laptop") else "Virtual machine" if self.hw.get("virtual_machine") else "Desktop"
         rows = [
-            section("DETECTED HARDWARE"),
-            urwid.Text(f"CPU       {self.hw.get('cpu', 'Unknown')} ({self.hw.get('cpu_vendor', 'Unknown')})"),
-            urwid.Text(f"Memory    {self.hw.get('memory_kib', 0) // 1024} MiB"),
-            urwid.Text(f"GPU       {', '.join(self.hw.get('gpus', [])) or 'Not detected'}"),
-            urwid.Text(f"Network   {', '.join(self.hw.get('network', [])) or 'Not detected'}"),
-            urwid.Text(f"UEFI      {'Yes' if self.hw.get('uefi') else 'No'}"),
-            urwid.Text(f"Laptop    {'Yes' if self.hw.get('laptop') else 'No'}"),
-            urwid.Text(f"VM        {'Yes' if self.hw.get('virtual_machine') else 'No'}"),
-            urwid.Divider(), section("STORAGE DEVICES"),
+            section("SYSTEM"),
+            urwid.Text(f"Processor       {self.hw.get('cpu', 'Unknown')}"),
+            urwid.Text(f"Graphics        {', '.join(gpu_names) or 'Not detected'}"),
+            urwid.Text(f"Memory          {self.hw.get('memory_kib', 0) // 1024**2} GB"),
+            urwid.Text(f"Platform        {platform_name}"),
+            urwid.Text(f"Firmware        {'UEFI' if self.hw.get('uefi') else 'Legacy BIOS'}"),
+            urwid.Divider(), section("NETWORK"),
         ]
+        rows.extend(urwid.Text(value) for value in dict.fromkeys(interfaces))
+        if not interfaces: rows.append(muted("No network interfaces detected."))
+        rows += [urwid.Divider(), section("STORAGE")]
         for disk in self.hw.get("disks", []):
-            rows.append(urwid.Text(f"{disk['path']}  {disk.get('model') or 'Unknown'}  {disk.get('size', 0)/1024**3:.1f} GiB"))
-        if not self.hw.get("disks"):
-            rows.append(muted("No physical disks detected."))
-        rows += [urwid.Divider(), section("RECOMMENDED PROFILE"), urwid.Text(self.profile)]
+            kind = "Removable USB" if disk.get("removable") else (disk.get("transport") or "Internal").upper()
+            rows.append(urwid.Text(f"{disk.get('model') or disk['path']}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {kind}"))
+        if not self.hw.get("disks"): rows.append(muted("No storage devices detected."))
+        rows += [urwid.Divider(), section("RECOMMENDED PROFILE"), urwid.Text(self.profile),
+                 muted("You can review or change this recommendation in the next step.")]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _profile(self):
         group = []
-        buttons = [urwid.RadioButton(group, p, state=p == self.profile, on_state_change=self._profile_changed, user_data=p) for p in PROFILES]
+        labels = {
+            "AMD Desktop": "AMD System", "Intel Desktop": "Intel System",
+            "AMD_CPU-NVIDIA_GPU": "AMD + NVIDIA Graphics",
+            "Intel_CPU-NVIDIA_GPU": "Intel + NVIDIA Graphics",
+            "Laptop": "Laptop", "VM": "Virtual Machine",
+            "Minimal/CLI": "Minimal Installation (CLI)",
+        }
+        buttons = [urwid.RadioButton(group, labels[p], state=p == self.profile,
+                    on_state_change=self._profile_changed, user_data=p) for p in PROFILES]
         self.widgets["profile"] = buttons
-        return urwid.ListBox(urwid.SimpleFocusListWalker([section("SELECT INSTALLATION PROFILE"), urwid.Text("The profile controls default packages and hardware configuration."), urwid.Divider(), *buttons]))
+        return urwid.ListBox(urwid.SimpleFocusListWalker([
+            section("SELECT INSTALLATION PROFILE"),
+            urwid.Text("Recommended profile is selected automatically. You can change it at any time."),
+            urwid.Divider(), *buttons
+        ]))
 
     def _profile_changed(self, button, state, profile):
         if state:
@@ -83,17 +98,23 @@ class ScreenMixin:
             self._refresh()
 
     def _storage(self):
-        rows = [section("AVAILABLE DISKS"), urwid.Text("Select a disk row. Assign role with S / H / D; X clears it."), urwid.Divider()]
-        self.disk_rows = list(self.hw.get("disks", []))
-        for i, disk in enumerate(self.disk_rows):
-            selection = next((x for x in self.disk_choices if x.device == disk["path"]), None)
-            role = selection.role.upper() if selection else "UNASSIGNED"
-            label = f"{role:10} {disk['path']:12} {(disk.get('model') or 'Unknown')[:20]:20} {disk.get('size',0)/1024**3:7.1f} GiB"
-            button = urwid.Button(("selected" if i == self.disk_index else "button", label), self._select_disk, i)
-            rows.append(urwid.AttrMap(button, "button", "button_focus"))
-        if not self.disk_rows:
-            rows.append(muted("No disks detected."))
-        rows += [urwid.Divider(), section("DISK ROLE ACTIONS"), urwid.Text("S System   H Separate /home   D Data   X Clear role"), urwid.Divider(), section("LUKS2 ENCRYPTION")]
+        rows = [section("INSTALLATION DISK"),
+                urwid.Text("Choose one internal drive. Required partitions will be created automatically."),
+                urwid.Divider()]
+        self.disk_rows = [disk for disk in self.hw.get("disks", []) if not disk.get("removable")]
+        group = []
+        selected_path = next((item.device for item in self.disk_choices if item.role == "system"), None)
+        for disk in self.disk_rows:
+            label = f"{disk.get('model') or 'Internal drive'}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {disk['path']}"
+            rows.append(urwid.RadioButton(group, label, state=disk["path"] == selected_path,
+                                          on_state_change=self._system_disk_changed, user_data=disk))
+        removable = [disk for disk in self.hw.get("disks", []) if disk.get("removable")]
+        if removable:
+            rows += [urwid.Divider(), section("REMOVABLE MEDIA")]
+            rows.extend(muted(f"{disk.get('model') or 'USB drive'} · {disk.get('size', 0)/1024**3:.1f} GB · Not selectable")
+                        for disk in removable)
+        if not self.disk_rows: rows.append(muted("No suitable internal drives detected."))
+        rows += [urwid.Divider(), section("DISK ENCRYPTION")]
         self.widgets["encryption"] = urwid.CheckBox("Encrypt root and separate /home using LUKS2", state=self._encrypt)
         rows += [self.widgets["encryption"], urwid.Text("Passphrase (minimum 8 characters):")]
         self.widgets["luks"] = urwid.Edit("  ", edit_text=self.form["luks"], mask="*")
@@ -101,33 +122,9 @@ class ScreenMixin:
         rows += [self.widgets["luks"], urwid.Text("Confirm passphrase:"), self.widgets["luks_confirm"], muted("Passphrases remain in memory and are never saved or logged.")]
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
-    def _select_disk(self, button, index):
-        self.disk_index = index
-        self._refresh()
-
-    def _assign_disk(self, role):
-        if not self.disk_rows:
-            self._notice("No disk is available.")
-            return
-        disk = self.disk_rows[self.disk_index]
-        existing = next((x for x in self.disk_choices if x.device == disk["path"]), None)
-        if role in ("system", "home"):
-            conflict = next((x for x in self.disk_choices if x.role == role and x.device != disk["path"]), None)
-            if conflict:
-                self._notice(f"{role.upper()} role already assigned to {conflict.device}.")
-                return
-        if existing:
-            self.disk_choices.remove(existing)
-        if role:
-            name = None
-            if role == "data":
-                used = {x.data_name for x in self.disk_choices if x.role == "data"}
-                n = 1
-                while f"data{n}" in used:
-                    n += 1
-                name = f"data{n}"
-            self.disk_choices.append(DiskSelection(disk["path"], disk["stable_id"], role, name))
-        self._refresh()
+    def _system_disk_changed(self, button, state, disk):
+        if state:
+            self.disk_choices = [DiskSelection(disk["path"], disk["stable_id"], "system")]
 
     def _system(self):
         rows = [section("SYSTEM IDENTITY"), urwid.Text("Hostname:")]
@@ -137,12 +134,11 @@ class ScreenMixin:
         filesystem_group = []
         self.widgets["filesystem"] = urwid.RadioButton(filesystem_group, "ext4", state=self.form["filesystem"] == "ext4")
         self.widgets["btrfs"] = urwid.RadioButton(filesystem_group, "btrfs", state=self.form["filesystem"] == "btrfs")
-        rows += [self.widgets["filesystem"], self.widgets["btrfs"], urwid.Text("Kernel: linux-zen (fixed)"), urwid.Divider(), section("AUR HELPER")]
+        rows += [self.widgets["filesystem"], self.widgets["btrfs"], urwid.Text("Kernel: linux-zen (fixed)"), urwid.Divider(), section("AUR SUPPORT")]
         aur_group = []
-        self.widgets["aur"] = urwid.RadioButton(aur_group, "paru", state=self.form["aur"] == "paru")
         self.widgets["yay"] = urwid.RadioButton(aur_group, "yay", state=self.form["aur"] == "yay")
         self.widgets["no_aur"] = urwid.RadioButton(aur_group, "Disabled", state=self.form["aur"] == "none")
-        rows += [self.widgets["aur"], self.widgets["yay"], self.widgets["no_aur"], urwid.Divider(), section("USER PASSWORD (REQUIRED)")]
+        rows += [self.widgets["yay"], self.widgets["no_aur"], urwid.Divider(), section("USER PASSWORD (REQUIRED)")]
         self.widgets["password"] = urwid.Edit("  ", edit_text=self.form["password"], mask="*")
         self.widgets["password_confirm"] = urwid.Edit("  ", edit_text=self.form["password_confirm"], mask="*")
         rows += [urwid.Text("Password:"), self.widgets["password"], urwid.Text("Confirm password:"), self.widgets["password_confirm"], muted("Europe/Kyiv · en_US.UTF-8 + uk_UA.UTF-8 · us + ua")]
@@ -157,9 +153,9 @@ class ScreenMixin:
                 self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled)
                 rows.append(self.widgets["vm_enabled"])
                 group = []
-                for key, label in (("vm-boxes", "GNOME Boxes (recommended)"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
+                for key, label in (("vm-boxes", "GNOME Boxes"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
                     name = {"vm-boxes":"vm_frontend","vm-manager":"vm_manager","vm-cockpit":"vm_cockpit"}[key]
-                    self.widgets[name] = urwid.RadioButton(group, label, state=self.vm_frontend == key, user_data=key)
+                    self.widgets[name] = urwid.RadioButton(group, label, state=self.vm_enabled and self.vm_frontend == key, user_data=key)
                     rows.append(self.widgets[name])
                 continue
             for item in self.catalog["components"]:
