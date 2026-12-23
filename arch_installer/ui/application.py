@@ -32,7 +32,7 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         self._encrypt = True
         self.form = {
             "hostname": "archlinux", "username": "user", "filesystem": "ext4",
-            "aur": "paru", "password": "", "password_confirm": "",
+            "aur": "yay", "password": "", "password_confirm": "",
             "luks": "", "luks_confirm": "",
         }
         self.component_values = {
@@ -72,12 +72,12 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
             widget = self.widgets.get(key)
             if isinstance(widget, urwid.Edit):
                 self.form[key] = widget.edit_text
-        for key in ("filesystem", "btrfs", "aur", "yay", "no_aur"):
+        for key in ("filesystem", "btrfs", "yay", "no_aur"):
             widget = self.widgets.get(key)
             if isinstance(widget, urwid.RadioButton) and widget.state:
                 self.form["filesystem"] = "btrfs" if key == "btrfs" else "ext4" if key == "filesystem" else self.form.get("filesystem", "ext4")
-                if key in ("aur", "yay", "no_aur"):
-                    self.form["aur"] = {"aur": "paru", "yay": "yay", "no_aur": "none"}[key]
+                if key in ("yay", "no_aur"):
+                    self.form["aur"] = {"yay": "yay", "no_aur": "none"}[key]
         if "encryption" in self.widgets:
             self._encrypt = self.widgets["encryption"].state
         if "vm_enabled" in self.widgets:
@@ -93,7 +93,7 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         self._capture()
         components = self._selected_components()
         packages, errors = resolve_packages(components, self.catalog)
-        helper = self.form["aur"] if self.form["aur"] in ("paru", "yay") else None
+        helper = self.form["aur"] if self.form["aur"] == "yay" else None
         plan = InstallPlan(
             profile=self.profile, disks=list(self.disk_choices),
             hostname=self.form["hostname"].strip(), username=self.form["username"].strip(),
@@ -110,7 +110,7 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
             errors.append(
                 "AUR helper is disabled, but these AUR components are selected: "
                 + ", ".join(selected_aur)
-                + ". Choose paru/yay or deselect those components."
+                + ". Enable yay or deselect those components."
             )
         return plan, errors
 
@@ -193,5 +193,4 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         elif key == "f5":
             self.hw = inventory()
             self._refresh()
-        elif self.page == "storage" and key in ("s", "h", "d", "x"):
-            self._assign_disk({"s": "system", "h": "home", "d": "data", "x": None}[key])
+
