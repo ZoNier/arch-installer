@@ -115,7 +115,7 @@ class ScreenMixin:
                         for disk in removable)
         if not self.disk_rows: rows.append(muted("No suitable internal drives detected."))
         rows += [urwid.Divider(), section("DISK ENCRYPTION")]
-        self.widgets["encryption"] = urwid.CheckBox("Encrypt root and separate /home using LUKS2", state=self._encrypt)
+        self.widgets["encryption"] = urwid.CheckBox("Encrypt the system drive using LUKS2", state=self._encrypt)
         rows += [self.widgets["encryption"], urwid.Text("Passphrase (minimum 8 characters):")]
         self.widgets["luks"] = urwid.Edit("  ", edit_text=self.form["luks"], mask="*")
         self.widgets["luks_confirm"] = urwid.Edit("  ", edit_text=self.form["luks_confirm"], mask="*")
