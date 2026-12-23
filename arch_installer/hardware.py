@@ -22,7 +22,7 @@ def inventory() -> dict[str, Any]:
     try:
         disks_raw = json.loads(_read([
             "lsblk", "--json", "--bytes", "-o",
-            "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,TRAN,FSTYPE,MOUNTPOINTS,PKNAME",
+            "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,TRAN,RM,FSTYPE,MOUNTPOINTS,PKNAME",
         ]) or '{"blockdevices":[]}')
     except json.JSONDecodeError:
         disks_raw = {"blockdevices": []}
