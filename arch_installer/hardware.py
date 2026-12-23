@@ -8,13 +8,13 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .runner import run
+from .runner import CommandError, run
 
 
 def _read(args: list[str]) -> str:
     try:
         return run(args).stdout
-    except Exception:
+    except CommandError:
         return ""
 
 
