@@ -167,7 +167,7 @@ class InstallerApplication:
             selection = next((x for x in self.disk_choices if x.device == disk["path"]), None)
             role = selection.role.upper() if selection else "UNASSIGNED"
             label = f"{role:10} {disk['path']:12} {(disk.get('model') or 'Unknown')[:20]:20} {disk.get('size',0)/1024**3:7.1f} GiB"
-            button = urwid.Button(label, self._select_disk, i)
+            button = urwid.Button(("selected" if i == self.disk_index else "button", label), self._select_disk, i)
             rows.append(urwid.AttrMap(button, "button", "button_focus"))
         if not self.disk_rows:
             rows.append(muted("No disks detected."))
