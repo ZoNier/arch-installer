@@ -193,19 +193,14 @@ class ScreenMixin:
         for category in categories:
             rows.append(section(category))
             if category == "Virtualization":
-                self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled, on_state_change=self._vm_enabled_changed)
+                self.widgets["vm_enabled"] = urwid.CheckBox(
+                    "Enable virtualization tools",
+                    state=self.vm_enabled,
+                    on_state_change=self._vm_enabled_changed,
+                )
                 rows.append(self.widgets["vm_enabled"])
-                if self.vm_enabled:
-                    group = []
-                    for key, label in (("vm-boxes", "GNOME Boxes"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
-                        name = {"vm-boxes":"vm_frontend","vm-manager":"vm_manager","vm-cockpit":"vm_cockpit"}[key]
-                        self.widgets[name] = urwid.RadioButton(
-                            group, label,
-                            state=self.vm_frontend == key,
-                            on_state_change=self._vm_frontend_changed,
-                            user_data=key,
-                        )
-                        rows.append(self.widgets[name])
+                self.vm_options = urwid.WidgetPlaceholder(self._vm_options_widget())
+                rows.append(self.vm_options)
                 continue
             for item in self.catalog["components"]:
                 if item.get("category", "Other") != category:
@@ -216,11 +211,37 @@ class ScreenMixin:
                 rows.append(check)
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
+    def _vm_options_widget(self):
+        if not self.vm_enabled:
+            for key in ("vm_frontend", "vm_manager", "vm_cockpit"):
+                self.widgets.pop(key, None)
+            return urwid.Text("")
+
+        if self.vm_frontend not in {"vm-boxes", "vm-manager", "vm-cockpit"}:
+            self.vm_frontend = "vm-boxes"
+
+        group = []
+        options = []
+        for key, label, name in (
+            ("vm-boxes", "GNOME Boxes", "vm_frontend"),
+            ("vm-manager", "Virtual Machine Manager", "vm_manager"),
+            ("vm-cockpit", "Cockpit Machines", "vm_cockpit"),
+        ):
+            button = urwid.RadioButton(
+                group,
+                label,
+                state=self.vm_frontend == key,
+                on_state_change=self._vm_frontend_changed,
+                user_data=key,
+            )
+            self.widgets[name] = button
+            options.append(button)
+        return urwid.Padding(urwid.Pile(options), left=4)
+
     def _vm_enabled_changed(self, checkbox, state):
         self.vm_enabled = state
-        if state and self.vm_frontend not in {"vm-boxes", "vm-manager", "vm-cockpit"}:
-            self.vm_frontend = "vm-boxes"
-        self._refresh()
+        self.vm_options.original_widget = self._vm_options_widget()
+        self.loop.draw_screen()
 
     def _vm_frontend_changed(self, button, state, frontend):
         if state:
