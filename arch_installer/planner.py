@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from .models import InstallPlan
+from .models import PROFILES, InstallPlan
 
 
 def load_catalog() -> dict[str, Any]:
@@ -14,9 +14,7 @@ def default_components(profile: str, catalog: dict[str, Any] | None = None) -> l
     catalog = catalog or load_catalog()
     selected = []
     for item in catalog["components"]:
-        if item.get("default") and profile in item.get("profiles", [
-            "AMD Desktop", "Intel Desktop", "AMD_CPU-NVIDIA_GPU", "Intel_CPU-NVIDIA_GPU", "Laptop", "VM", "Minimal/CLI"
-        ]):
+        if item.get("default") and profile in item.get("profiles", PROFILES):
             selected.append(item["id"])
     return list(dict.fromkeys(selected))
 
