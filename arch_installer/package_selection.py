@@ -24,8 +24,6 @@ def _selected_aur_packages(plan: InstallPlan) -> list[str]:
     for item in load_catalog()["components"]:
         if item["id"] in selected and item.get("source") == "aur":
             candidates.extend(item.get("packages", []))
-    if "nvidia-legacy-driver" in selected and "steam" in plan.packages:
-        candidates.append("lib32-nvidia-580xx-utils")
     official = _available_official_packages(candidates)
     return [package for package in dict.fromkeys(candidates) if package not in official]
 
