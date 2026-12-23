@@ -158,8 +158,7 @@ class ScreenMixin:
             self.disk_choices = [DiskSelection(disk["path"], disk["stable_id"], "system")]
             if home and home.device != disk["path"]:
                 self.disk_choices.append(home)
-            elif home:
-                self._refresh()
+            self._refresh()
 
     def _home_disk_changed(self, button, state, disk):
         if not state:
