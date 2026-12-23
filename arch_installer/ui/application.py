@@ -165,7 +165,21 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         if self.install_active:
             return
         self._capture()
-        self.workspace.original_widget = self._build_page()
+
+        # Keep the current list position when rebuilding a page after a
+        # conditional option is toggled (for example Virtualization).
+        old_page = self.workspace.original_widget
+        focus_position = None
+        if isinstance(old_page, urwid.Frame) and isinstance(old_page.body, urwid.ListBox):
+            _, focus_position = old_page.body.get_focus()
+
+        new_page = self._build_page()
+        if focus_position is not None and isinstance(new_page, urwid.Frame):
+            body = new_page.body
+            if isinstance(body, urwid.ListBox) and len(body.body):
+                body.set_focus(min(focus_position, len(body.body) - 1))
+
+        self.workspace.original_widget = new_page
         self.loop.draw_screen()
 
     def _change_page(self, delta):
