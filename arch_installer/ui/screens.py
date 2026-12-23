@@ -114,25 +114,28 @@ class ScreenMixin:
                 on_state_change=self._system_disk_changed, user_data=disk,
             ))
 
-        rows += [
-            urwid.Divider(), section("OPTIONAL SEPARATE /HOME"),
-            urwid.Text("Select another internal disk to create and format a dedicated /home filesystem."),
+        available_home_disks = [
+            disk for disk in self.disk_rows
+            if disk["path"] != system_path
         ]
-        home_group = []
-        rows.append(urwid.RadioButton(
-            home_group, "Keep /home on the system disk",
-            state=home_path is None, on_state_change=self._home_disk_changed,
-            user_data=None,
-        ))
-        for disk in self.disk_rows:
-            if disk["path"] == system_path:
-                continue
-            label = f"{disk.get('model') or 'Internal drive'}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {disk['path']}"
+        if available_home_disks:
+            rows += [
+                urwid.Divider(), section("OPTIONAL SEPARATE /HOME"),
+                urwid.Text("Select another internal disk to create and format a dedicated /home filesystem."),
+            ]
+            home_group = []
             rows.append(urwid.RadioButton(
-                home_group, label, state=disk["path"] == home_path,
-                on_state_change=self._home_disk_changed, user_data=disk,
+                home_group, "Keep /home on the system disk",
+                state=home_path is None, on_state_change=self._home_disk_changed,
+                user_data=None,
             ))
-        rows.append(muted("The selected /home disk will be fully repartitioned and formatted. Existing data will be lost."))
+            for disk in available_home_disks:
+                label = f"{disk.get('model') or 'Internal drive'}  ·  {disk.get('size', 0)/1024**3:.1f} GB  ·  {disk['path']}"
+                rows.append(urwid.RadioButton(
+                    home_group, label, state=disk["path"] == home_path,
+                    on_state_change=self._home_disk_changed, user_data=disk,
+                ))
+            rows.append(muted("The selected /home disk will be fully repartitioned and formatted. Existing data will be lost."))
 
         removable = [disk for disk in self.hw.get("disks", []) if disk.get("removable")]
         if removable:
@@ -160,7 +163,7 @@ class ScreenMixin:
                 self.disk_choices.append(home)
             self._refresh()
 
-    def _home_disk_changed(self, button, state, disk):
+    def _home_disk_changed(self, button, state, disk=None):
         if not state:
             return
         system = next((item for item in self.disk_choices if item.role == "system"), None)
