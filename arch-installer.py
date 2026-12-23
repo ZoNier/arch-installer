@@ -24,8 +24,8 @@ def main() -> int:
         return 1
 
     missing = []
-    if importlib.util.find_spec("textual") is None:
-        missing.extend(["python", "python-textual"])
+    if importlib.util.find_spec("urwid") is None:
+        missing.extend(["python", "python-urwid"])
     if shutil.which("lspci") is None:
         missing.append("pciutils")
     if missing:
