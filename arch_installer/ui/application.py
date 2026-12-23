@@ -57,7 +57,7 @@ class InstallerApplication:
     def _build_root(self):
         self.header = urwid.Text(("header", "  ARCH LINUX INSTALLER                                      Guided setup"))
         self.workspace = urwid.WidgetPlaceholder(self._build_page())
-        self.help = urwid.Text(("muted", " ↑↓ Navigate   TAB Focus   F6 Previous   F7 Next   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
+        self.help = urwid.Text(("muted", " ↑↓ Navigate   ←→ Pages   TAB Focus   F6/F7 Steps   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
         self.frame = urwid.Frame(urwid.Pile([
             (2, urwid.AttrMap(self.header, "header")),
             ("weight", self.workspace),
@@ -450,6 +450,8 @@ class InstallerApplication:
         elif key == "f10":
             if not self.install_active:
                 raise urwid.ExitMainLoop()
+        elif key in ("left", "right"):
+            self._change_page(-1 if key == "left" else 1)
         elif key == "f6":
             self._change_page(-1)
         elif key == "f7":
