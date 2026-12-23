@@ -26,7 +26,7 @@ command -v pacman >/dev/null 2>&1 || die "pacman не знайдено. Запу
 
 command -v git >/dev/null 2>&1 || {
     log "Встановлення Git та залежностей інсталятора з офіційних репозиторіїв Arch..."
-    pacman -Sy --needed --noconfirm git python python-textual pciutils ||
+    pacman -Sy --needed --noconfirm git python python-urwid pciutils ||
         die "Не вдалося встановити залежності через pacman."
 }
 
@@ -34,7 +34,7 @@ command -v git >/dev/null 2>&1 || {
 missing=()
 command -v git >/dev/null 2>&1 || missing+=(git)
 command -v python >/dev/null 2>&1 || missing+=(python)
-python -c 'import textual' >/dev/null 2>&1 || missing+=(python-textual)
+python -c 'import urwid' >/dev/null 2>&1 || missing+=(python-urwid)
 command -v lspci >/dev/null 2>&1 || missing+=(pciutils)
 
 if ((${#missing[@]} > 0)); then
@@ -56,7 +56,7 @@ git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$tmp_dir/arch-installer
 
 cd "$tmp_dir/arch-installer"
 
-# curl | bash feeds the script through stdin. Textual needs the real terminal
+# curl | bash feeds the script through stdin. Urwid needs the real terminal
 # device for raw keyboard input and screen control.
 [[ -r /dev/tty && -w /dev/tty ]] ||
     die "Інтерактивний термінал не знайдено. Запустіть скрипт з відкритого TTY."
