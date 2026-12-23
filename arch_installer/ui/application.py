@@ -10,11 +10,12 @@ from pathlib import Path
 import urwid
 
 from ..hardware import inventory, suggest_profile
-from ..models import DiskSelection, InstallPlan, PROFILES
+from ..models import DiskSelection, InstallPlan
 from ..planner import load_catalog, default_components, resolve_packages
 from .navigation import PAGES
 from .installation import InstallationMixin
 from .screens import ScreenMixin
+
 RUN_DIR = Path("/run/arch-installer")
 PLAN_PATH = RUN_DIR / "plan.json"
 LOG_PATH = RUN_DIR / "installer.log"
