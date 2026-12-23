@@ -51,15 +51,12 @@ def _nvidia_supported_model(gpu_text: str) -> bool:
     ))
 
 
-def _gpu_packages(hw: dict, kernel: str = "linux", *, legacy_nvidia: bool = False) -> list[str]:
+def _gpu_packages(hw: dict, kernel: str = "linux") -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
     lower = gpu.lower()
     packages: list[str] = []
     if "nvidia" in lower:
-        if legacy_nvidia:
-            # The explicitly selected 580xx AUR component supplies NVIDIA userspace and modules.
-            packages.append("mesa")
-        elif _nvidia_supported_model(gpu):
+        if _nvidia_supported_model(gpu):
             driver = {
                 "linux": "nvidia-open",
                 "linux-lts": "nvidia-open-lts",
@@ -82,8 +79,6 @@ def _gpu_packages(hw: dict, kernel: str = "linux", *, legacy_nvidia: bool = Fals
 
 def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     gpu = " ".join(hw.get("gpus", []))
-    if plan and "nvidia-legacy-driver" in plan.components:
-        return []
     if "nvidia" in gpu.lower() and not _nvidia_supported_model(gpu):
         return [
             "Legacy/unknown NVIDIA GPU: using the in-kernel Nouveau driver with Mesa. "
@@ -92,12 +87,10 @@ def _gpu_warnings(hw: dict, plan: InstallPlan | None = None) -> list[str]:
     return []
 
 
-def _steam_32bit_packages(hw: dict, *, legacy_nvidia: bool = False) -> list[str]:
+def _steam_32bit_packages(hw: dict) -> list[str]:
     gpu = " ".join(hw.get("gpus", [])).lower()
     packages = []
-    if "nvidia" in gpu and legacy_nvidia:
-        pass  # The matching lib32 legacy package is selected from the AUR catalog.
-    elif "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
+    if "nvidia" in gpu and _nvidia_supported_model(" ".join(hw.get("gpus", []))):
         packages.append("lib32-nvidia-utils")
     elif "nvidia" in gpu:
         packages.append("lib32-mesa")
@@ -105,6 +98,6 @@ def _steam_32bit_packages(hw: dict, *, legacy_nvidia: bool = False) -> list[str]
         packages.extend(["lib32-mesa", "lib32-vulkan-radeon"])
     if "intel" in gpu:
         packages.extend(["lib32-mesa", "lib32-vulkan-intel"])
-    if not packages and not legacy_nvidia:
+    if not packages:
         packages.append("lib32-mesa")
     return list(dict.fromkeys(packages))
