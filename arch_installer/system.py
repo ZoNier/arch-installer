@@ -147,7 +147,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if plan.encryption_enabled:
         critical.append("cryptsetup")
     critical.extend(_gpu_packages(hw, plan.kernel))
-    if plan.profile != "Minimal/CLI":
+    if plan.profile not in {"Minimal/CLI", "VM"}:
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
         critical.append("steam")
