@@ -32,6 +32,7 @@ class PartitionLayout:
     mountpoint: str
     filesystem: str | None = None
     partition: str | None = None
+    partition_id: str | None = None
     parent_disk: str | None = None
     size_bytes: int | None = None
     size_percent: float | None = None
@@ -52,8 +53,8 @@ class PartitionLayout:
         if self.action == "create":
             if not self.parent_disk or not self.parent_disk.startswith("/dev/"):
                 errors.append("New partitions must reference a parent disk.")
-            if self.partition is not None:
-                errors.append("A new partition must not specify an existing partition path.")
+            if self.partition is not None or self.partition_id is not None:
+                errors.append("A new partition must not specify an existing partition identity.")
             if (self.size_bytes is None) == (self.size_percent is None):
                 errors.append("New partitions need exactly one of size_bytes or size_percent.")
             if self.size_bytes is not None and self.size_bytes <= 0:
@@ -63,9 +64,11 @@ class PartitionLayout:
             if self.filesystem is None:
                 errors.append("New partitions must specify a filesystem.")
         else:
-            if not self.partition or not self.partition.startswith("/dev/"):
-                errors.append(f"{self.action.capitalize()} requires an existing partition path.")
-            if self.parent_disk is not None or self.size_bytes is not None or self.size_percent is not None:
+            if not self.partition or not self.partition.startswith("/dev/") or not self.partition_id:
+                errors.append(f"{self.action.capitalize()} requires an existing partition path and stable identity.")
+            if not self.parent_disk or not self.parent_disk.startswith("/dev/"):
+                errors.append(f"{self.action.capitalize()} requires the parent physical disk.")
+            if self.size_bytes is not None or self.size_percent is not None:
                 errors.append(f"{self.action.capitalize()} must not request partition creation or resizing.")
             if self.action == "format" and self.filesystem is None:
                 errors.append("Formatted partitions must specify a filesystem.")
@@ -112,10 +115,10 @@ class StoragePlan:
             errors.extend(partition.validate())
             if partition.action == "create" and partition.parent_disk not in selected_disks:
                 errors.append(f"New partition references an unselected disk: {partition.parent_disk}.")
-            if partition.action in {"format", "preserve"}:
-                device = partition.partition or ""
-                if not any(device.startswith(path) for path in selected_disks):
-                    errors.append(f"Existing partition is not on a selected disk: {device}.")
+            if partition.action in {"format", "preserve"} and partition.parent_disk not in selected_disks:
+                errors.append(
+                    f"Existing partition references an unselected parent disk: {partition.parent_disk}."
+                )
             if partition.action == "create" and partition.size_percent is not None:
                 disk = partition.parent_disk or ""
                 percentages[disk] = percentages.get(disk, 0.0) + partition.size_percent
