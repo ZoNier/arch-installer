@@ -113,10 +113,10 @@ class InstallerApplication:
             urwid.Divider("─"),
         ])
         step_labels = [
-            (("selected" if key == self.page else "muted"), f" {number}. {label} ")
+            f"[{number}] {label}" if key == self.page else f"{number}. {label}"
             for number, (key, label, _) in enumerate(PAGES, 1)
         ]
-        step_line = urwid.Text(step_labels)
+        step_line = urwid.Text("   ".join(step_labels))
         return urwid.Frame(
             body=self._page_content(),
             header=heading,
@@ -295,6 +295,16 @@ class InstallerApplication:
             packages=packages, aur_helper=helper,
         )
         errors.extend(plan.validate())
+        selected_aur = [
+            item["name"] for item in self.catalog["components"]
+            if item["id"] in components and item.get("source") == "aur"
+        ]
+        if selected_aur and helper is None:
+            errors.append(
+                "AUR helper is disabled, but these AUR components are selected: "
+                + ", ".join(selected_aur)
+                + ". Choose paru/yay or deselect those components."
+            )
         return plan, errors
 
     def _save_plan(self, button=None):
