@@ -102,26 +102,26 @@ class InstallerApplication:
                 self.vm_frontend = {"vm_frontend": "vm-boxes", "vm_manager": "vm-manager", "vm_cockpit": "vm-cockpit"}[key]
 
     def _build_page(self):
+        """Build one box-sized wizard page; its ListBox owns vertical scrolling."""
         self.widgets = {}
         self.component_widgets = {}
-        title = dict((key, label) for key, label, _ in PAGES)[self.page]
-        index = [x[0] for x in PAGES].index(self.page) + 1
-        sidebar_items = [section("INSTALLATION"), urwid.Divider()]
-        for n, (key, label, _) in enumerate(PAGES, 1):
-            marker = "▶" if key == self.page else " "
-            attr = "selected" if key == self.page else "background"
-            sidebar_items.append(urwid.AttrMap(urwid.Text(f" {marker} {n:02d}  {label}"), attr))
-        sidebar = urwid.LineBox(urwid.Pile(sidebar_items), title=" STEPS ")
+        index = [item[0] for item in PAGES].index(self.page) + 1
+        title = next(label for key, label, _ in PAGES if key == self.page)
         heading = urwid.Pile([
-            urwid.Text(("accent", f"{index:02d} / 06   {title.upper()}")),
+            urwid.Text(("accent", f"STEP {index:02d} / {len(PAGES):02d}   {title.upper()}")),
             urwid.Text(("muted", DESCRIPTIONS[self.page])),
             urwid.Divider("─"),
         ])
-        columns = urwid.Columns(
-            [sidebar, urwid.Padding(self._page_content(), left=2, right=1)],
-            dividechars=1,
+        step_labels = [
+            (("selected" if key == self.page else "muted"), f" {number}. {label} ")
+            for number, (key, label, _) in enumerate(PAGES, 1)
+        ]
+        step_line = urwid.Text(step_labels)
+        return urwid.Frame(
+            body=self._page_content(),
+            header=heading,
+            footer=step_line,
         )
-        return urwid.Pile([heading, urwid.Filler(columns, valign="top")])
 
     def _page_content(self):
         return {
@@ -332,25 +332,25 @@ class InstallerApplication:
         threading.Thread(target=self._installation_worker, args=(plan,), daemon=True).start()
 
     def _install_screen(self):
+        """Box-sized installation view; the log ListBox expands in the body."""
         self.progress_bar = urwid.ProgressBar("progress_empty", "progress", current=0, done=100)
-        self.percent_text = urwid.Text("  0%")
+        self.percent_text = urwid.Text("0%")
         self.status = urwid.Text("Starting pre-installation checks…")
         self.log_walker = urwid.SimpleFocusListWalker([urwid.Text("Installation started.")])
         self.log_box = urwid.ListBox(self.log_walker)
         self.result = urwid.Text("")
-        progress_row = urwid.Columns(
-            [self.progress_bar, self.percent_text],
-            dividechars=1,
-        )
-        return urwid.LineBox(urwid.Pile([
+        header = urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            progress_row,
+            urwid.Columns([self.progress_bar, self.percent_text], dividechars=1),
             urwid.Divider(),
             section("INSTALLATION LOG"),
-            urwid.Filler(self.log_box, valign="top"),
-            self.result,
-        ]), title=" ARCH LINUX INSTALLER ")
+        ])
+        return urwid.Frame(
+            body=self.log_box,
+            header=header,
+            footer=self.result,
+        )
 
     def _installation_worker(self, plan):
         class QueueHandler(logging.Handler):
