@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import urwid
 
-from ..models import DiskSelection
+from ..models import DiskSelection, PROFILES
 from ..planner import default_components, resolve_packages
 from .navigation import PAGES, DESCRIPTIONS
 from .theme import PALETTE, section, muted
