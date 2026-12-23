@@ -59,10 +59,10 @@ class InstallerApplication:
         self.workspace = urwid.WidgetPlaceholder(self._build_page())
         self.help = urwid.Text(("muted", " ↑↓ Navigate   ←→ Pages   TAB Focus   F6/F7 Steps   SPACE Toggle   ENTER Select   ESC Back   F10 Exit"))
         self.frame = urwid.Frame(urwid.Pile([
-            (urwid.AttrMap(self.header, "header"), ("given", 2)),
-            (self.workspace, ("weight", 1)),
-            (urwid.Divider("─"), ("given", 1)),
-            (self.help, ("given", 1)),
+            (urwid.AttrMap(self.header, "header"), urwid.Pile.options("given", 2)),
+            (self.workspace, urwid.Pile.options("weight", 1)),
+            (urwid.Divider("─"), urwid.Pile.options("given", 1)),
+            (self.help, urwid.Pile.options("given", 1)),
         ]))
         self.loop = urwid.MainLoop(self.frame, palette=PALETTE, unhandled_input=self._unhandled, handle_mouse=False)
 
@@ -120,8 +120,8 @@ class InstallerApplication:
         ])
         columns = urwid.Columns([("weight", 2, sidebar), ("weight", 5, urwid.Padding(self._page_content(), left=2, right=1))], dividechars=1)
         return urwid.Pile([
-            (heading, ("pack",)),
-            (urwid.Filler(columns, valign="top"), ("weight", 1)),
+            heading,
+            (urwid.Filler(columns, valign="top"), urwid.Pile.options("weight", 1)),
         ])
 
     def _page_content(self):
@@ -345,7 +345,7 @@ class InstallerApplication:
             urwid.Columns([("weight", 1, self.progress_bar), (7, self.percent_text)]),
             urwid.Divider(),
             section("INSTALLATION LOG"),
-            (self.log_box, ("weight", 1)),
+            (self.log_box, urwid.Pile.options("weight", 1)),
             self.result,
         ]), title=" ARCH LINUX INSTALLER ")
 
