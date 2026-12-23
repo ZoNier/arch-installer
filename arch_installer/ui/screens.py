@@ -152,11 +152,17 @@ class ScreenMixin:
             if category == "Virtualization":
                 self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled, on_state_change=self._vm_enabled_changed)
                 rows.append(self.widgets["vm_enabled"])
-                group = []
-                for key, label in (("vm-boxes", "GNOME Boxes"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
-                    name = {"vm-boxes":"vm_frontend","vm-manager":"vm_manager","vm-cockpit":"vm_cockpit"}[key]
-                    self.widgets[name] = urwid.RadioButton(group, label, state=self.vm_enabled and self.vm_frontend == key, user_data=key)
-                    rows.append(self.widgets[name])
+                if self.vm_enabled:
+                    group = []
+                    for key, label in (("vm-boxes", "GNOME Boxes"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
+                        name = {"vm-boxes":"vm_frontend","vm-manager":"vm_manager","vm-cockpit":"vm_cockpit"}[key]
+                        self.widgets[name] = urwid.RadioButton(
+                            group, label,
+                            state=self.vm_frontend == key,
+                            on_state_change=self._vm_frontend_changed,
+                            user_data=key,
+                        )
+                        rows.append(self.widgets[name])
                 continue
             for item in self.catalog["components"]:
                 if item.get("category", "Other") != category:
@@ -169,7 +175,13 @@ class ScreenMixin:
 
     def _vm_enabled_changed(self, checkbox, state):
         self.vm_enabled = state
+        if state and self.vm_frontend not in {"vm-boxes", "vm-manager", "vm-cockpit"}:
+            self.vm_frontend = "vm-boxes"
         self._refresh()
+
+    def _vm_frontend_changed(self, button, state, frontend):
+        if state:
+            self.vm_frontend = frontend
 
     def _selected_components(self):
         self._capture()
