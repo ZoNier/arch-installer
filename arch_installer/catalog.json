@@ -1,4 +1,49 @@
 {
+  "schema_version": 2,
+  "component_defaults": {
+    "default": false,
+    "dependencies": [],
+    "conflicts": [],
+    "services": []
+  },
+  "source_defaults": {
+    "official": {
+      "source": "official",
+      "repositories": [
+        "core",
+        "extra"
+      ]
+    },
+    "aur": {
+      "source": "aur",
+      "repositories": [
+        "aur"
+      ]
+    },
+    "multilib": {
+      "source": "multilib",
+      "repositories": [
+        "multilib"
+      ]
+    }
+  },
+  "profile_sets": {
+    "desktop": [
+      "AMD Desktop",
+      "Intel Desktop",
+      "AMD_CPU-NVIDIA_GPU",
+      "Intel_CPU-NVIDIA_GPU",
+      "Laptop"
+    ],
+    "desktop_vm": [
+      "AMD Desktop",
+      "Intel Desktop",
+      "AMD_CPU-NVIDIA_GPU",
+      "Intel_CPU-NVIDIA_GPU",
+      "Laptop",
+      "VM"
+    ]
+  },
   "components": [
     {
       "id": "base-tools",
@@ -15,15 +60,7 @@
         "rsync",
         "nano"
       ],
-      "source": "official",
-      "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      "default": true
     },
     {
       "id": "base-tools-extra",
@@ -52,16 +89,7 @@
         "python-pyserial",
         "python-requests",
         "python-pysocks"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "fonts-base",
@@ -74,15 +102,7 @@
         "ttf-liberation",
         "ttf-dejavu"
       ],
-      "source": "official",
-      "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      "default": true
     },
     {
       "id": "fonts-cjk",
@@ -91,16 +111,7 @@
       "category": "Fonts / Coverage",
       "packages": [
         "noto-fonts-cjk"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "fonts-ui",
@@ -116,16 +127,7 @@
         "ttf-croscore",
         "ttf-bitstream-vera",
         "gnu-free-fonts"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "fonts-mono",
@@ -134,15 +136,7 @@
       "category": "Fonts / Monospace",
       "packages": [
         "ttf-input"
-      ],
-      "source": "aur",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "aur"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "fonts-nerd",
@@ -155,16 +149,7 @@
         "ttf-noto-nerd",
         "ttf-ubuntu-nerd",
         "ttf-ubuntu-mono-nerd"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "fonts-input-nerd",
@@ -173,15 +158,7 @@
       "category": "Fonts / Nerd Fonts",
       "packages": [
         "ttf-input-nerd"
-      ],
-      "source": "aur",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "aur"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "firefox",
@@ -191,22 +168,8 @@
       "packages": [
         "firefox"
       ],
-      "source": "official",
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop"
-      ],
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      "profile_set": "desktop"
     },
     {
       "id": "telegram",
@@ -215,16 +178,7 @@
       "category": "Applications / Communication",
       "packages": [
         "telegram-desktop"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "discord",
@@ -233,16 +187,7 @@
       "category": "Applications / Communication",
       "packages": [
         "discord"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "dbeaver",
@@ -251,16 +196,7 @@
       "category": "Applications / Development & DB",
       "packages": [
         "dbeaver"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "ghex",
@@ -269,16 +205,7 @@
       "category": "Applications / Development",
       "packages": [
         "ghex"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "geary",
@@ -287,16 +214,7 @@
       "category": "Applications / Communication",
       "packages": [
         "geary"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "gparted",
@@ -305,16 +223,7 @@
       "category": "Applications / Disks",
       "packages": [
         "gparted"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "steam",
@@ -323,15 +232,7 @@
       "category": "Applications / Games",
       "packages": [
         "steam"
-      ],
-      "source": "multilib",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "multilib"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "shotwell",
@@ -340,16 +241,7 @@
       "category": "Applications / Multimedia",
       "packages": [
         "shotwell"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "mpv",
@@ -358,16 +250,7 @@
       "category": "Applications / Multimedia",
       "packages": [
         "mpv"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "amberol",
@@ -376,16 +259,7 @@
       "category": "Applications / Multimedia",
       "packages": [
         "amberol"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "qbittorrent",
@@ -394,16 +268,7 @@
       "category": "Applications / Torrents",
       "packages": [
         "qbittorrent"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "gnome-disk-utility",
@@ -413,23 +278,8 @@
       "packages": [
         "gnome-disk-utility"
       ],
-      "source": "official",
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": [],
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ]
+      "profile_set": "desktop_vm"
     },
     {
       "id": "gnome-tweaks",
@@ -438,16 +288,7 @@
       "category": "GNOME / Customization",
       "packages": [
         "gnome-tweaks"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "adw-gtk-theme",
@@ -457,23 +298,8 @@
       "packages": [
         "adw-gtk-theme"
       ],
-      "source": "official",
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": [],
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ]
+      "profile_set": "desktop_vm"
     },
     {
       "id": "gnome-browser-connector",
@@ -482,16 +308,7 @@
       "category": "GNOME / Extensions",
       "packages": [
         "gnome-browser-connector"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "gnome-media",
@@ -506,16 +323,7 @@
         "gst-plugins-bad",
         "gst-plugins-ugly",
         "gst-libav"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "nvidia-legacy-driver",
@@ -525,15 +333,7 @@
       "packages": [
         "nvidia-580xx-dkms",
         "nvidia-580xx-utils"
-      ],
-      "source": "aur",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "aur"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "bluetooth",
@@ -547,14 +347,6 @@
       ],
       "services": [
         "bluetooth.service"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -568,14 +360,6 @@
       ],
       "services": [
         "cups.service"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -586,16 +370,7 @@
       "packages": [
         "libreoffice-fresh",
         "libreoffice-fresh-uk"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "vm-boxes",
@@ -612,16 +387,9 @@
       "services": [
         "libvirtd.service"
       ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
       "conflicts": [
         "vm-manager",
         "vm-cockpit"
-      ],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -641,16 +409,9 @@
       "services": [
         "libvirtd.service"
       ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
       "conflicts": [
         "vm-boxes",
         "vm-cockpit"
-      ],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -670,16 +431,9 @@
         "cockpit.socket",
         "libvirtd.service"
       ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
       "conflicts": [
         "vm-boxes",
         "vm-manager"
-      ],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -693,14 +447,6 @@
       ],
       "services": [
         "ModemManager.service"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -713,14 +459,6 @@
       ],
       "services": [
         "sshd.service"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -730,16 +468,7 @@
       "category": "Network",
       "packages": [
         "wireguard-tools"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "node-exporter",
@@ -751,14 +480,6 @@
       ],
       "services": [
         "prometheus-node-exporter.service"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
       ]
     },
     {
@@ -769,23 +490,8 @@
       "packages": [
         "gnome-connections"
       ],
-      "source": "official",
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": [],
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ]
+      "profile_set": "desktop_vm"
     },
     {
       "id": "telnet",
@@ -794,16 +500,7 @@
       "category": "Network",
       "packages": [
         "inetutils"
-      ],
-      "source": "official",
-      "default": false,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "core",
-        "extra"
-      ],
-      "services": []
+      ]
     },
     {
       "id": "papirus-icons",
@@ -813,22 +510,11 @@
       "packages": [
         "papirus-icon-theme"
       ],
-      "source": "official",
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ],
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
       "repositories": [
         "extra"
       ],
-      "services": []
+      "profile_set": "desktop_vm"
     },
     {
       "id": "qogir-cursor",
@@ -838,22 +524,8 @@
       "packages": [
         "qogir-cursor-theme"
       ],
-      "source": "aur",
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ],
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "aur"
-      ],
-      "services": []
+      "profile_set": "desktop_vm"
     },
     {
       "id": "sublime-text",
@@ -863,55 +535,8 @@
       "packages": [
         "sublime-text-4"
       ],
-      "source": "aur",
-      "profiles": [
-        "AMD Desktop",
-        "Intel Desktop",
-        "AMD_CPU-NVIDIA_GPU",
-        "Intel_CPU-NVIDIA_GPU",
-        "Laptop",
-        "VM"
-      ],
       "default": true,
-      "dependencies": [],
-      "conflicts": [],
-      "repositories": [
-        "aur"
-      ],
-      "services": []
+      "profile_set": "desktop_vm"
     }
-  ],
-  "categories": [
-    "System",
-    "Fonts / Base",
-    "Fonts / Coverage",
-    "Fonts / UI",
-    "Fonts / Monospace",
-    "Fonts / Nerd Fonts",
-    "Applications / Browser",
-    "Applications / Communication",
-    "Applications / Development & DB",
-    "Applications / Development",
-    "Applications / Disks",
-    "Applications / Screenshots",
-    "Applications / Games",
-    "Applications / Multimedia",
-    "Applications / Torrents",
-    "Applications / Office",
-    "Applications / Remote Desktop",
-    "GNOME / Customization",
-    "GNOME / GTK & Shell Themes",
-    "GNOME / Icon Themes",
-    "GNOME / Cursor Themes",
-    "GNOME / Extensions",
-    "GNOME / Multimedia",
-    "Hardware",
-    "Hardware / GPU Drivers",
-    "Virtualization",
-    "Hardware / LTE",
-    "Services",
-    "Network",
-    "Boot",
-    "Services / Monitoring"
   ]
 }
