@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arch-installer"
-version = "0.1.0"
-description = "A safe, profile-driven Arch Linux installer with a Textual TUI."
+version = "0.2.0"
+description = "A safe, profile-driven Arch Linux installer with an Urwid TUI."
 requires-python = ">=3.11"
-dependencies = ["textual>=0.80,<9"]
+dependencies = ["urwid>=2.6,<5"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
@@ -20,7 +20,6 @@ include = ["arch_installer*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-
 
 [tool.setuptools.package-data]
 arch_installer = ["catalog.json"]
