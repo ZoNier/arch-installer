@@ -150,7 +150,7 @@ class ScreenMixin:
         for category in categories:
             rows.append(section(category))
             if category == "Virtualization":
-                self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled)
+                self.widgets["vm_enabled"] = urwid.CheckBox("Enable virtualization tools", state=self.vm_enabled, on_state_change=self._vm_enabled_changed)
                 rows.append(self.widgets["vm_enabled"])
                 group = []
                 for key, label in (("vm-boxes", "GNOME Boxes"), ("vm-manager", "Virtual Machine Manager"), ("vm-cockpit", "Cockpit Machines")):
@@ -166,6 +166,10 @@ class ScreenMixin:
                 self.component_widgets[cid] = check
                 rows.append(check)
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
+
+    def _vm_enabled_changed(self, checkbox, state):
+        self.vm_enabled = state
+        self._refresh()
 
     def _selected_components(self):
         self._capture()
