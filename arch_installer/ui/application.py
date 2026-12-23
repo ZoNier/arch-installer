@@ -118,7 +118,10 @@ class InstallerApplication:
             urwid.Text(("muted", DESCRIPTIONS[self.page])),
             urwid.Divider("─"),
         ])
-        columns = urwid.Columns([("weight", 2, sidebar), ("weight", 5, urwid.Padding(self._page_content(), left=2, right=1))], dividechars=1)
+        columns = urwid.Columns([
+            (sidebar, urwid.Columns.options("weight", 2)),
+            (urwid.Padding(self._page_content(), left=2, right=1), urwid.Columns.options("weight", 5)),
+        ], dividechars=1)
         return urwid.Pile([
             heading,
             (urwid.Filler(columns, valign="top"), urwid.Pile.options("weight", 1)),
@@ -342,7 +345,10 @@ class InstallerApplication:
         return urwid.LineBox(urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            urwid.Columns([("weight", 1, self.progress_bar), (7, self.percent_text)]),
+            urwid.Columns([
+                (self.progress_bar, urwid.Columns.options("weight", 1)),
+                (self.percent_text, urwid.Columns.options("given", 7)),
+            ]),
             urwid.Divider(),
             section("INSTALLATION LOG"),
             (self.log_box, urwid.Pile.options("weight", 1)),
