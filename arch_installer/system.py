@@ -9,7 +9,11 @@ from collections.abc import Callable
 from .models import InstallPlan
 from .planner import load_catalog
 from .runner import run
-from .drivers import (\n    _firmware_packages, _gpu_packages, _gpu_warnings, _microcode,\n    _nvidia_supported_model, _steam_32bit_packages,\n)\n
+from .drivers import (
+    _firmware_packages, _gpu_packages, _gpu_warnings, _microcode,
+    _nvidia_supported_model, _steam_32bit_packages,
+)
+
 
 BASE_PACKAGES = [
     "base", "sudo", "networkmanager", "wpa_supplicant", "man-db",
