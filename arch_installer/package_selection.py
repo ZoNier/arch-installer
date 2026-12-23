@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from .models import InstallPlan
 from .planner import load_catalog
 from .runner import run
 
