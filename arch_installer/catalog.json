@@ -587,6 +587,117 @@
       "source": "aur",
       "default": true,
       "profile_set": "desktop"
+    },
+    {
+      "id": "system-monitoring",
+      "name": "System Monitoring & Diagnostics",
+      "description": "Interactive monitoring, disk usage and low-level process diagnostics.",
+      "category": "System / Diagnostics",
+      "packages": [
+        "btop",
+        "fastfetch",
+        "ncdu",
+        "lsof",
+        "strace",
+        "sysstat",
+        "iotop",
+        "lm_sensors"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "storage-health",
+      "name": "Storage Health & Device Tools",
+      "description": "SMART/NVMe health, drive tuning and USB device inspection.",
+      "category": "System / Storage",
+      "packages": [
+        "smartmontools",
+        "nvme-cli",
+        "hdparm",
+        "usbutils"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "network-diagnostics",
+      "name": "Advanced Network Diagnostics",
+      "description": "DNS utilities, packet capture and Ethernet interface diagnostics.",
+      "category": "Network / Diagnostics",
+      "packages": [
+        "bind",
+        "tcpdump",
+        "ethtool"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "developer-toolchain",
+      "name": "Developer Toolchain",
+      "description": "Common build tools, terminal editor, multiplexer and JSON/YAML utilities.",
+      "category": "Applications / Development",
+      "packages": [
+        "base-devel",
+        "cmake",
+        "ninja",
+        "neovim",
+        "tmux",
+        "jq",
+        "yq"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "archive-tools",
+      "name": "Additional Archive Support",
+      "description": "Support for common 7z, RAR and ZIP archives.",
+      "category": "System / File Management",
+      "packages": [
+        "7zip",
+        "unrar",
+        "zip"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "backup-sync",
+      "name": "Backup & Cloud Sync Tools",
+      "description": "File synchronization and encrypted/deduplicated backup utilities.",
+      "category": "System / Backup",
+      "packages": [
+        "rclone",
+        "restic",
+        "borg"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "description": "Full-featured multimedia player with broad codec and streaming support.",
+      "category": "Applications / Multimedia",
+      "packages": [
+        "vlc"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "remote-desktop",
+      "name": "Remmina Remote Desktop",
+      "description": "Remote desktop client with RDP and FreeRDP support.",
+      "category": "Applications / Remote Desktop",
+      "packages": [
+        "remmina",
+        "freerdp"
+      ],
+      "source": "official",
+      "default": false
     }
   ]
 }
