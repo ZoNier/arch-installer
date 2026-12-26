@@ -9,17 +9,11 @@ description = "A safe, profile-driven Arch Linux installer with an Urwid TUI."
 requires-python = ">=3.11"
 dependencies = ["urwid>=2.6,<5"]
 
-[project.optional-dependencies]
-test = ["pytest>=8"]
-
 [project.scripts]
 arch-installer = "arch_installer.app:main"
 
 [tool.setuptools.packages.find]
 include = ["arch_installer*"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 arch_installer = ["catalog.json"]
