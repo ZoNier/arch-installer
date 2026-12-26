@@ -15,7 +15,12 @@ class InstallationMixin:
     def _install_screen(self):
         """Box-sized installation view; the log ListBox expands in the body."""
         self.progress_bar = urwid.ProgressBar("progress_empty", "progress", current=0, done=100)
-        self.percent_text = urwid.Text("0%")
+        self.percent_text = urwid.Text("0%", align="center")
+        self.progress_display = urwid.Overlay(
+            self.percent_text, self.progress_bar,
+            align="center", width=("relative", 100),
+            valign="middle", height=1,
+        )
         self.status = urwid.Text("Starting pre-installation checks…")
         self.log_walker = urwid.SimpleFocusListWalker([urwid.Text("Installation started.")])
         self.log_box = urwid.ListBox(self.log_walker)
@@ -23,8 +28,7 @@ class InstallationMixin:
         header = urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            self.progress_bar,
-            self.percent_text,
+            self.progress_display,
             urwid.Divider(),
             section("INSTALLATION LOG"),
         ])
