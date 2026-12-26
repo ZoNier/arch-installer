@@ -44,7 +44,22 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             "sudo", "-n", "/usr/bin/pacman", "--version",
         ])
 
-        run(["arch-chroot", root, "install", "-d", "-o", username, "-g", username, build_parent])
+        # Ensure the actual installation account owns its home and every
+        # cache directory used by Go-based AUR packages (including yay).
+        # useradd --create-home does not repair ownership if the directory
+        # already existed on a separately mounted /home filesystem.
+        home = f"/home/{username}"
+        run([
+            "arch-chroot", root, "install", "-d",
+            "-o", username, "-g", username,
+            home, f"{home}/.cache", f"{home}/.cache/go-build",
+            f"{home}/.cache/arch-installer", build_parent,
+        ])
+        run(["arch-chroot", root, "chown", "-R", f"{username}:{username}", f"{home}/.cache"])
+        run([
+            "arch-chroot", root, "runuser", "-u", username, "--",
+            "test", "-w", f"{home}/.cache/go-build",
+        ])
         run(["arch-chroot", root, "rm", "-rf", build_dir])
         run([
             "arch-chroot", root, "runuser", "-u", username, "--",
