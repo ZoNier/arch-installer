@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import signal
 import threading
 from pathlib import Path
 
@@ -65,7 +66,29 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
             raise SystemExit("UEFI boot is required. Reboot the official Arch Linux ISO in UEFI mode.")
         if os.uname().machine != "x86_64":
             raise SystemExit("Only x86_64 is supported.")
-        self.loop.run()
+        previous_sigint = signal.getsignal(signal.SIGINT)
+        signal.signal(signal.SIGINT, self._handle_sigint)
+        try:
+            self.loop.run()
+        finally:
+            signal.signal(signal.SIGINT, previous_sigint)
+
+    def _handle_sigint(self, signum, frame):
+        """Exit cleanly on Ctrl+C, but never abandon an active installation."""
+        if self.install_active:
+            self._show_interrupt_ignored()
+            return
+        raise urwid.ExitMainLoop()
+
+    def _show_interrupt_ignored(self):
+        message = "Ctrl+C ignored: installation is still running. Wait for it to finish."
+        status = getattr(self, "status", None)
+        if status is not None:
+            status.set_text(message)
+        if hasattr(self, "log_walker"):
+            self._append_log(message)
+        if hasattr(self, "loop"):
+            self.loop.draw_screen()
 
     def _capture(self):
         for key in ("hostname", "username", "password", "password_confirm", "luks", "luks_confirm"):
@@ -189,6 +212,11 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         self._refresh()
 
     def _unhandled(self, key):
+        if key in ("ctrl c", "ctrl C"):
+            if self.install_active:
+                self._show_interrupt_ignored()
+                return
+            raise urwid.ExitMainLoop()
         if key == "esc":
             if self.install_active:
                 return
