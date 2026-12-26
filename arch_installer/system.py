@@ -153,12 +153,11 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
         critical.append("steam")
         critical.extend(_steam_32bit_packages(hw))
     if aur_packages:
-        critical.extend(["git", "python"])
-        if run(["pacman", "-Sg", "base-devel"], check=False).returncode != 0:
-            raise RuntimeError("The base-devel package group is unavailable; disks were not touched.")
+        critical.extend(["base-devel", "git", "python"])
     critical = list(dict.fromkeys(critical))
-    required_groups = [name for name in critical if name in {"gnome", "base-devel"}]
-    required_packages = [name for name in critical if name not in {"gnome", "base-devel"}]
+    # base-devel is a regular meta package in current Arch repositories, not a group.
+    required_groups = [name for name in critical if name == "gnome"]
+    required_packages = [name for name in critical if name != "gnome"]
     available_groups = _available_groups(required_groups)
     available_packages = _available_official_packages(required_packages)
     missing_packages = [
