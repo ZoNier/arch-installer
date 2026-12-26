@@ -191,7 +191,7 @@ class ScreenMixin:
         return urwid.ListBox(urwid.SimpleFocusListWalker(rows))
 
     def _components(self):
-        rows = [section("OPTIONAL SOFTWARE"), urwid.Text("Space toggles a package. Profile defaults are preselected."), urwid.Divider()]
+        rows = [section("OPTIONAL SOFTWARE"), urwid.Text("All components are selected by default. Uncheck anything you do not need."), urwid.Divider()]
         categories = list(dict.fromkeys(self.catalog.get("categories", []) + [x.get("category", "Other") for x in self.catalog["components"]]))
         for category in categories:
             rows.append(section(category))
