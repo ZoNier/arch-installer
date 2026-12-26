@@ -29,7 +29,7 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
         self.disk_choices: list[DiskSelection] = []
         self.disk_index = 0
         self.page = "overview"
-        self._encrypt = True
+        self._encrypt = False
         self.form = {
             "hostname": "archlinux", "username": "user", "filesystem": "ext4",
             "aur": "yay", "password": "", "password_confirm": "",
