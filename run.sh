@@ -18,48 +18,48 @@ die() {
     exit 1
 }
 
-command -v pacman >/dev/null 2>&1 || die "pacman не знайдено. Запустіть скрипт з офіційного Arch Linux ISO."
-[[ $EUID -eq 0 ]] || die "Потрібні права root. Запустіть команду через sudo або від root."
-[[ -f /etc/arch-release ]] || die "Скрипт призначений для офіційного Arch Linux ISO."
-[[ "$(uname -m)" == "x86_64" ]] || die "Підтримується лише архітектура x86_64."
-[[ -d /sys/firmware/efi ]] || die "Система завантажена не в UEFI-режимі. Перезавантажте ISO в UEFI."
+command -v pacman >/dev/null 2>&1 || die "pacman was not found. Run this script from the official Arch Linux ISO."
+[[ $EUID -eq 0 ]] || die "Root privileges are required. Run this command as root or through sudo."
+[[ -f /etc/arch-release ]] || die "This script is intended to run from the official Arch Linux ISO."
+[[ "$(uname -m)" == "x86_64" ]] || die "Only the x86_64 architecture is supported."
+[[ -d /sys/firmware/efi ]] || die "The system was not booted in UEFI mode. Reboot the ISO in UEFI mode."
 
 command -v git >/dev/null 2>&1 || {
-    log "Встановлення Git та залежностей інсталятора з офіційних репозиторіїв Arch..."
+    log "Installing Git and installer dependencies from the official Arch repositories..."
     pacman -Sy --needed --noconfirm git python python-urwid pciutils ||
-        die "Не вдалося встановити залежності через pacman."
+        die "Failed to install dependencies with pacman."
 }
 
-# Переконаємося, що всі runtime-залежності присутні, навіть якщо Git уже був встановлений.
+# Ensure all runtime dependencies are present, even if Git is already installed.
 missing=()
 command -v git >/dev/null 2>&1 || missing+=(git)
 command -v python >/dev/null 2>&1 || missing+=(python)
 python -c 'import urwid' >/dev/null 2>&1 || missing+=(python-urwid)
 command -v lspci >/dev/null 2>&1 || missing+=(pciutils)
 
-if ((${#missing[@]} > 0)); then
-    log "Встановлення відсутніх пакетів: ${missing[*]}"
+if (("${#missing[@]}" > 0)); then
+    log "Installing missing packages: ${missing[*]}"
     pacman -Sy --needed --noconfirm "${missing[@]}" ||
-        die "Не вдалося встановити залежності через pacman."
+        die "Failed to install dependencies with pacman."
 fi
 
 tmp_dir="$(mktemp -d -t arch-installer.XXXXXXXX)" ||
-    die "Не вдалося створити тимчасовий каталог."
+    die "Failed to create a temporary directory."
 cleanup() {
     rm -rf -- "$tmp_dir"
 }
 trap cleanup EXIT
 
-log "Завантаження Arch Installer з GitHub..."
+log "Cloning Arch Installer from GitHub..."
 git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$tmp_dir/arch-installer" ||
-    die "Не вдалося клонувати репозиторій. Перевірте підключення до інтернету."
+    die "Failed to clone the repository. Check your internet connection."
 
 cd "$tmp_dir/arch-installer"
 
 # curl | bash feeds the script through stdin. Urwid needs the real terminal
 # device for raw keyboard input and screen control.
 [[ -r /dev/tty && -w /dev/tty ]] ||
-    die "Інтерактивний термінал не знайдено. Запустіть скрипт з відкритого TTY."
+    die "No interactive terminal found. Run the script from an open TTY."
 
-log "Запуск інсталятора..."
+log "Starting the installer..."
 python arch-installer.py </dev/tty >/dev/tty 2>&1
