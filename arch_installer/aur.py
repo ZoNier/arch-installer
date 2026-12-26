@@ -7,20 +7,21 @@ from .runner import run
 
 
 def _install_aur_packages(root: str, username: str, helper: str, packages: list[str]) -> list[str]:
-    """Build and install an AUR helper as the target user without a helper script."""
+    """Build yay and install selected AUR packages entirely inside the target chroot."""
     if helper != "yay":
         raise ValueError(f"Unsupported AUR helper: {helper}")
+    if not packages:
+        return []
 
-    warnings: list[str] = []
     target = Path(root)
     sudoers = target / "etc/sudoers.d/99-arch-installer-aur"
-    build_parent = "/tmp/arch-installer-aur"
+    build_parent = "/var/tmp/arch-installer"
     build_dir = f"{build_parent}/{helper}"
-    host_build_dir = target / build_dir.lstrip("/")
+    warnings: list[str] = []
 
     try:
-        # makepkg and yay must run unprivileged. Temporarily permit only pacman
-        # through sudo so dependency installation works inside arch-chroot.
+        # makepkg must run as an ordinary user. Permit that user to invoke only
+        # pacman without a password while makepkg/yay install their packages.
         sudoers.write_text(
             f"Defaults:{username} !authenticate\n"
             f"{username} ALL=(root) NOPASSWD: /usr/bin/pacman\n",
@@ -32,58 +33,41 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             "/etc/sudoers.d/99-arch-installer-aur",
         ])
 
+        # All paths are interpreted inside the target root. Do not inspect
+        # /mnt/... from the live host: arch-chroot owns the build filesystem.
         run([
             "arch-chroot", root, "install", "-d",
             "-o", username, "-g", username, build_parent,
         ])
         run([
-            "arch-chroot", root, "runuser", "-u", username, "--",
+            "arch-chroot", root, "runuser", "--login", "--user", username, "--",
             "git", "clone", "--depth", "1",
             f"https://aur.archlinux.org/{helper}.git", build_dir,
         ], stream_output=True)
 
-        # Set cwd on the host before arch-chroot starts. The working directory
-        # remains the cloned directory after arch-chroot enters the target root.
-        if not host_build_dir.is_dir():
-            raise RuntimeError(f"AUR build directory was not created: {host_build_dir}")
+        # makepkg runs unprivileged and installs the resulting yay package
+        # through the narrowly-scoped temporary sudoers rule.
+        build_command = f"cd {build_dir} && exec makepkg --syncdeps --install --noconfirm"
         run([
-            "arch-chroot", root, "runuser", "-u", username, "--",
-            "makepkg", "--syncdeps", "--noconfirm",
-        ], cwd=str(host_build_dir), stream_output=True)
-
-        # Install the helper package as root; avoid makepkg -si and its
-        # interactive sudo/TTY handoff inside arch-chroot.
-        archives = sorted(
-            path for path in host_build_dir.glob(f"{helper}-*.pkg.tar.*")
-            if "-debug-" not in path.name
-        )
-        if len(archives) != 1:
-            raise RuntimeError(
-                f"Expected exactly one built {helper} package, found {len(archives)}."
-            )
-        run([
-            "arch-chroot", root, "pacman", "-U", "--noconfirm",
-            f"{build_dir}/{archives[0].name}",
+            "arch-chroot", root, "runuser", "--login", "--user", username, "--",
+            "bash", "-c", build_command,
         ], stream_output=True)
 
-        for package in packages:
-            result = run(
-                [
-                    "arch-chroot", root, "runuser", "-u", username, "--",
-                    helper, "-S", "--needed", "--noconfirm", package,
-                ],
-                check=False,
-                stream_output=True,
-            )
-            if result.returncode:
-                detail = (result.stderr or result.stdout or "").strip()
-                warnings.append(
-                    f"AUR package installation failed for {package}: "
-                    f"{detail or 'command returned a non-zero exit status'}"
-                )
-        if warnings:
+        # Install all selected AUR packages in one resolver transaction.
+        # This avoids repeated dependency resolution and partial package sets.
+        result = run(
+            [
+                "arch-chroot", root, "runuser", "--login", "--user", username, "--",
+                helper, "-S", "--needed", "--noconfirm", *packages,
+            ],
+            check=False,
+            stream_output=True,
+        )
+        if result.returncode:
+            detail = (result.stderr or result.stdout or "").strip()
             raise RuntimeError(
-                "Selected AUR packages were not all installed: " + "; ".join(warnings)
+                "AUR package transaction failed: "
+                f"{detail or 'command returned a non-zero exit status'}"
             )
     except Exception as exc:
         raise RuntimeError(
