@@ -39,7 +39,7 @@ class InstallerApplication(ScreenMixin, InstallationMixin):
             item["id"]: item["id"] in set(default_components(self.profile, self.catalog))
             for item in self.catalog["components"]
         }
-        self.vm_enabled = False
+        self.vm_enabled = True
         self.vm_frontend = "vm-boxes"
         self.widgets = {}
         self.disk_rows = []
