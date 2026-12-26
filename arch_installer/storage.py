@@ -271,14 +271,27 @@ def partition_and_mount(
     )
     if filesystem == "ext4":
         run(["mkfs.ext4", "-F", root_device])
+        root_fstype = "ext4"
     else:
         run(["mkfs.btrfs", "-f", root_device])
-    run(["mkfs.fat", "-F", "32", efi_part])
+        root_fstype = "btrfs"
 
-    run(["mount", root_device, mount_root])
+    # Remove any stale filesystem signatures from the newly-created ESP and
+    # verify the FAT filesystem before mounting it. Explicit -t avoids
+    # ambiguous kernel filesystem probing on reused partition devices.
+    run(["wipefs", "--all", "--force", efi_part])
+    run(["mkfs.fat", "-F", "32", efi_part])
+    efi_fstype = run(["blkid", "-s", "TYPE", "-o", "value", efi_part]).stdout.strip()
+    if efi_fstype != "vfat":
+        raise RuntimeError(
+            f"EFI partition {efi_part} has unexpected filesystem type "
+            f"{efi_fstype or 'unknown'} after formatting; expected vfat."
+        )
+
+    run(["mount", "-t", root_fstype, root_device, mount_root])
     boot = str(PurePosixPath(mount_root) / "boot")
     run(["mkdir", "-p", boot])
-    run(["mount", efi_part, boot])
+    run(["mount", "-t", "vfat", efi_part, boot])
     mounts = {"root": root_device, "boot": efi_part}
     if encryption_enabled:
         mounts["root_luks"] = root_part
