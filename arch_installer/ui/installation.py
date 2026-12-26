@@ -14,17 +14,8 @@ from .theme import section
 class InstallationMixin:
     def _install_screen(self):
         """Box-sized installation view; the log ListBox expands in the body."""
+        # ProgressBar already renders its percentage in the center.
         self.progress_bar = urwid.ProgressBar("progress_empty", "progress", current=0, done=100)
-        self.percent_text = urwid.Text("0%", align="center")
-        self.progress_display = urwid.BoxAdapter(
-            urwid.Overlay(
-                urwid.Filler(self.percent_text, valign="middle"),
-                urwid.Filler(self.progress_bar, valign="middle"),
-                align="center", width=("relative", 100),
-                valign="middle", height=1,
-            ),
-            height=1,
-        )
         self.status = urwid.Text("Starting pre-installation checks…")
         self.log_walker = urwid.SimpleFocusListWalker([urwid.Text("Installation started.")])
         self.log_box = urwid.ListBox(self.log_walker)
@@ -32,7 +23,7 @@ class InstallationMixin:
         header = urwid.Pile([
             section("INSTALLATION IN PROGRESS"),
             self.status,
-            self.progress_display,
+            self.progress_bar,
             urwid.Divider(),
             section("INSTALLATION LOG"),
         ])
@@ -84,7 +75,6 @@ class InstallationMixin:
             if kind == "progress":
                 value, message = payload
                 self.progress_bar.set_completion(max(0, min(100, int(value))))
-                self.percent_text.set_text(f"{int(value):3d}%")
                 self.status.set_text(str(message))
             elif kind == "log":
                 self._append_log(str(payload))
@@ -94,7 +84,6 @@ class InstallationMixin:
                 success, detail = payload
                 if success:
                     self.progress_bar.set_completion(100)
-                    self.percent_text.set_text("100%")
                     self.status.set_text("Installation completed successfully.")
                     message = "Remove the ISO and reboot."
                     if detail:
