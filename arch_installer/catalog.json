@@ -78,7 +78,8 @@
         "python-pip",
         "python-pyserial",
         "python-requests",
-        "python-pysocks"
+        "python-pysocks",
+        "socat"
       ],
       "source": "official",
       "default": true
@@ -121,7 +122,9 @@
         "ttf-droid",
         "ttf-croscore",
         "ttf-bitstream-vera",
-        "gnu-free-fonts"
+        "gnu-free-fonts",
+        "adobe-source-sans-fonts",
+        "adobe-source-serif-fonts"
       ],
       "source": "official",
       "default": true
@@ -601,7 +604,8 @@
         "strace",
         "sysstat",
         "iotop",
-        "lm_sensors"
+        "lm_sensors",
+        "nethogs"
       ],
       "source": "official",
       "default": false
@@ -615,7 +619,8 @@
         "smartmontools",
         "nvme-cli",
         "hdparm",
-        "usbutils"
+        "usbutils",
+        "gsmartcontrol"
       ],
       "source": "official",
       "default": false
@@ -628,7 +633,9 @@
       "packages": [
         "bind",
         "tcpdump",
-        "ethtool"
+        "ethtool",
+        "arp-scan",
+        "nload"
       ],
       "source": "official",
       "default": false
@@ -645,7 +652,9 @@
         "neovim",
         "tmux",
         "jq",
-        "yq"
+        "yq",
+        "shellcheck",
+        "shfmt"
       ],
       "source": "official",
       "default": false
@@ -698,6 +707,86 @@
       ],
       "source": "official",
       "default": false
+    },
+    {
+      "id": "gnome-system-utilities",
+      "name": "GNOME System Utilities",
+      "description": "Optional graphical tools for system logs, processes, extensions and settings.",
+      "category": "GNOME / Utilities",
+      "packages": [
+        "gnome-logs",
+        "gnome-system-monitor",
+        "gnome-extensions-app",
+        "dconf-editor"
+      ],
+      "source": "official",
+      "default": false,
+      "profile_set": "desktop"
+    },
+    {
+      "id": "disk-recovery",
+      "name": "Disk Recovery & Partition Tools",
+      "description": "Advanced partition inspection and data recovery utilities.",
+      "category": "System / Storage",
+      "packages": [
+        "testdisk",
+        "ddrescue",
+        "gpart"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "container-tools",
+      "name": "Container & OCI Tools",
+      "description": "Rootless container runtime and OCI image/build utilities.",
+      "category": "Applications / Development",
+      "packages": [
+        "podman",
+        "buildah",
+        "skopeo"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "document-viewers",
+      "name": "Document & PDF Tools",
+      "description": "PDF/document viewer and document scanning support.",
+      "category": "Applications / Office",
+      "packages": [
+        "evince",
+        "simple-scan"
+      ],
+      "source": "official",
+      "default": false,
+      "profile_set": "desktop"
+    },
+    {
+      "id": "audio-tools",
+      "name": "Audio Control & Processing",
+      "description": "Advanced audio mixer and audio effects management.",
+      "category": "Applications / Multimedia",
+      "packages": [
+        "pavucontrol",
+        "easyeffects"
+      ],
+      "source": "official",
+      "default": false,
+      "profile_set": "desktop"
+    },
+    {
+      "id": "file-management-tools",
+      "name": "Graphical File Management Tools",
+      "description": "Archive manager and graphical disk usage analyzer.",
+      "category": "Applications / File Management",
+      "packages": [
+        "file-roller",
+        "baobab"
+      ],
+      "source": "official",
+      "default": false,
+      "profile_set": "desktop"
     }
   ]
 }
