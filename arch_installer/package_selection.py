@@ -58,7 +58,7 @@ def _available_groups(groups: list[str]) -> set[str]:
 
 def _repo_item_available(name: str) -> bool:
     # Keep a small single-item helper for callers and tests.
-    if name in {"gnome", "base-devel"}:
+    if name == "gnome":
         return name in _available_groups([name])
     return name in _available_official_packages([name])
 
