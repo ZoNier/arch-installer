@@ -80,7 +80,8 @@
         "python-requests",
         "python-pysocks"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "fonts-base",
@@ -104,7 +105,8 @@
       "packages": [
         "noto-fonts-cjk"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "fonts-ui",
@@ -121,7 +123,8 @@
         "ttf-bitstream-vera",
         "gnu-free-fonts"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "fonts-mono",
@@ -131,7 +134,8 @@
       "packages": [
         "ttf-input"
       ],
-      "source": "aur"
+      "source": "aur",
+      "default": true
     },
     {
       "id": "fonts-nerd",
@@ -145,7 +149,8 @@
         "ttf-ubuntu-nerd",
         "ttf-ubuntu-mono-nerd"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "fonts-input-nerd",
@@ -155,7 +160,8 @@
       "packages": [
         "ttf-input-nerd"
       ],
-      "source": "aur"
+      "source": "aur",
+      "default": true
     },
     {
       "id": "firefox",
@@ -177,7 +183,8 @@
       "packages": [
         "telegram-desktop"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "discord",
@@ -187,7 +194,8 @@
       "packages": [
         "discord"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "dbeaver",
@@ -197,7 +205,8 @@
       "packages": [
         "dbeaver"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "ghex",
@@ -207,7 +216,8 @@
       "packages": [
         "ghex"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "geary",
@@ -217,7 +227,8 @@
       "packages": [
         "geary"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "gparted",
@@ -227,7 +238,8 @@
       "packages": [
         "gparted"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "steam",
@@ -237,7 +249,8 @@
       "packages": [
         "steam"
       ],
-      "source": "multilib"
+      "source": "multilib",
+      "default": true
     },
     {
       "id": "shotwell",
@@ -247,7 +260,8 @@
       "packages": [
         "shotwell"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "mpv",
@@ -257,7 +271,8 @@
       "packages": [
         "mpv"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "amberol",
@@ -267,7 +282,8 @@
       "packages": [
         "amberol"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "qbittorrent",
@@ -277,7 +293,8 @@
       "packages": [
         "qbittorrent"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "gnome-disk-utility",
@@ -299,7 +316,8 @@
       "packages": [
         "gnome-tweaks"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "adw-gtk-theme",
@@ -321,7 +339,8 @@
       "packages": [
         "gnome-browser-connector"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "gnome-media",
@@ -337,7 +356,8 @@
         "gst-plugins-ugly",
         "gst-libav"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "bluetooth",
@@ -352,7 +372,8 @@
       "services": [
         "bluetooth.service"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "printing",
@@ -366,7 +387,8 @@
       "services": [
         "cups.service"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "office",
@@ -377,7 +399,8 @@
         "libreoffice-fresh",
         "libreoffice-fresh-uk"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "vm-boxes",
@@ -398,7 +421,8 @@
       "conflicts": [
         "vm-manager",
         "vm-cockpit"
-      ]
+      ],
+      "default": true
     },
     {
       "id": "vm-manager",
@@ -421,7 +445,8 @@
       "conflicts": [
         "vm-boxes",
         "vm-cockpit"
-      ]
+      ],
+      "default": false
     },
     {
       "id": "vm-cockpit",
@@ -444,7 +469,8 @@
       "conflicts": [
         "vm-boxes",
         "vm-manager"
-      ]
+      ],
+      "default": false
     },
     {
       "id": "modemmanager",
@@ -458,7 +484,8 @@
       "services": [
         "ModemManager.service"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "ssh-server",
@@ -471,7 +498,8 @@
       "services": [
         "sshd.service"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "wireguard",
@@ -481,7 +509,8 @@
       "packages": [
         "wireguard-tools"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "node-exporter",
@@ -494,7 +523,8 @@
       "services": [
         "prometheus-node-exporter.service"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "gnome-connections",
@@ -516,7 +546,8 @@
       "packages": [
         "inetutils"
       ],
-      "source": "official"
+      "source": "official",
+      "default": true
     },
     {
       "id": "papirus-icons",
