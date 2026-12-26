@@ -63,10 +63,16 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             )
             if result.returncode:
                 warnings.append(
-                    f"AUR package installation failed for {package}: {(result.stderr or result.stdout or '').strip()}"
+                    f"AUR package installation failed for {package}: "
+                    f"{(result.stderr or result.stdout or '').strip()}"
                 )
+        if warnings:
+            failed = "; ".join(warnings)
+            raise RuntimeError(f"Selected AUR packages were not all installed: {failed}")
     except Exception as exc:
-        warnings.append(f"AUR helper/package setup failed; selected AUR packages were skipped: {exc}")
+        raise RuntimeError(
+            f"Required AUR setup failed ({helper}); installation cannot be considered complete: {exc}"
+        ) from exc
     finally:
         sudoers.unlink(missing_ok=True)
         run(["arch-chroot", root, "rm", "-rf", build_parent], check=False)
