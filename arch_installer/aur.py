@@ -55,6 +55,7 @@ def _install_aur_packages(root: str, username: str, helper: str, packages: list[
             home, f"{home}/.cache", f"{home}/.cache/go-build",
             f"{home}/.cache/arch-installer", build_parent,
         ])
+        run(["arch-chroot", root, "chown", f"{username}:{username}", home])
         run(["arch-chroot", root, "chown", "-R", f"{username}:{username}", f"{home}/.cache"])
         run([
             "arch-chroot", root, "runuser", "-u", username, "--",
