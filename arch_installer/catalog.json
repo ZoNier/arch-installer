@@ -787,6 +787,39 @@
       "source": "official",
       "default": false,
       "profile_set": "desktop"
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp (ZapZap)",
+      "description": "Unofficial WhatsApp Web desktop client with system tray and desktop notifications.",
+      "category": "Applications / Communication",
+      "packages": [
+        "zapzap"
+      ],
+      "source": "aur",
+      "default": false
+    },
+    {
+      "id": "signal",
+      "name": "Signal Desktop",
+      "description": "Private messaging application.",
+      "category": "Applications / Communication",
+      "packages": [
+        "signal-desktop"
+      ],
+      "source": "official",
+      "default": false
+    },
+    {
+      "id": "mikrotik-winbox",
+      "name": "MikroTik WinBox",
+      "description": "Native Linux GUI configurator for MikroTik RouterOS devices.",
+      "category": "Applications / Network",
+      "packages": [
+        "winbox"
+      ],
+      "source": "aur",
+      "default": false
     }
   ]
 }
