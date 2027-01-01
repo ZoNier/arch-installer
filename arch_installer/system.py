@@ -63,7 +63,7 @@ def _pacstrap_stages(
         + _gpu_packages(hw, plan.kernel)
     )
     stages.append(("Kernel, firmware and hardware drivers", list(dict.fromkeys(system_packages))))
-    if plan.profile not in {"Minimal/CLI", "VM"}:
+    if plan.profile != "Minimal/CLI":
         stages.append(("GNOME desktop and audio", list(DESKTOP_PACKAGES)))
 
     applications = list(optional_packages)
@@ -147,7 +147,7 @@ def prepare_live_environment(plan: InstallPlan, hw: dict, *, mount_root: str = "
     if plan.encryption_enabled:
         critical.append("cryptsetup")
     critical.extend(_gpu_packages(hw, plan.kernel))
-    if plan.profile not in {"Minimal/CLI", "VM"}:
+    if plan.profile != "Minimal/CLI":
         critical.extend(DESKTOP_PACKAGES)
     if "steam" in plan.packages:
         critical.append("steam")
@@ -225,7 +225,7 @@ def install_target(
         if run(["findmnt", "--mountpoint", mountpoint, "--noheadings"], check=False).returncode != 0:
             raise RuntimeError(f"Selected {disk.role} filesystem is not mounted at {mountpoint}.")
 
-    desktop = plan.profile not in {"Minimal/CLI", "VM"}
+    desktop = plan.profile != "Minimal/CLI"
     warnings = _gpu_warnings(hw, plan)
     optional_selected = [package for package in plan.packages if package not in aur_packages]
     optional, package_warnings = _available_optional(list(dict.fromkeys(optional_selected)))
