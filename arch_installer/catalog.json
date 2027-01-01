@@ -30,7 +30,8 @@
       "Intel Desktop",
       "AMD_CPU-NVIDIA_GPU",
       "Intel_CPU-NVIDIA_GPU",
-      "Laptop"
+      "Laptop",
+      "VM"
     ]
   },
   "components": [
